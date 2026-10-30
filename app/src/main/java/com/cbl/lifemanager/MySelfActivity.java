@@ -1,0 +1,952 @@
+package com.cbl.lifemanager;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.content.DialogInterface;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+
+/** My Self - personal details plus the udhaar-deen (khata) ledger. */
+public class MySelfActivity extends Activity {
+    public static final String EXTRA_VIEW = "extra_view";
+    public static final String VIEW_DETAILS_NAME = "details";
+    public static final String VIEW_KHATA_NAME = "khata";
+
+    private static final int VIEW_HUB = 0;
+    private static final int VIEW_DETAILS = 1;
+    private static final int VIEW_KHATA = 2;
+
+    private static final String[] BLOOD_GROUPS = {
+            "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"
+    };
+
+    private static final String[] FIELD_KEYS = {
+            "name", "dob", "bloodGroup", "phone", "email", "address", "profession",
+            "education", "allergies", "medicines", "doctorName", "doctorPhone",
+            "emergencyName", "emergencyPhone"
+    };
+
+    private TextView myselfName;
+    private TextView myselfSub;
+    private TextView myselfMoney;
+    private TextView hubBack;
+    private TextView optionDetailsSub;
+    private LinearLayout panelHub;
+    private LinearLayout panelDetails;
+    private LinearLayout panelKhata;
+    private LinearLayout detailsForm;
+    private LinearLayout khataPeople;
+    private TextView khataReceiveTotal;
+    private TextView khataGiveTotal;
+    private TextView khataEmpty;
+
+    private final LinkedHashMap<String, EditText> textFields =
+            new LinkedHashMap<String, EditText>();
+    private TextView pickerDob;
+    private TextView pickerBlood;
+    private String dobValue = "";
+    private String bloodValue = "";
+
+    private int view = VIEW_HUB;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_my_self);
+
+        myselfName = findViewById(R.id.myselfName);
+        myselfSub = findViewById(R.id.myselfSub);
+        myselfMoney = findViewById(R.id.myselfMoney);
+        hubBack = findViewById(R.id.hubBack);
+        optionDetailsSub = findViewById(R.id.optionDetailsSub);
+        panelHub = findViewById(R.id.panelHub);
+        panelDetails = findViewById(R.id.panelDetails);
+        panelKhata = findViewById(R.id.panelKhata);
+        detailsForm = findViewById(R.id.detailsForm);
+        khataPeople = findViewById(R.id.khataPeople);
+        khataReceiveTotal = findViewById(R.id.khataReceiveTotal);
+        khataGiveTotal = findViewById(R.id.khataGiveTotal);
+        khataEmpty = findViewById(R.id.khataEmpty);
+
+        TextView title = findViewById(R.id.topTitle);
+        TextView subtitle = findViewById(R.id.topSubtitle);
+        title.setText(R.string.myself_title);
+        subtitle.setText(R.string.myself_subtitle);
+
+        Nav.setup(this, Nav.TAB_SELF);
+        Nav.setupProfile(this);
+        findViewById(R.id.backButton).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (view == VIEW_HUB) {
+                    finish();
+                } else {
+                    show(VIEW_HUB);
+                }
+            }
+        });
+
+        buildForm();
+
+        findViewById(R.id.optionDetails).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show(VIEW_DETAILS);
+            }
+        });
+        findViewById(R.id.optionKhata).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show(VIEW_KHATA);
+            }
+        });
+        hubBack.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show(VIEW_HUB);
+            }
+        });
+        findViewById(R.id.saveDetails).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveDetails();
+            }
+        });
+        findViewById(R.id.khataAdd).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showKhataDialog(null, null);
+            }
+        });
+
+        String wanted = getIntent().getStringExtra(EXTRA_VIEW);
+        show(VIEW_DETAILS_NAME.equals(wanted) ? VIEW_DETAILS
+                : VIEW_KHATA_NAME.equals(wanted) ? VIEW_KHATA : VIEW_HUB);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fillForm();
+        buildKhata();
+        refreshHeader();
+    }
+
+    private void show(int target) {
+        view = target;
+        panelHub.setVisibility(target == VIEW_HUB ? View.VISIBLE : View.GONE);
+        panelDetails.setVisibility(target == VIEW_DETAILS ? View.VISIBLE : View.GONE);
+        panelKhata.setVisibility(target == VIEW_KHATA ? View.VISIBLE : View.GONE);
+        hubBack.setVisibility(target == VIEW_HUB ? View.GONE : View.VISIBLE);
+        if (target == VIEW_DETAILS) {
+            fillForm();
+        }
+        if (target == VIEW_KHATA) {
+            buildKhata();
+        }
+        refreshHeader();
+    }
+
+    private void refreshHeader() {
+        MyProfile profile = Store.loadMyProfile(this);
+        String name = TextUtils.isEmpty(profile.name) ? Store.getProfileName(this)
+                : profile.name;
+        myselfName.setText(name);
+
+        ArrayList<String> parts = new ArrayList<>();
+        int age = ageFrom(dobValueOf(profile));
+        if (age > 0) {
+            parts.add(getString(R.string.myself_summary_age, String.valueOf(age)));
+        }
+        if (!TextUtils.isEmpty(profile.bloodGroup)) {
+            parts.add(profile.bloodGroup);
+        }
+        if (!TextUtils.isEmpty(profile.profession)) {
+            parts.add(profile.profession);
+        }
+        if (!TextUtils.isEmpty(profile.phone)) {
+            parts.add(profile.phone);
+        }
+        myselfSub.setText(parts.isEmpty() ? getString(R.string.myself_summary_empty)
+                : TextUtils.join("  ·  ", parts));
+
+        KhataTotals totals = khataTotals();
+        if (totals.receive == 0 && totals.give == 0) {
+            myselfMoney.setVisibility(View.GONE);
+        } else {
+            myselfMoney.setVisibility(View.VISIBLE);
+            myselfMoney.setText(getString(R.string.khata_receive) + " "
+                    + money(totals.receive) + "  ·  "
+                    + getString(R.string.khata_give) + " " + money(totals.give));
+        }
+
+        int filled = 0;
+        for (String key : FIELD_KEYS) {
+            if (!valueOf(profile, key).trim().isEmpty()) {
+                filled++;
+            }
+        }
+        optionDetailsSub.setText(filled == 0
+                ? getString(R.string.myself_details_empty)
+                : filled + " of " + FIELD_KEYS.length + " details added");
+    }
+
+    private String dobValueOf(MyProfile profile) {
+        return profile.dob == null ? "" : profile.dob;
+    }
+
+    // ---------------------------------------------------------------- details
+
+    private void buildForm() {
+        detailsForm.removeAllViews();
+        textFields.clear();
+
+        for (String key : FIELD_KEYS) {
+            if ("dob".equals(key)) {
+                pickerDob = addPicker(keyLabel(key), getString(R.string.myself_not_set));
+                pickerDob.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        pickDate(dobValue, new DatePicked() {
+                            @Override
+                            public void onDate(String key) {
+                                dobValue = key;
+                                pickerDob.setText(Dates.medium(key));
+                                pickerDob.setTextColor(getColor(R.color.text));
+                            }
+                        });
+                    }
+                });
+                continue;
+            }
+            if ("bloodGroup".equals(key)) {
+                pickerBlood = addPicker(keyLabel(key), getString(R.string.myself_not_set));
+                pickerBlood.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        new AlertDialog.Builder(MySelfActivity.this)
+                                .setTitle(R.string.myself_choose_blood)
+                                .setItems(BLOOD_GROUPS, new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialog, int which) {
+                                        bloodValue = BLOOD_GROUPS[which];
+                                        pickerBlood.setText(bloodValue);
+                                        pickerBlood.setTextColor(getColor(R.color.text));
+                                    }
+                                })
+                                .setNegativeButton(R.string.cancel, null)
+                                .show();
+                    }
+                });
+                continue;
+            }
+            addField(key, keyLabel(key), inputTypeFor(key), isMultiline(key));
+        }
+    }
+
+    private void addField(String key, String label, int inputType, boolean multiline) {
+        TextView caption = new TextView(this);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        captionParams.topMargin = dp(12);
+        caption.setLayoutParams(captionParams);
+        caption.setText(label);
+        caption.setTextColor(getColor(R.color.text_secondary));
+        caption.setTextSize(9.5f);
+        caption.setTypeface(null, Typeface.BOLD);
+        detailsForm.addView(caption);
+
+        EditText input = new EditText(this);
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputParams.topMargin = dp(5);
+        input.setLayoutParams(inputParams);
+        input.setBackgroundResource(R.drawable.input_bg_v2);
+        input.setPadding(dp(12), dp(11), dp(12), dp(11));
+        input.setTextColor(getColor(R.color.text));
+        input.setHintTextColor(getColor(R.color.text_tertiary));
+        input.setTextSize(13.5f);
+        input.setInputType(inputType);
+        if (multiline) {
+            input.setMinLines(2);
+            input.setMaxLines(4);
+            input.setGravity(Gravity.TOP | Gravity.START);
+        } else {
+            input.setMaxLines(1);
+        }
+        detailsForm.addView(input);
+        textFields.put(key, input);
+    }
+
+    private TextView addPicker(String label, String hint) {
+        TextView caption = new TextView(this);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        captionParams.topMargin = dp(12);
+        caption.setLayoutParams(captionParams);
+        caption.setText(label);
+        caption.setTextColor(getColor(R.color.text_secondary));
+        caption.setTextSize(9.5f);
+        caption.setTypeface(null, Typeface.BOLD);
+        detailsForm.addView(caption);
+
+        TextView picker = new TextView(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(5);
+        picker.setLayoutParams(params);
+        picker.setBackgroundResource(R.drawable.input_bg_v2);
+        picker.setPadding(dp(12), dp(14), dp(12), dp(14));
+        picker.setText(hint);
+        picker.setTextColor(getColor(R.color.text_tertiary));
+        picker.setTextSize(13.5f);
+        picker.setClickable(true);
+        picker.setFocusable(true);
+        detailsForm.addView(picker);
+        return picker;
+    }
+
+    private void fillForm() {
+        MyProfile profile = Store.loadMyProfile(this);
+        for (String key : FIELD_KEYS) {
+            if ("dob".equals(key)) {
+                dobValue = profile.dob;
+                boolean set = !dobValue.isEmpty();
+                pickerDob.setText(set ? Dates.medium(dobValue)
+                        : getString(R.string.myself_not_set));
+                pickerDob.setTextColor(getColor(set ? R.color.text : R.color.text_tertiary));
+                continue;
+            }
+            if ("bloodGroup".equals(key)) {
+                bloodValue = profile.bloodGroup;
+                boolean set = !bloodValue.isEmpty();
+                pickerBlood.setText(set ? bloodValue : getString(R.string.myself_not_set));
+                pickerBlood.setTextColor(getColor(set ? R.color.text : R.color.text_tertiary));
+                continue;
+            }
+            EditText input = textFields.get(key);
+            if (input != null) {
+                input.setText(valueOf(profile, key));
+            }
+        }
+    }
+
+    private void saveDetails() {
+        MyProfile profile = Store.loadMyProfile(this);
+        for (String key : FIELD_KEYS) {
+            if ("dob".equals(key)) {
+                profile.dob = dobValue;
+            } else if ("bloodGroup".equals(key)) {
+                profile.bloodGroup = bloodValue;
+            } else {
+                EditText input = textFields.get(key);
+                if (input != null) {
+                    setValue(profile, key, input.getText().toString().trim());
+                }
+            }
+        }
+        Store.saveMyProfile(this, profile);
+        if (!profile.name.isEmpty()) {
+            Store.setProfileName(this, profile.name);
+        }
+        Toast.makeText(this, R.string.myself_saved, Toast.LENGTH_SHORT).show();
+        show(VIEW_HUB);
+    }
+
+    private String keyLabel(String key) {
+        if ("name".equals(key)) {
+            return getString(R.string.myself_field_name);
+        }
+        if ("dob".equals(key)) {
+            return getString(R.string.myself_field_dob);
+        }
+        if ("bloodGroup".equals(key)) {
+            return getString(R.string.myself_field_blood);
+        }
+        if ("phone".equals(key)) {
+            return getString(R.string.myself_field_phone);
+        }
+        if ("email".equals(key)) {
+            return getString(R.string.myself_field_email);
+        }
+        if ("address".equals(key)) {
+            return getString(R.string.myself_field_address);
+        }
+        if ("profession".equals(key)) {
+            return getString(R.string.myself_field_profession);
+        }
+        if ("education".equals(key)) {
+            return getString(R.string.myself_field_education);
+        }
+        if ("allergies".equals(key)) {
+            return getString(R.string.myself_field_allergies);
+        }
+        if ("medicines".equals(key)) {
+            return getString(R.string.myself_field_medicines);
+        }
+        if ("doctorName".equals(key)) {
+            return getString(R.string.myself_field_doctor);
+        }
+        if ("doctorPhone".equals(key)) {
+            return getString(R.string.myself_field_doctor_phone);
+        }
+        if ("emergencyName".equals(key)) {
+            return getString(R.string.myself_field_emergency_name);
+        }
+        return getString(R.string.myself_field_emergency_phone);
+    }
+
+    private int inputTypeFor(String key) {
+        if ("phone".equals(key) || "doctorPhone".equals(key)
+                || "emergencyPhone".equals(key)) {
+            return InputType.TYPE_CLASS_PHONE;
+        }
+        if ("email".equals(key)) {
+            return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
+        }
+        if ("name".equals(key) || "bloodGroup".equals(key)) {
+            return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS;
+        }
+        return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
+    }
+
+    private boolean isMultiline(String key) {
+        return "address".equals(key) || "allergies".equals(key)
+                || "medicines".equals(key) || "education".equals(key);
+    }
+
+    private String valueOf(MyProfile profile, String key) {
+        if ("name".equals(key)) {
+            return profile.name;
+        }
+        if ("dob".equals(key)) {
+            return profile.dob;
+        }
+        if ("bloodGroup".equals(key)) {
+            return profile.bloodGroup;
+        }
+        if ("phone".equals(key)) {
+            return profile.phone;
+        }
+        if ("email".equals(key)) {
+            return profile.email;
+        }
+        if ("address".equals(key)) {
+            return profile.address;
+        }
+        if ("profession".equals(key)) {
+            return profile.profession;
+        }
+        if ("education".equals(key)) {
+            return profile.education;
+        }
+        if ("allergies".equals(key)) {
+            return profile.allergies;
+        }
+        if ("medicines".equals(key)) {
+            return profile.medicines;
+        }
+        if ("doctorName".equals(key)) {
+            return profile.doctorName;
+        }
+        if ("doctorPhone".equals(key)) {
+            return profile.doctorPhone;
+        }
+        if ("emergencyName".equals(key)) {
+            return profile.emergencyName;
+        }
+        return profile.emergencyPhone;
+    }
+
+    private void setValue(MyProfile profile, String key, String value) {
+        if ("name".equals(key)) {
+            profile.name = value;
+        } else if ("dob".equals(key)) {
+            profile.dob = value;
+        } else if ("bloodGroup".equals(key)) {
+            profile.bloodGroup = value;
+        } else if ("phone".equals(key)) {
+            profile.phone = value;
+        } else if ("email".equals(key)) {
+            profile.email = value;
+        } else if ("address".equals(key)) {
+            profile.address = value;
+        } else if ("profession".equals(key)) {
+            profile.profession = value;
+        } else if ("education".equals(key)) {
+            profile.education = value;
+        } else if ("allergies".equals(key)) {
+            profile.allergies = value;
+        } else if ("medicines".equals(key)) {
+            profile.medicines = value;
+        } else if ("doctorName".equals(key)) {
+            profile.doctorName = value;
+        } else if ("doctorPhone".equals(key)) {
+            profile.doctorPhone = value;
+        } else if ("emergencyName".equals(key)) {
+            profile.emergencyName = value;
+        } else {
+            profile.emergencyPhone = value;
+        }
+    }
+
+    private int ageFrom(String dateKey) {
+        if (TextUtils.isEmpty(dateKey)) {
+            return 0;
+        }
+        Calendar birth = Dates.calendar(dateKey);
+        Calendar now = Calendar.getInstance();
+        int age = now.get(Calendar.YEAR) - birth.get(Calendar.YEAR);
+        if (now.get(Calendar.DAY_OF_YEAR) < birth.get(Calendar.DAY_OF_YEAR)) {
+            age--;
+        }
+        return age < 0 || age > 130 ? 0 : age;
+    }
+
+    // ----------------------------------------------------------------- khata
+
+    private static final class KhataTotals {
+        long receive;
+        long give;
+    }
+
+    private KhataTotals khataTotals() {
+        KhataTotals totals = new KhataTotals();
+        for (long balance : personBalances(Store.loadKhata(this)).values()) {
+            if (balance > 0) {
+                totals.receive += balance;
+            } else {
+                totals.give += -balance;
+            }
+        }
+        return totals;
+    }
+
+    private LinkedHashMap<String, Long> personBalances(ArrayList<KhataEntry> entries) {
+        LinkedHashMap<String, Long> balances = new LinkedHashMap<String, Long>();
+        for (KhataEntry entry : entries) {
+            String person = entry.person.trim();
+            if (person.isEmpty()) {
+                continue;
+            }
+            String id = person.toLowerCase(Locale.ENGLISH);
+            Long current = balances.get(id);
+            balances.put(id, (current == null ? 0L : current) + entry.signedAmount());
+        }
+        return balances;
+    }
+
+    private void buildKhata() {
+        ArrayList<KhataEntry> entries = Store.loadKhata(this);
+        khataPeople.removeAllViews();
+
+        LinkedHashMap<String, Long> balances = new LinkedHashMap<String, Long>();
+        LinkedHashMap<String, String> display = new LinkedHashMap<String, String>();
+        LinkedHashMap<String, Integer> counts = new LinkedHashMap<String, Integer>();
+        LinkedHashMap<String, String> lastDate = new LinkedHashMap<String, String>();
+
+        for (KhataEntry entry : entries) {
+            String person = entry.person.trim();
+            if (person.isEmpty()) {
+                continue;
+            }
+            String id = person.toLowerCase(Locale.ENGLISH);
+            Long balance = balances.get(id);
+            balances.put(id, (balance == null ? 0L : balance) + entry.signedAmount());
+            display.put(id, person);
+            Integer count = counts.get(id);
+            counts.put(id, count == null ? 1 : count + 1);
+            String previous = lastDate.get(id);
+            if (previous == null || entry.date.compareTo(previous) > 0) {
+                lastDate.put(id, entry.date);
+            }
+        }
+
+        long receive = 0;
+        long give = 0;
+        for (Long balance : balances.values()) {
+            if (balance > 0) {
+                receive += balance;
+            } else {
+                give += -balance;
+            }
+        }
+        khataReceiveTotal.setText(money(receive));
+        khataGiveTotal.setText(money(give));
+
+        ArrayList<String> ids = new ArrayList<>(balances.keySet());
+        Collections.sort(ids, new Comparator<String>() {
+            @Override
+            public int compare(String a, String b) {
+                return display.get(b).compareToIgnoreCase(display.get(a));
+            }
+        });
+
+        khataEmpty.setVisibility(ids.isEmpty() ? View.VISIBLE : View.GONE);
+        for (final String id : ids) {
+            khataPeople.addView(personRow(display.get(id), balances.get(id),
+                    counts.get(id), lastDate.get(id), entries));
+        }
+    }
+
+    private View personRow(final String person, long balance, int count, String latest,
+                           ArrayList<KhataEntry> entries) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.row_card_bg);
+        row.setClickable(true);
+        row.setFocusable(true);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(6);
+        row.setLayoutParams(params);
+        row.setPadding(dp(12), dp(11), dp(12), dp(11));
+
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        left.setLayoutParams(leftParams);
+
+        TextView name = new TextView(this);
+        name.setText(person);
+        name.setTextColor(getColor(R.color.text));
+        name.setTextSize(13.5f);
+        name.setTypeface(null, Typeface.BOLD);
+        left.addView(name);
+
+        TextView meta = new TextView(this);
+        meta.setText(count + (count == 1 ? " entry" : " entries")
+                + (TextUtils.isEmpty(latest) ? "" : " · last " + Dates.shortDate(latest)));
+        meta.setTextColor(getColor(R.color.text_secondary));
+        meta.setTextSize(9.5f);
+        left.addView(meta);
+        row.addView(left);
+
+        TextView amount = new TextView(this);
+        if (balance == 0) {
+            amount.setText(R.string.khata_settled);
+            amount.setTextColor(getColor(R.color.text_secondary));
+        } else if (balance > 0) {
+            amount.setText(getString(R.string.khata_owed_to_you, money(balance)));
+            amount.setTextColor(getColor(R.color.success));
+        } else {
+            amount.setText(getString(R.string.khata_owed_by_you, money(-balance)));
+            amount.setTextColor(getColor(R.color.danger));
+        }
+        amount.setTextSize(11f);
+        amount.setTypeface(null, Typeface.BOLD);
+        row.addView(amount);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showHistory(person);
+            }
+        });
+        return row;
+    }
+
+    private void showHistory(String person) {
+        ArrayList<KhataEntry> entries = KhataEntry.forPerson(Store.loadKhata(this), person);
+        Collections.sort(entries, new Comparator<KhataEntry>() {
+            @Override
+            public int compare(KhataEntry a, KhataEntry b) {
+                return b.date.compareTo(a.date);
+            }
+        });
+
+        final AlertDialog[] historyDialog = new AlertDialog[1];
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(16), dp(10), dp(16), dp(4));
+        for (final KhataEntry entry : entries) {
+            TextView row = new TextView(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.bottomMargin = dp(6);
+            row.setLayoutParams(params);
+            row.setBackgroundResource(R.drawable.input_bg_v2);
+            row.setPadding(dp(11), dp(10), dp(11), dp(10));
+            CharSequence label = TextUtils.join(" · ", new Object[]{
+                    Dates.shortDate(entry.date), entry.kindLabel(), money(entry.amount)
+            });
+            if (!TextUtils.isEmpty(entry.note)) {
+                label = TextUtils.concat(label, "\n", entry.note);
+            }
+            row.setText(label);
+            row.setTextColor(getColor(R.color.text));
+            row.setTextSize(11.5f);
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    historyDialog[0].dismiss();
+                    confirmEntryDelete(entry);
+                }
+            });
+            row.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    historyDialog[0].dismiss();
+                    showKhataDialog(null, entry);
+                    return true;
+                }
+            });
+            list.addView(row);
+        }
+        if (entries.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.khata_empty);
+            empty.setTextColor(getColor(R.color.text_tertiary));
+            empty.setTextSize(12f);
+            list.addView(empty);
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+
+        long balance = KhataEntry.balance(entries);
+        String subtitle = balance > 0 ? getString(R.string.khata_owed_to_you, money(balance))
+                : balance < 0 ? getString(R.string.khata_owed_by_you, money(-balance))
+                : getString(R.string.khata_settled);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.khata_history, person) + "\n" + subtitle)
+                .setView(scroll)
+                .setNegativeButton(R.string.close, null)
+                .setPositiveButton(R.string.khata_add, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog1, int which) {
+                        showKhataDialog(person, null);
+                    }
+                })
+                .create();
+        historyDialog[0] = dialog;
+        dialog.show();
+    }
+
+    private void confirmEntryDelete(final KhataEntry entry) {
+        Dialogs.confirm(this, getString(R.string.khata_delete_entry),
+                entry.kindLabel() + " " + money(entry.amount),
+                getString(R.string.delete), new Runnable() {
+                    @Override
+                    public void run() {
+                        final ArrayList<KhataEntry> all = Store.loadKhata(MySelfActivity.this);
+                        final int position = all.indexOf(entry);
+                        for (int i = all.size() - 1; i >= 0; i--) {
+                            if (all.get(i).id.equals(entry.id)) {
+                                all.remove(i);
+                            }
+                        }
+                        Store.saveKhata(MySelfActivity.this, all);
+                        buildKhata();
+                        refreshHeader();
+                        UndoBar.show(MySelfActivity.this,
+                                getString(R.string.khata_entry_deleted), new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        ArrayList<KhataEntry> current =
+                                                Store.loadKhata(MySelfActivity.this);
+                                        int at = position < 0 ? current.size()
+                                                : Math.min(position, current.size());
+                                        current.add(at, entry);
+                                        Store.saveKhata(MySelfActivity.this, current);
+                                        buildKhata();
+                                        refreshHeader();
+                                    }
+                                });
+                    }
+                });
+    }
+
+    private void showKhataDialog(final String presetPerson, final KhataEntry existing) {
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_khata, null, false);
+        final EditText person = content.findViewById(R.id.khataPerson);
+        final EditText amount = content.findViewById(R.id.khataAmount);
+        final EditText note = content.findViewById(R.id.khataNote);
+        final TextView dateView = content.findViewById(R.id.khataDate);
+        final TextView[] chips = {
+                content.findViewById(R.id.khataKindGave),
+                content.findViewById(R.id.khataKindTook),
+                content.findViewById(R.id.khataKindGot),
+                content.findViewById(R.id.khataKindPaid)
+        };
+        final String[] kinds = {
+                KhataEntry.GAVE, KhataEntry.TOOK, KhataEntry.GOT, KhataEntry.PAID
+        };
+        final String[] chosenKind = {existing == null ? KhataEntry.GAVE : existing.kind};
+        final String[] chosenDate = {existing == null ? Dates.today() : existing.date};
+
+        person.setText(existing == null ? (presetPerson == null ? "" : presetPerson)
+                : existing.person);
+        amount.setText(existing == null ? "" : String.valueOf(existing.amount));
+        note.setText(existing == null ? "" : existing.note);
+        dateView.setText(Dates.medium(chosenDate[0]));
+
+        for (int i = 0; i < chips.length; i++) {
+            styleChip(chips[i], kinds[i].equals(chosenKind[0]));
+            final int index = i;
+            chips[i].setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    chosenKind[0] = kinds[index];
+                    for (int j = 0; j < chips.length; j++) {
+                        styleChip(chips[j], kinds[j].equals(chosenKind[0]));
+                    }
+                }
+            });
+        }
+        dateView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickDate(chosenDate[0], new DatePicked() {
+                    @Override
+                    public void onDate(String key) {
+                        chosenDate[0] = key;
+                        dateView.setText(Dates.medium(key));
+                    }
+                });
+            }
+        });
+        if (presetPerson != null && existing == null) {
+            person.setSelection(person.getText().length());
+        }
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(existing == null ? R.string.khata_new_entry
+                        : R.string.khata_edit_entry)
+                .setView(content)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.add, null)
+                .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                String who = person.getText().toString().trim();
+                                double value = parseAmount(amount.getText().toString());
+                                if (who.isEmpty()) {
+                                    person.setError(getString(R.string.khata_need_person));
+                                    return;
+                                }
+                                if (value <= 0) {
+                                    amount.setError(getString(R.string.khata_need_amount));
+                                    return;
+                                }
+                                saveEntry(existing, who, chosenKind[0],
+                                        Math.round(value), chosenDate[0],
+                                        note.getText().toString().trim());
+                                dialog.dismiss();
+                            }
+                        });
+            }
+        });
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                            | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+    }
+
+    private void saveEntry(KhataEntry existing, String person, String kind, long amount,
+                           String date, String note) {
+        ArrayList<KhataEntry> all = Store.loadKhata(this);
+        if (existing == null) {
+            all.add(new KhataEntry(Store.newId(), person, kind, amount, date, note,
+                    System.currentTimeMillis()));
+        } else {
+            for (KhataEntry entry : all) {
+                if (entry.id.equals(existing.id)) {
+                    entry.person = person;
+                    entry.kind = kind;
+                    entry.amount = amount;
+                    entry.date = date;
+                    entry.note = note;
+                }
+            }
+        }
+        Store.saveKhata(this, all);
+        buildKhata();
+        refreshHeader();
+    }
+
+    private void styleChip(TextView chip, boolean selected) {
+        chip.setBackgroundResource(selected
+                ? R.drawable.chip_selected
+                : R.drawable.chip_unselected);
+        chip.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+        chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    private double parseAmount(String raw) {
+        try {
+            return Double.parseDouble(raw.replace(",", "").trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private String money(long value) {
+        return "Rs " + String.format(Locale.ENGLISH, "%,d", value);
+    }
+
+    private interface DatePicked {
+        void onDate(String key);
+    }
+
+    private void pickDate(String current, final DatePicked callback) {
+        Calendar chosen = Dates.calendar(TextUtils.isEmpty(current)
+                ? Dates.today() : current);
+        final DatePickerDialog picker = new DatePickerDialog(this,
+                new DatePickerDialog.OnDateSetListener() {
+                    @Override
+                    public void onDateSet(android.widget.DatePicker view, int year,
+                                          int month, int dayOfMonth) {
+                        Calendar picked = Calendar.getInstance();
+                        picked.set(year, month, dayOfMonth, 12, 0, 0);
+                        picked.set(Calendar.MILLISECOND, 0);
+                        callback.onDate(Dates.key(picked.getTime()));
+                    }
+                },
+                chosen.get(Calendar.YEAR),
+                chosen.get(Calendar.MONTH),
+                chosen.get(Calendar.DAY_OF_MONTH));
+        picker.show();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

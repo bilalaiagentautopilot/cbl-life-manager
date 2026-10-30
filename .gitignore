@@ -1,0 +1,20 @@
+# Build outputs
+build/
+*.apk
+*.apk.idsig
+
+# Signing: the keystore and its password never leave this machine's working copy
+keystore.jks
+local.properties
+
+# Scratch artifacts, not source
+screenshots/
+vibe_images/
+Related Things/
+
+# Node / editor noise
+node_modules/
+*.log
+.idea/
+.DS_Store
+Thumbs.db

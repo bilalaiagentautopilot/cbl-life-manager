@@ -1,0 +1,85 @@
+package com.cbl.lifemanager;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+
+public class ReminderReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        Reminders.ensureChannels(context);
+        String action = intent.getAction();
+        String eventId = intent.getStringExtra(Reminders.EXTRA_EVENT_ID);
+
+        if (action != null && action.startsWith(Reminders.ACTION_SNOOZE_FIRE_PREFIX)) {
+            Event event = Reminders.findEvent(context, eventId);
+            Reminders.postSnooze(context, event);
+            return;
+        }
+        if (action != null && action.startsWith(Reminders.ACTION_SNOOZE_PREFIX)) {
+            int minutes = intent.getIntExtra("snooze_minutes", 10);
+            Reminders.scheduleSnooze(context, eventId, minutes);
+            Reminders.dismissTransient(context, eventId);
+            return;
+        }
+        if (action != null && action.startsWith(Reminders.ACTION_DISMISS_STICKY_PREFIX)) {
+            Reminders.dismissSticky(context, eventId);
+            return;
+        }
+        if (action != null && action.startsWith(Reminders.ACTION_RULE_PREFIX)) {
+            Event event = Reminders.findEvent(context, eventId);
+            if (event == null) {
+                return;
+            }
+            Reminders.postRule(context, event);
+            Reminders.scheduleRule(context, event);
+            return;
+        }
+
+        showLegacyReminder(context, intent, eventId);
+    }
+
+    private void showLegacyReminder(Context context, Intent intent, String eventId) {
+        String title = intent.getStringExtra(Reminders.EXTRA_EVENT_TITLE);
+        String date = intent.getStringExtra(Reminders.EXTRA_EVENT_DATE);
+        if (title == null || title.isEmpty()) {
+            title = "Event reminder";
+        }
+
+        Intent open = new Intent(context, CalendarActivity.class);
+        open.putExtra(CalendarActivity.EXTRA_DATE, date);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent contentIntent = PendingIntent.getActivity(context,
+                Reminders.requestCode(eventId), open, flags);
+
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder = new Notification.Builder(context, Reminders.CHANNEL_ID);
+        } else {
+            builder = new Notification.Builder(context);
+            builder.setPriority(Notification.PRIORITY_HIGH);
+        }
+        builder.setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(date == null || date.isEmpty()
+                        ? "You have an event reminder"
+                        : Dates.medium(date))
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .setColor(context.getColor(R.color.primary));
+
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.notify(Reminders.requestCode(eventId), builder.build());
+        }
+    }
+}

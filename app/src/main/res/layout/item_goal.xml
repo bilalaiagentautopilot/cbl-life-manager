@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="40dp"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="0dp"
+    android:paddingBottom="3dp">
+
+    <CheckBox
+        android:id="@+id/goalCheck"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:buttonTint="@color/primary"
+        android:focusable="false" />
+
+    <TextView
+        android:id="@+id/goalText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="3dp"
+        android:layout_weight="1"
+        android:maxLines="4"
+        android:textColor="@color/text"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/goalDelete"
+        android:layout_width="24dp"
+        android:layout_height="30dp"
+        android:gravity="center"
+        android:text="×"
+        android:textColor="@color/text_tertiary"
+        android:textSize="17sp" />
+</LinearLayout>

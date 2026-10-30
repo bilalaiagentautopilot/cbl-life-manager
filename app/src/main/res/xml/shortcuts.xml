@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_tasks"
+        android:shortcutId="quick_task"
+        android:shortcutLongLabel="@string/quick_task"
+        android:shortcutShortLabel="@string/quick_task">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.cbl.lifemanager.MainActivity"
+            android:targetPackage="com.cbl.lifemanager">
+            <extra
+                android:name="com.cbl.lifemanager.QUICK_ADD"
+                android:value="task" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_events"
+        android:shortcutId="quick_event"
+        android:shortcutLongLabel="@string/quick_event"
+        android:shortcutShortLabel="@string/quick_event">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.cbl.lifemanager.MainActivity"
+            android:targetPackage="com.cbl.lifemanager">
+            <extra
+                android:name="com.cbl.lifemanager.QUICK_ADD"
+                android:value="event" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_notes"
+        android:shortcutId="quick_note"
+        android:shortcutLongLabel="@string/quick_note"
+        android:shortcutShortLabel="@string/quick_note">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.cbl.lifemanager.MainActivity"
+            android:targetPackage="com.cbl.lifemanager">
+            <extra
+                android:name="com.cbl.lifemanager.QUICK_ADD"
+                android:value="note" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_goals"
+        android:shortcutId="quick_work"
+        android:shortcutLongLabel="@string/quick_work"
+        android:shortcutShortLabel="@string/quick_work_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.cbl.lifemanager.MainActivity"
+            android:targetPackage="com.cbl.lifemanager">
+            <extra
+                android:name="com.cbl.lifemanager.QUICK_ADD"
+                android:value="work" />
+        </intent>
+    </shortcut>
+</shortcuts>

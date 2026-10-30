@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="50dp"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/calendarDayNumber"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:gravity="center"
+        android:textColor="@color/text"
+        android:textSize="13sp" />
+
+    <View
+        android:id="@+id/calendarDayDot"
+        android:layout_width="7dp"
+        android:layout_height="7dp"
+        android:layout_marginTop="2dp"
+        android:background="@drawable/dot_event_soft"
+        android:visibility="invisible" />
+</LinearLayout>

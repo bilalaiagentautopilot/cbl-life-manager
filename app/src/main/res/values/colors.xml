@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Legacy keys kept so older drawables keep compiling -->
+    <color name="bg_top">#F7F9F9</color>
+    <color name="bg_bottom">#FFFFFF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_stroke">#E4EBE9</color>
+    <color name="input">#F1F5F4</color>
+    <color name="accent">#0D9488</color>
+    <color name="accent2">#5EEAD4</color>
+    <color name="text">#14201F</color>
+    <color name="muted">#5C6D6A</color>
+    <color name="success">#1E9160</color>
+    <color name="danger">#D14343</color>
+    <color name="icon_bg">#10201E</color>
+
+    <!-- Light UI palette: deep teal accent on warm grey surfaces -->
+    <color name="bg">#F7F9F9</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_soft">#F2F6F5</color>
+    <color name="primary">#0F766E</color>
+    <color name="primary_dark">#115E59</color>
+    <color name="primary_soft">#CCE9E5</color>
+    <color name="primary_soft_2">#EFF7F5</color>
+    <color name="primary_12">#1F0F766E</color>
+    <color name="primary_18">#2E0F766E</color>
+    <color name="primary_24">#3D0F766E</color>
+    <color name="text_secondary">#5C6D6A</color>
+    <color name="text_tertiary">#94A3A0</color>
+    <color name="divider">#E4EBE9</color>
+    <color name="chip_bg">#F1F5F4</color>
+    <color name="danger_soft">#FBEAEA</color>
+    <color name="white">#FFFFFF</color>
+    <color name="event_dot">#0F766E</color>
+    <color name="today_bg">#CCE9E5</color>
+    <color name="transparent">#00000000</color>
+    <color name="nav_selected">#0F766E</color>
+    <color name="nav_unselected">#97A6A3</color>
+</resources>
