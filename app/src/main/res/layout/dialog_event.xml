@@ -56,7 +56,7 @@
             android:padding="4dp"
             android:text="@string/dialog_clear_date"
             android:textColor="@color/primary"
-            android:textSize="11sp"
+            android:textSize="@dimen/text_caption"
             android:visibility="gone" />
     </LinearLayout>
 

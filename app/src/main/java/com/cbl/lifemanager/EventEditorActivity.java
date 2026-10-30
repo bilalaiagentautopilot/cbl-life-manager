@@ -268,13 +268,13 @@ public class EventEditorActivity extends Activity {
             final int offset = reminderOffsets[i];
             TextView chip = new TextView(this);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
             params.rightMargin = dp(6);
             chip.setLayoutParams(params);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(12), 0, dp(12), 0);
             chip.setText(reminderLabels[i]);
-            chip.setTextSize(10.5f);
+            chip.setTextSize(12f);
             chip.setClickable(true);
             chip.setFocusable(true);
             chip.setOnClickListener(new View.OnClickListener() {
@@ -448,7 +448,7 @@ public class EventEditorActivity extends Activity {
         TextView meta = new TextView(this);
         meta.setText(attachmentMeta(attachment));
         meta.setTextColor(getColor(R.color.text_secondary));
-        meta.setTextSize(9.5f);
+        meta.setTextSize(11f);
         meta.setPadding(0, dp(1), 0, 0);
         textWrap.addView(meta);
         row.addView(textWrap);
@@ -457,11 +457,11 @@ public class EventEditorActivity extends Activity {
             final TextView play = new TextView(this);
             play.setText(playingPath.equals(attachment.path) ? "Stop" : "Play");
             play.setTextColor(getColor(R.color.primary));
-            play.setTextSize(10f);
+            play.setTextSize(11f);
             play.setTypeface(null, Typeface.BOLD);
             play.setGravity(Gravity.CENTER);
             play.setPadding(dp(8), 0, dp(8), 0);
-            play.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(32)));
+            play.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(44)));
             play.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -479,7 +479,7 @@ public class EventEditorActivity extends Activity {
         remove.setTextColor(getColor(R.color.text_tertiary));
         remove.setTextSize(19f);
         remove.setGravity(Gravity.CENTER);
-        remove.setLayoutParams(new LinearLayout.LayoutParams(dp(32), dp(34)));
+        remove.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(44)));
         remove.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

@@ -67,7 +67,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="10.5sp" />
+                            android:textSize="@dimen/text_caption" />
 
                         <TextView
                             android:id="@+id/myselfMoney"
@@ -75,7 +75,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textColor="@color/primary"
-                            android:textSize="10sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -93,7 +93,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/myself_options"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -142,7 +142,7 @@
                                 android:layout_marginTop="1dp"
                                 android:text="@string/myself_details_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -198,7 +198,7 @@
                                 android:layout_marginTop="1dp"
                                 android:text="@string/myself_khata_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -214,6 +214,8 @@
                     android:id="@+id/hubBack"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:gravity="center"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/btn_soft"
                     android:clickable="true"
@@ -224,7 +226,7 @@
                     android:paddingBottom="8dp"
                     android:text="@string/myself_all"
                     android:textColor="@color/primary"
-                    android:textSize="11sp"
+                    android:textSize="@dimen/text_caption"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -301,7 +303,7 @@
                                 android:letterSpacing="0.06"
                                 android:text="@string/khata_receive"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="9.5sp"
+                                android:textSize="@dimen/text_micro"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -332,7 +334,7 @@
                                 android:letterSpacing="0.06"
                                 android:text="@string/khata_give"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="9.5sp"
+                                android:textSize="@dimen/text_micro"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -350,6 +352,8 @@
                         android:id="@+id/khataAdd"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="44dp"
+                        android:gravity="center"
                         android:layout_marginTop="10dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
@@ -360,7 +364,7 @@
                         android:paddingBottom="9dp"
                         android:text="@string/khata_add"
                         android:textColor="@color/primary"
-                        android:textSize="11.5sp"
+                        android:textSize="@dimen/text_caption"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -377,7 +381,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/khata_people"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -397,7 +401,7 @@
                             android:lineSpacingExtra="3dp"
                             android:text="@string/khata_empty"
                             android:textColor="@color/text_tertiary"
-                            android:textSize="11.5sp"
+                            android:textSize="@dimen/text_body"
                             android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>

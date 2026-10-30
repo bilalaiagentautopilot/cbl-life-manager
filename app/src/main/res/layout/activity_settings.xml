@@ -89,7 +89,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/settings_appearance"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -127,7 +127,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_theme_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -140,7 +140,7 @@
                             android:paddingBottom="5dp"
                             android:text="ON"
                             android:textColor="@color/primary"
-                            android:textSize="9sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -159,7 +159,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/settings_data"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -193,7 +193,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_export_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -243,7 +243,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_restore_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -293,7 +293,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_ics_export_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -343,7 +343,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_ics_import_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -393,7 +393,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_clear_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_body" />
                         </LinearLayout>
 
                         <TextView
@@ -420,7 +420,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/settings_about"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <TextView

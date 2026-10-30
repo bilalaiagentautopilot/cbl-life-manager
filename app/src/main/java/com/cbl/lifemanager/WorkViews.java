@@ -111,7 +111,7 @@ final class WorkViews {
         number.setGravity(Gravity.CENTER);
         number.setText(String.valueOf(index + 1));
         number.setTextColor(activity.getColor(R.color.text_tertiary));
-        number.setTextSize(10f);
+        number.setTextSize(11f);
         number.setTypeface(null, Typeface.BOLD);
         row.addView(number);
 
@@ -136,7 +136,7 @@ final class WorkViews {
                 params.leftMargin = dp(activity, 3);
                 box.setLayoutParams(params);
                 box.setGravity(Gravity.CENTER);
-                box.setTextSize(7.5f);
+                box.setTextSize(10f);
                 box.setText(week.label);
                 applyBox(activity, box, item.isChecked(week.key));
                 box.setContentDescription(item.text + ", " + week.label + " "
@@ -206,7 +206,7 @@ final class WorkViews {
         number.setGravity(Gravity.CENTER);
         number.setText(String.valueOf(index + 1));
         number.setTextColor(activity.getColor(R.color.primary));
-        number.setTextSize(10f);
+        number.setTextSize(11f);
         number.setTypeface(null, Typeface.BOLD);
         number.setBackgroundResource(R.drawable.badge_bg);
         header.addView(number);
@@ -235,7 +235,7 @@ final class WorkViews {
             TextView days = new TextView(activity);
             days.setText(item.daysLabel());
             days.setTextColor(activity.getColor(R.color.primary));
-            days.setTextSize(9.5f);
+            days.setTextSize(12f);
             days.setPadding(0, dp(activity, 2), 0, 0);
             textWrap.addView(days);
         }
@@ -311,7 +311,7 @@ final class WorkViews {
                     dp(activity, 130), dp(activity, 34));
             box.setLayoutParams(params);
             box.setGravity(Gravity.CENTER);
-            box.setTextSize(10f);
+            box.setTextSize(11f);
             box.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
             box.setText(checked ? "✓ Done this month" : "Mark this month");
             applyBox(activity, box, checked);
@@ -340,7 +340,7 @@ final class WorkViews {
         params.rightMargin = dp(activity, 4);
         box.setLayoutParams(params);
         box.setGravity(Gravity.CENTER);
-        box.setTextSize(8.5f);
+        box.setTextSize(10f);
         box.setText(checked ? main + "\n✓" : main + "\n" + sub);
         box.setTextColor(activity.getColor(checked ? R.color.white : R.color.text_secondary));
         box.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);

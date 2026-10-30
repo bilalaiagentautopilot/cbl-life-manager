@@ -26,7 +26,7 @@ final class TrackerGrid {
 
     private static final int ROW_HEIGHT_DP = 46;
     private static final int HEADER_HEIGHT_DP = 46;
-    private static final int NAME_COLUMN_DP = 88;
+    private static final int NAME_COLUMN_DP = 136;
 
     static final class Column {
         final String key;
@@ -303,7 +303,7 @@ final class TrackerGrid {
         TextView box = new TextView(activity);
         box.setLayoutParams(new LinearLayout.LayoutParams(dp(23), dp(23)));
         box.setGravity(Gravity.CENTER);
-        box.setTextSize(10.5f);
+        box.setTextSize(12f);
         applyState(box, state);
         cell.addView(box);
         cell.setContentDescription(TextUtils.concat(column.sub, " ", column.top, ", ",
@@ -324,7 +324,7 @@ final class TrackerGrid {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         letter.setGravity(Gravity.CENTER);
         letter.setText(column.sub);
-        letter.setTextSize(8.5f);
+        letter.setTextSize(10f);
         letter.setTextColor(activity.getColor(column.today
                 ? R.color.primary_dark : R.color.text_tertiary));
         letter.setTypeface(null, column.today ? Typeface.BOLD : Typeface.NORMAL);
@@ -336,7 +336,7 @@ final class TrackerGrid {
         number.setLayoutParams(new LinearLayout.LayoutParams(dp(22), dp(22)));
         number.setGravity(Gravity.CENTER);
         number.setText(column.top);
-        number.setTextSize(10.5f);
+        number.setTextSize(12f);
         if (column.today) {
             number.setBackgroundResource(selected
                     ? R.drawable.day_today_selected

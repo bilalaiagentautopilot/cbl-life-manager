@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:text="@string/routine_repeat_on"
             android:textColor="@color/text_secondary"
-            android:textSize="10sp"
+            android:textSize="@dimen/text_micro"
             android:textStyle="bold" />
 
         <HorizontalScrollView

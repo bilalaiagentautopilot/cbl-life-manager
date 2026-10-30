@@ -57,7 +57,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/event_editor_when"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -129,7 +129,7 @@
                             android:paddingStart="10dp"
                             android:text="@string/event_editor_clear"
                             android:textColor="@color/text_tertiary"
-                            android:textSize="9.5sp" />
+                            android:textSize="@dimen/text_micro" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -152,7 +152,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/event_editor_reminder"
                             android:textColor="@color/text_secondary"
-                            android:textSize="10sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -176,7 +176,7 @@
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="2dp"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="9.5sp" />
+                        android:textSize="@dimen/text_micro" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -193,7 +193,7 @@
                         android:letterSpacing="0.08"
                         android:text="ATTACHMENTS"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -205,7 +205,7 @@
                         <TextView
                             android:id="@+id/addPhotoButton"
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_soft"
                             android:clickable="true"
@@ -213,13 +213,13 @@
                             android:gravity="center"
                             android:text="+ Photo"
                             android:textColor="@color/primary"
-                            android:textSize="11.5sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/addVoiceButton"
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
+                            android:layout_height="44dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_soft"
@@ -228,13 +228,13 @@
                             android:gravity="center"
                             android:text="+ Voice"
                             android:textColor="@color/primary"
-                            android:textSize="11.5sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/addFileButton"
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
+                            android:layout_height="44dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_soft"
@@ -243,7 +243,7 @@
                             android:gravity="center"
                             android:text="+ File"
                             android:textColor="@color/primary"
-                            android:textSize="11.5sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -253,7 +253,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:textColor="@color/danger"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold"
                         android:visibility="gone" />
 
@@ -271,7 +271,7 @@
                         android:layout_marginTop="4dp"
                         android:text="No attachments yet. Photos, voice notes and files will show on the event card."
                         android:textColor="@color/text_tertiary"
-                        android:textSize="9.5sp" />
+                        android:textSize="@dimen/text_body" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -279,7 +279,7 @@
                         android:layout_marginTop="6dp"
                         android:text="Photos max 2 MB · voice max 2 min · files max 10 MB"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="9sp" />
+                        android:textSize="@dimen/text_body" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -296,7 +296,7 @@
                         android:letterSpacing="0.08"
                         android:text="NOTES"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <EditText
@@ -343,7 +343,7 @@
                             android:letterSpacing="0.08"
                             android:text="ALERT RULE"
                             android:textColor="@color/text_secondary"
-                            android:textSize="10sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -364,12 +364,12 @@
                         android:layout_marginTop="3dp"
                         android:lineSpacingExtra="2dp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9.5sp" />
+                        android:textSize="@dimen/text_micro" />
 
                     <TextView
                         android:id="@+id/editRuleButton"
                         android:layout_width="match_parent"
-                        android:layout_height="42dp"
+                        android:layout_height="44dp"
                         android:layout_marginTop="10dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
@@ -377,7 +377,7 @@
                         android:gravity="center"
                         android:text="Edit alert rule"
                         android:textColor="@color/primary"
-                        android:textSize="11.5sp"
+                        android:textSize="@dimen/text_caption"
                         android:textStyle="bold" />
                 </LinearLayout>
 

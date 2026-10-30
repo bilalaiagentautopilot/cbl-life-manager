@@ -252,12 +252,12 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
                 LinearLayout.LayoutParams.MATCH_PARENT, grid.rowHeight()));
 
         TextView serial = new TextView(activity);
-        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(16),
+        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(20),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         serial.setGravity(Gravity.CENTER);
         serial.setText(String.valueOf(line + 1));
         serial.setTextColor(activity.getColor(R.color.primary));
-        serial.setTextSize(9.5f);
+        serial.setTextSize(11f);
         serial.setTypeface(null, Typeface.BOLD);
         row.addView(serial);
 
@@ -267,20 +267,22 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
         name.setLayoutParams(nameParams);
         name.setText(item.text);
         name.setTextColor(activity.getColor(R.color.text));
-        name.setTextSize(10f);
+        name.setTextSize(12f);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setContentDescription("Edit " + item.text);
-        name.setOnClickListener(new View.OnClickListener() {
+        View.OnClickListener editWork = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Dialogs.work(activity, type, item, selectedDate, onChanged);
             }
-        });
+        };
+        row.setClickable(true);
+        row.setOnClickListener(editWork);
         row.addView(name);
 
         TextView delete = new TextView(activity);
-        delete.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(30)));
+        delete.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
         delete.setGravity(Gravity.CENTER);
         delete.setText("\u00d7");
         delete.setTextColor(activity.getColor(R.color.text_tertiary));

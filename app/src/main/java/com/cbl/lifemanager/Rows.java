@@ -566,7 +566,7 @@ final class Rows {
             missing.setGravity(Gravity.CENTER);
             missing.setText(R.string.event_preview_missing);
             missing.setTextColor(activity.getColor(R.color.text_tertiary));
-            missing.setTextSize(8f);
+            missing.setTextSize(10f);
             container.addView(missing);
             return;
         }
@@ -624,7 +624,7 @@ final class Rows {
         name.setText(TextUtils.isEmpty(attachment.name)
                 ? activity.getString(R.string.event_preview_voice) : attachment.name);
         name.setTextColor(activity.getColor(R.color.text));
-        name.setTextSize(11.5f);
+        name.setTextSize(12f);
         name.setMaxLines(1);
         name.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(name);
@@ -634,7 +634,7 @@ final class Rows {
         String voiceLabel = activity.getString(R.string.event_preview_voice);
         meta.setText(size.isEmpty() ? voiceLabel : voiceLabel + " · " + size);
         meta.setTextColor(activity.getColor(R.color.text_secondary));
-        meta.setTextSize(9.5f);
+        meta.setTextSize(12f);
         labels.addView(meta);
         row.addView(labels);
 
@@ -643,7 +643,7 @@ final class Rows {
         play.setGravity(Gravity.CENTER);
         play.setBackgroundResource(R.drawable.btn_soft);
         play.setTextColor(activity.getColor(R.color.primary));
-        play.setTextSize(9.5f);
+        play.setTextSize(11f);
         play.setTypeface(null, Typeface.BOLD);
         play.setText(R.string.event_editor_play);
         if (!new File(attachment.path).exists()) {
@@ -732,7 +732,7 @@ final class Rows {
         TextView name = new TextView(activity);
         name.setText(TextUtils.isEmpty(attachment.name) ? "File" : attachment.name);
         name.setTextColor(activity.getColor(R.color.text));
-        name.setTextSize(11.5f);
+        name.setTextSize(12f);
         name.setMaxLines(1);
         name.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(name);
@@ -741,7 +741,7 @@ final class Rows {
         String size = Attachments.sizeLabel(attachment.size);
         meta.setText(exists ? size : activity.getString(R.string.event_preview_missing));
         meta.setTextColor(activity.getColor(exists ? R.color.text_secondary : R.color.danger));
-        meta.setTextSize(9.5f);
+        meta.setTextSize(12f);
         labels.addView(meta);
         row.addView(labels);
 

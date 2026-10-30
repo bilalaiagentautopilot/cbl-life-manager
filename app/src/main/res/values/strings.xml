@@ -193,6 +193,8 @@
     <string name="delete_habit">Delete this habit?</string>
     <string name="delete_event">Delete this event?</string>
     <string name="back">Back</string>
+    <string name="prev_month">Previous month</string>
+    <string name="next_month">Next month</string>
 
     <string name="nav_self">My Self</string>
     <string name="myself_title">My Self</string>

@@ -212,7 +212,7 @@ public class CalendarActivity extends Activity {
             cell.setGravity(Gravity.CENTER);
             cell.setText(letter);
             cell.setTextColor(getColor(R.color.text_secondary));
-            cell.setTextSize(10f);
+            cell.setTextSize(11f);
             calendarWeekHeader.addView(cell);
         }
     }
@@ -413,7 +413,7 @@ public class CalendarActivity extends Activity {
         header.setText(Dates.monthYear(chosen.get(Calendar.YEAR),
                 chosen.get(Calendar.MONTH)));
         header.setTextColor(getColor(R.color.text_secondary));
-        header.setTextSize(11f);
+        header.setTextSize(12f);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         return header;
     }

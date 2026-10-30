@@ -62,13 +62,15 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_micro" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/addLifetimeButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:minHeight="44dp"
+                            android:gravity="center"
                             android:background="@drawable/btn_soft"
                             android:clickable="true"
                             android:focusable="true"
@@ -78,7 +80,7 @@
                             android:paddingBottom="7dp"
                             android:text="@string/lifetime_add"
                             android:textColor="@color/primary"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -109,7 +111,7 @@
                     android:gravity="center"
                     android:text="Driving, swimming, new skills — anything you want in life"
                     android:textColor="@color/text_tertiary"
-                    android:textSize="10sp" />
+                    android:textSize="@dimen/text_body" />
             </LinearLayout>
         </ScrollView>
 

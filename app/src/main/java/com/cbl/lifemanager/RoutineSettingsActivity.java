@@ -101,10 +101,10 @@ public class RoutineSettingsActivity extends Activity {
             TextView tab = new TextView(this);
             tab.setText(WorkItem.DAY_NAMES[i]);
             tab.setGravity(Gravity.CENTER);
-            tab.setTextSize(11.5f);
+            tab.setTextSize(12f);
             tab.setPadding(dp(14), 0, dp(14), 0);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
             params.rightMargin = dp(6);
             tab.setLayoutParams(params);
             boolean selected = i == selectedDay;
@@ -168,7 +168,7 @@ public class RoutineSettingsActivity extends Activity {
         number.setBackgroundResource(R.drawable.badge_bg);
         number.setText(String.valueOf(index + 1));
         number.setTextColor(getColor(R.color.primary));
-        number.setTextSize(10f);
+        number.setTextSize(11f);
         number.setTypeface(null, Typeface.BOLD);
         row.addView(number);
 
@@ -196,7 +196,7 @@ public class RoutineSettingsActivity extends Activity {
         TextView meta = new TextView(this);
         meta.setText("Repeats on " + item.daysLabel());
         meta.setTextColor(getColor(R.color.primary));
-        meta.setTextSize(9.5f);
+        meta.setTextSize(11f);
         meta.setPadding(0, dp(2), 0, 0);
         textWrap.addView(meta);
         row.addView(textWrap);
@@ -236,7 +236,7 @@ public class RoutineSettingsActivity extends Activity {
 
     private TextView control(String label, boolean enabled) {
         TextView view = new TextView(this);
-        view.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(34)));
+        view.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(44)));
         view.setGravity(Gravity.CENTER);
         view.setText(label);
         view.setTextColor(getColor(enabled ? R.color.primary : R.color.text_tertiary));

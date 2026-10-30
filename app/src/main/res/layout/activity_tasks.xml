@@ -39,7 +39,7 @@
                     <TextView
                         android:id="@+id/modeTasks"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="44dp"
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="@string/mode_tasks"
@@ -48,7 +48,7 @@
                     <TextView
                         android:id="@+id/modeRoutine"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:gravity="center"
@@ -120,13 +120,15 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:textColor="@color/text_secondary"
-                                    android:textSize="10sp" />
+                                    android:textSize="@dimen/text_micro" />
                             </LinearLayout>
 
                             <TextView
                                 android:id="@+id/addTaskButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:minHeight="44dp"
+                                android:gravity="center"
                                 android:background="@drawable/btn_soft"
                                 android:clickable="true"
                                 android:focusable="true"
@@ -136,7 +138,7 @@
                                 android:paddingBottom="8dp"
                                 android:text="@string/tasks_add"
                                 android:textColor="@color/primary"
-                                android:textSize="11sp"
+                                android:textSize="@dimen/text_caption"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -151,6 +153,8 @@
                             android:id="@+id/completedHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:minHeight="44dp"
+                            android:gravity="center"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/input_bg_v2"
                             android:clickable="true"
@@ -160,7 +164,7 @@
                             android:paddingEnd="12dp"
                             android:paddingBottom="9dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold"
                             android:visibility="gone" />
 
@@ -192,7 +196,7 @@
                         android:gravity="center"
                         android:text="@string/tasks_hint_v3"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/text_body" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -213,11 +217,11 @@
 
                         <ImageButton
                             android:id="@+id/prevWorkMonth"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
                             android:background="@drawable/profile_bg"
                             android:contentDescription="@string/back"
-                            android:padding="11dp"
+                            android:padding="13dp"
                             android:src="@drawable/ic_chevron_left"
                             android:tint="@color/primary" />
 
@@ -233,11 +237,11 @@
 
                         <ImageButton
                             android:id="@+id/nextWorkMonth"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
                             android:background="@drawable/profile_bg"
                             android:contentDescription="@string/add"
-                            android:padding="11dp"
+                            android:padding="13dp"
                             android:src="@drawable/ic_chevron_right"
                             android:tint="@color/primary" />
                     </LinearLayout>
@@ -263,16 +267,16 @@
                                 android:letterSpacing="0.08"
                                 android:text="@string/routine_section_all"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="9.5sp"
+                                android:textSize="@dimen/text_micro"
                                 android:textStyle="bold" />
 
                             <ImageButton
                                 android:id="@+id/routineSettingsButton"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
                                 android:background="@drawable/profile_bg"
                                 android:contentDescription="@string/routine_settings"
-                                android:padding="8dp"
+                                android:padding="14dp"
                                 android:src="@drawable/ic_settings"
                                 android:tint="@color/primary" />
                         </LinearLayout>
@@ -280,7 +284,7 @@
                         <TextView
                             android:id="@+id/routineModeButton"
                             android:layout_width="match_parent"
-                            android:layout_height="40dp"
+                            android:layout_height="44dp"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/dropdown_bg"
                             android:clickable="true"
@@ -330,13 +334,13 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="1dp"
                                         android:textColor="@color/text_secondary"
-                                        android:textSize="9.5sp" />
+                                        android:textSize="@dimen/text_micro" />
                                 </LinearLayout>
 
                                 <TextView
                                     android:id="@+id/addRoutineButton"
                                     android:layout_width="wrap_content"
-                                    android:layout_height="30dp"
+                                    android:layout_height="44dp"
                                     android:background="@drawable/btn_soft"
                                     android:clickable="true"
                                     android:focusable="true"
@@ -345,7 +349,7 @@
                                     android:paddingEnd="11dp"
                                     android:text="@string/routine_add_short"
                                     android:textColor="@color/primary"
-                                    android:textSize="10.5sp"
+                                    android:textSize="@dimen/text_caption"
                                     android:textStyle="bold" />
                             </LinearLayout>
 
@@ -356,7 +360,7 @@
                                 android:orientation="horizontal">
 
                                 <LinearLayout
-                                    android:layout_width="88dp"
+                                    android:layout_width="136dp"
                                     android:layout_height="wrap_content"
                                     android:orientation="vertical">
 
@@ -368,7 +372,7 @@
                                         android:paddingStart="4dp"
                                         android:text="@string/routine_column"
                                         android:textColor="@color/text_secondary"
-                                        android:textSize="8.5sp"
+                                        android:textSize="@dimen/text_glyph"
                                         android:textStyle="bold" />
 
                                     <View
@@ -429,7 +433,7 @@
                                 android:gravity="center"
                                 android:paddingBottom="4dp"
                                 android:textColor="@color/text_tertiary"
-                                android:textSize="11sp"
+                                android:textSize="@dimen/text_caption"
                                 android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
@@ -476,7 +480,7 @@
                                 android:layout_marginTop="1dp"
                                 android:text="@string/goals_lifetime_sub"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="9.5sp" />
+                                android:textSize="@dimen/text_micro" />
                         </LinearLayout>
 
                         <TextView

@@ -244,7 +244,7 @@ public class HabitInsightsActivity extends Activity {
         TextView stats = new TextView(this);
         stats.setText(getString(R.string.insights_habit_stats, done, missed, percent));
         stats.setTextColor(getColor(R.color.text_secondary));
-        stats.setTextSize(10.5f);
+        stats.setTextSize(12f);
         stats.setPadding(0, dp(3), 0, dp(9));
         card.addView(stats);
 
@@ -266,7 +266,7 @@ public class HabitInsightsActivity extends Activity {
         TextView label = new TextView(this);
         label.setText(labelRes);
         label.setTextColor(getColor(R.color.text_tertiary));
-        label.setTextSize(9.5f);
+        label.setTextSize(11f);
         block.addView(label);
 
         TextView value = new TextView(this);

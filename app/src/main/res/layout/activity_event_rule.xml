@@ -62,7 +62,7 @@
                         android:lineSpacingExtra="2dp"
                         android:text="@string/event_rule_enable_sub"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10.5sp" />
+                        android:textSize="@dimen/text_body" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -79,7 +79,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/event_rule_types"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <CheckBox
@@ -117,7 +117,7 @@
                         android:lineSpacingExtra="2dp"
                         android:text="@string/event_rule_sticky_sub"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/text_body" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -134,7 +134,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/event_rule_schedule"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -152,7 +152,7 @@
                             android:layout_weight="1"
                             android:gravity="center"
                             android:text="@string/event_rule_only_date"
-                            android:textSize="11.5sp" />
+                            android:textSize="@dimen/text_caption" />
 
                         <TextView
                             android:id="@+id/ruleModeRepeat"
@@ -162,7 +162,7 @@
                             android:layout_weight="1"
                             android:gravity="center"
                             android:text="@string/event_rule_repeat"
-                            android:textSize="11.5sp" />
+                            android:textSize="@dimen/text_caption" />
                     </LinearLayout>
 
                     <TextView
@@ -172,7 +172,7 @@
                         android:lineSpacingExtra="2dp"
                         android:text="@string/event_rule_mode_hint"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="9.5sp" />
+                        android:textSize="@dimen/text_body" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -181,7 +181,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/event_rule_rate"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9.5sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <HorizontalScrollView
@@ -203,7 +203,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="20 / day"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/rate50"
@@ -214,7 +214,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="50 / day"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/rateCustomCount"
@@ -225,7 +225,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="Custom count"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/rate15"
@@ -236,7 +236,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="Every 15 min"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/rateCustomInterval"
@@ -247,7 +247,7 @@
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="Custom interval"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </HorizontalScrollView>
 
@@ -302,7 +302,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/event_rule_window"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9.5sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <LinearLayout
@@ -324,7 +324,7 @@
                             android:layout_weight="1"
                             android:text="@string/event_rule_start"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11.5sp" />
+                            android:textSize="@dimen/text_caption" />
 
                         <TextView
                             android:id="@+id/windowStartValue"
@@ -354,7 +354,7 @@
                             android:layout_weight="1"
                             android:text="@string/event_rule_end"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11.5sp" />
+                            android:textSize="@dimen/text_caption" />
 
                         <TextView
                             android:id="@+id/windowEndValue"
@@ -373,7 +373,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/event_rule_days"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9.5sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <HorizontalScrollView
@@ -395,7 +395,7 @@
                                 android:layout_height="34dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_mon"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/dayTue"
@@ -404,7 +404,7 @@
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_tue"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/dayWed"
@@ -413,7 +413,7 @@
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_wed"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/dayThu"
@@ -422,7 +422,7 @@
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_thu"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/dayFri"
@@ -431,7 +431,7 @@
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_fri"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/daySat"
@@ -440,7 +440,7 @@
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_sat"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/daySun"
@@ -449,7 +449,7 @@
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_sun"
-                                android:textSize="10.5sp" />
+                                android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </HorizontalScrollView>
                 </LinearLayout>
@@ -468,7 +468,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/event_rule_extras"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <TextView
@@ -478,7 +478,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/event_rule_snooze"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9.5sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <HorizontalScrollView
@@ -500,7 +500,7 @@
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
                                 android:text="@string/event_rule_snooze_off"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/snooze5"
@@ -511,7 +511,7 @@
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
                                 android:text="5 min"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/snooze10"
@@ -522,7 +522,7 @@
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
                                 android:text="10 min"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/snooze30"
@@ -533,7 +533,7 @@
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
                                 android:text="30 min"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </HorizontalScrollView>
 
@@ -553,7 +553,7 @@
                         android:layout_marginStart="30dp"
                         android:text="@string/event_rule_quiet_sub"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="9.5sp" />
+                        android:textSize="@dimen/text_body" />
 
                     <LinearLayout
                         android:id="@+id/quietWrap"
@@ -581,14 +581,14 @@
                                 android:layout_weight="1"
                                 android:text="Quiet from"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/quietStartValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textColor="@color/primary"
-                                android:textSize="11.5sp"
+                                android:textSize="@dimen/text_caption"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -611,14 +611,14 @@
                                 android:layout_weight="1"
                                 android:text="Quiet until"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/quietEndValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textColor="@color/primary"
-                                android:textSize="11.5sp"
+                                android:textSize="@dimen/text_caption"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -630,7 +630,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/event_rule_custom"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9.5sp"
+                        android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
 
                     <EditText
@@ -691,12 +691,12 @@
                         android:lineSpacingExtra="2dp"
                         android:text="@string/event_rule_limits"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/text_body" />
 
                     <TextView
                         android:id="@+id/notificationSettingsButton"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
+                        android:layout_height="44dp"
                         android:layout_marginTop="10dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
@@ -704,13 +704,13 @@
                         android:gravity="center"
                         android:text="@string/event_alert_system_settings"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_body"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/exactAlarmButton"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
+                        android:layout_height="44dp"
                         android:layout_marginTop="6dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
@@ -718,7 +718,7 @@
                         android:gravity="center"
                         android:text="@string/event_alert_exact_settings"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_caption"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -729,7 +729,7 @@
                     android:layout_marginTop="12dp"
                     android:gravity="center"
                     android:textColor="@color/text_secondary"
-                    android:textSize="10.5sp" />
+                    android:textSize="@dimen/text_caption" />
 
                 <TextView
                     android:id="@+id/saveRuleButton"

@@ -350,7 +350,7 @@ public class MainActivity extends Activity {
             TextView pill = new TextView(this);
             String mark = isDone ? "✓ " : (isMissed ? "✕ " : "");
             pill.setText(mark + habit.name);
-            pill.setTextSize(10.5f);
+            pill.setTextSize(12f);
             pill.setSingleLine(true);
             pill.setEllipsize(TextUtils.TruncateAt.END);
             pill.setMaxWidth(dp(150));
@@ -568,7 +568,7 @@ public class MainActivity extends Activity {
             cell.setGravity(Gravity.CENTER);
             cell.setText(letter);
             cell.setTextColor(getColor(R.color.text_secondary));
-            cell.setTextSize(10f);
+            cell.setTextSize(11f);
             header.addView(cell);
         }
     }

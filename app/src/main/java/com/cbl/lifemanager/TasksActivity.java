@@ -309,7 +309,7 @@ public class TasksActivity extends Activity {
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(11), 0, dp(12), 0);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
             params.rightMargin = dp(6);
             chip.setLayoutParams(params);
             chip.setBackgroundResource(selected
@@ -332,7 +332,7 @@ public class TasksActivity extends Activity {
 
             TextView label = new TextView(this);
             label.setText(category.name);
-            label.setTextSize(11.5f);
+            label.setTextSize(12f);
             label.setTextColor(getColor(selected ? R.color.white : R.color.text));
             label.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
             chip.addView(label);
@@ -350,14 +350,14 @@ public class TasksActivity extends Activity {
 
         TextView manage = new TextView(this);
         manage.setText("Manage");
-        manage.setTextSize(11f);
+        manage.setTextSize(12f);
         manage.setGravity(Gravity.CENTER);
         manage.setTypeface(null, Typeface.BOLD);
         manage.setTextColor(getColor(R.color.primary));
         manage.setBackgroundResource(R.drawable.btn_soft);
         manage.setPadding(dp(12), 0, dp(12), 0);
         LinearLayout.LayoutParams manageParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
         manage.setLayoutParams(manageParams);
         manage.setClickable(true);
         manage.setFocusable(true);

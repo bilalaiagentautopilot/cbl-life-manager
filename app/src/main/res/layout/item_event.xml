@@ -45,7 +45,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textColor="@color/primary"
-                android:textSize="10sp"
+                android:textSize="@dimen/text_micro"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -55,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_caption"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -83,7 +83,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/primary"
-                    android:textSize="9.5sp"
+                    android:textSize="@dimen/text_micro"
                     android:visibility="gone" />
 
                 <LinearLayout
@@ -107,7 +107,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9sp" />
+                        android:textSize="@dimen/text_micro" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -131,7 +131,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9sp" />
+                        android:textSize="@dimen/text_micro" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -155,7 +155,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="9sp" />
+                        android:textSize="@dimen/text_micro" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -194,7 +194,7 @@
             android:layout_height="wrap_content"
             android:lineSpacingExtra="3dp"
             android:textColor="@color/text_secondary"
-            android:textSize="11.5sp"
+            android:textSize="@dimen/text_caption"
             android:visibility="gone" />
 
         <HorizontalScrollView
@@ -235,7 +235,7 @@
             <TextView
                 android:id="@+id/eventEditButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="@drawable/btn_soft"
                 android:clickable="true"
@@ -243,13 +243,13 @@
                 android:gravity="center"
                 android:text="@string/event_editor_edit"
                 android:textColor="@color/primary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_caption"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/eventAlertButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="44dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/btn_soft"
@@ -258,7 +258,7 @@
                 android:gravity="center"
                 android:text="@string/event_preview_alert"
                 android:textColor="@color/primary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_caption"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

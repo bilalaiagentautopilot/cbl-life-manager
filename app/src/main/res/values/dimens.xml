@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Text ramp. Content that is read must not sit below text_body; smaller bands
+         are for glyphs, badges and labels that share a dense row or grid cell. -->
+    <dimen name="text_glyph">10sp</dimen>
+    <dimen name="text_micro">11sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_body">13sp</dimen>
+    <dimen name="text_field">14sp</dimen>
+    <dimen name="text_title">17sp</dimen>
+    <dimen name="text_headline">20sp</dimen>
+</resources>

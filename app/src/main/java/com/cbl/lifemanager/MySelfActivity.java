@@ -272,7 +272,7 @@ public class MySelfActivity extends Activity {
         caption.setLayoutParams(captionParams);
         caption.setText(label);
         caption.setTextColor(getColor(R.color.text_secondary));
-        caption.setTextSize(9.5f);
+        caption.setTextSize(11f);
         caption.setTypeface(null, Typeface.BOLD);
         detailsForm.addView(caption);
 
@@ -308,7 +308,7 @@ public class MySelfActivity extends Activity {
         caption.setLayoutParams(captionParams);
         caption.setText(label);
         caption.setTextColor(getColor(R.color.text_secondary));
-        caption.setTextSize(9.5f);
+        caption.setTextSize(11f);
         caption.setTypeface(null, Typeface.BOLD);
         detailsForm.addView(caption);
 
@@ -644,7 +644,7 @@ public class MySelfActivity extends Activity {
         meta.setText(count + (count == 1 ? " entry" : " entries")
                 + (TextUtils.isEmpty(latest) ? "" : " · last " + Dates.shortDate(latest)));
         meta.setTextColor(getColor(R.color.text_secondary));
-        meta.setTextSize(9.5f);
+        meta.setTextSize(12f);
         left.addView(meta);
         row.addView(left);
 
@@ -659,7 +659,7 @@ public class MySelfActivity extends Activity {
             amount.setText(getString(R.string.khata_owed_by_you, money(-balance)));
             amount.setTextColor(getColor(R.color.danger));
         }
-        amount.setTextSize(11f);
+        amount.setTextSize(12f);
         amount.setTypeface(null, Typeface.BOLD);
         row.addView(amount);
 
@@ -702,7 +702,7 @@ public class MySelfActivity extends Activity {
             }
             row.setText(label);
             row.setTextColor(getColor(R.color.text));
-            row.setTextSize(11.5f);
+            row.setTextSize(12f);
             row.setClickable(true);
             row.setFocusable(true);
             row.setOnClickListener(new View.OnClickListener() {

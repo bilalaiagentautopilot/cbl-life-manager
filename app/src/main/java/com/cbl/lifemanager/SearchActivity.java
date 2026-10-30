@@ -286,7 +286,7 @@ public class SearchActivity extends Activity {
         header.setLayoutParams(params);
         header.setText(resId);
         header.setTextColor(getColor(R.color.text_secondary));
-        header.setTextSize(9.5f);
+        header.setTextSize(11f);
         header.setTypeface(null, Typeface.BOLD);
         header.setLetterSpacing(0.08f);
         searchResults.addView(header);
@@ -317,7 +317,7 @@ public class SearchActivity extends Activity {
         TextView subtitle = new TextView(this);
         subtitle.setText(subtitleText);
         subtitle.setTextColor(getColor(R.color.text_secondary));
-        subtitle.setTextSize(10f);
+        subtitle.setTextSize(13f);
         subtitle.setPadding(0, dp(2), 0, 0);
         row.addView(subtitle);
 

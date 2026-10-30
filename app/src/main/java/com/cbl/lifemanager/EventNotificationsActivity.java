@@ -164,7 +164,7 @@ public class EventNotificationsActivity extends Activity {
         boolean enabled = event.rule != null && event.rule.enabled;
         TextView status = new TextView(this);
         status.setText(enabled ? R.string.event_alert_on : R.string.event_alert_off);
-        status.setTextSize(9f);
+        status.setTextSize(11f);
         status.setTypeface(null, android.graphics.Typeface.BOLD);
         status.setPadding(dp(8), dp(4), dp(8), dp(4));
         status.setBackgroundResource(enabled
@@ -185,7 +185,7 @@ public class EventNotificationsActivity extends Activity {
         meta.setText(Dates.medium(event.date)
                 + (event.time == null || event.time.isEmpty() ? "" : " · " + event.time));
         meta.setTextColor(getColor(R.color.text_secondary));
-        meta.setTextSize(10.5f);
+        meta.setTextSize(12f);
         meta.setPadding(0, dp(4), 0, 0);
         card.addView(meta);
 
@@ -198,7 +198,7 @@ public class EventNotificationsActivity extends Activity {
             summary.setText(event.rule.summary());
         }
         summary.setTextColor(getColor(enabled ? R.color.primary : R.color.text_tertiary));
-        summary.setTextSize(10f);
+        summary.setTextSize(13f);
         summary.setPadding(0, dp(3), 0, 0);
         card.addView(summary);
 
@@ -208,7 +208,7 @@ public class EventNotificationsActivity extends Activity {
                 TextView nextView = new TextView(this);
                 nextView.setText(getString(R.string.event_alert_next, Dates.dateTime(next)));
                 nextView.setTextColor(getColor(R.color.text_secondary));
-                nextView.setTextSize(9.5f);
+                nextView.setTextSize(11f);
                 nextView.setPadding(0, dp(3), 0, 0);
                 card.addView(nextView);
             }
@@ -226,13 +226,13 @@ public class EventNotificationsActivity extends Activity {
         TextView edit = new TextView(this);
         edit.setText(R.string.event_alert_edit);
         edit.setTextColor(getColor(R.color.primary));
-        edit.setTextSize(10.5f);
+        edit.setTextSize(12f);
         edit.setTypeface(null, android.graphics.Typeface.BOLD);
         edit.setGravity(Gravity.CENTER);
         edit.setBackgroundResource(R.drawable.btn_soft);
         edit.setPadding(dp(14), 0, dp(14), 0);
         edit.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)));
         edit.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -244,11 +244,11 @@ public class EventNotificationsActivity extends Activity {
         TextView open = new TextView(this);
         open.setText(R.string.event_alert_open_event);
         open.setTextColor(getColor(R.color.text_secondary));
-        open.setTextSize(10.5f);
+        open.setTextSize(12f);
         open.setGravity(Gravity.CENTER);
         open.setPadding(dp(14), 0, dp(14), 0);
         open.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)));
         open.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

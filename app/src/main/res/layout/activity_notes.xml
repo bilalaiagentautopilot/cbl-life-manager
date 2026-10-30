@@ -41,12 +41,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
+                        android:textSize="@dimen/text_caption" />
 
                     <TextView
                         android:id="@+id/addNoteButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="44dp"
+                        android:gravity="center"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
                         android:focusable="true"

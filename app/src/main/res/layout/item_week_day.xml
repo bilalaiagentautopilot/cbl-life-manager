@@ -12,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="@color/text_secondary"
-        android:textSize="10sp" />
+        android:textSize="@dimen/text_micro" />
 
     <TextView
         android:id="@+id/weekDayNumber"

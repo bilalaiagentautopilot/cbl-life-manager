@@ -211,7 +211,7 @@ final class CategoryDialogs {
             TextView sub = new TextView(activity);
             sub.setText(count + (count == 1 ? " task" : " tasks"));
             sub.setTextColor(activity.getColor(R.color.text_secondary));
-            sub.setTextSize(9.5f);
+            sub.setTextSize(13f);
             textWrap.addView(sub);
             row.addView(textWrap);
 
@@ -401,7 +401,7 @@ final class CategoryDialogs {
         view.setLayoutParams(params);
         view.setText(text);
         view.setTextColor(activity.getColor(R.color.text_secondary));
-        view.setTextSize(10.5f);
+        view.setTextSize(12f);
         view.setTypeface(null, Typeface.BOLD);
         return view;
     }

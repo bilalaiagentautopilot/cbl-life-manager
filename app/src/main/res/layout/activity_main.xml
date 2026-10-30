@@ -45,7 +45,7 @@
                             android:letterSpacing="0.12"
                             android:text="@string/home_eyebrow"
                             android:textColor="@color/primary"
-                            android:textSize="10sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
 
                         <TextView
@@ -73,23 +73,23 @@
 
                     <ImageButton
                         android:id="@+id/searchButton"
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/profile_bg"
                         android:contentDescription="@string/search"
-                        android:padding="11dp"
+                        android:padding="12dp"
                         android:src="@drawable/ic_search"
                         android:tint="@color/primary" />
 
                     <ImageButton
                         android:id="@+id/profileButton"
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/profile_bg"
                         android:contentDescription="@string/settings"
-                        android:padding="10dp"
+                        android:padding="11dp"
                         android:src="@drawable/ic_profile"
                         android:tint="@color/primary" />
                 </LinearLayout>
@@ -127,7 +127,8 @@
                             android:id="@+id/openMonth"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/btn_soft"
+                            android:minHeight="44dp"
+                    android:background="@drawable/btn_soft"
                             android:clickable="true"
                             android:drawablePadding="4dp"
                             android:focusable="true"
@@ -138,7 +139,7 @@
                             android:paddingBottom="5dp"
                             android:text="@string/home_month"
                             android:textColor="@color/primary"
-                            android:textSize="10sp"
+                            android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -181,10 +182,12 @@
                             android:id="@+id/viewCalendar"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:minHeight="44dp"
+                            android:gravity="center"
                             android:padding="6dp"
                             android:text="@string/home_view_calendar"
                             android:textColor="@color/primary"
-                            android:textSize="11sp" />
+                            android:textSize="@dimen/text_caption" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -228,7 +231,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/home_habits_open"
                             android:textColor="@color/primary"
-                            android:textSize="10.5sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -238,7 +241,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/text_micro" />
 
                     <HorizontalScrollView
                         android:layout_width="match_parent"
@@ -260,7 +263,7 @@
                         android:layout_marginTop="8dp"
                         android:text="@string/home_habits_empty"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_body"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -301,17 +304,17 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="@dimen/text_micro" />
                         </LinearLayout>
 
                         <ImageButton
                             android:id="@+id/routineSettingsButton"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
                             android:layout_marginEnd="6dp"
                             android:background="@drawable/profile_bg"
                             android:contentDescription="@string/routine_settings"
-                            android:padding="8dp"
+                            android:padding="14dp"
                             android:src="@drawable/ic_settings"
                             android:tint="@color/primary" />
 
@@ -319,6 +322,8 @@
                             android:id="@+id/addWorkButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:minHeight="44dp"
+                            android:gravity="center"
                             android:background="@drawable/btn_soft"
                             android:clickable="true"
                             android:focusable="true"
@@ -328,7 +333,7 @@
                             android:paddingBottom="7dp"
                             android:text="@string/home_add_work"
                             android:textColor="@color/primary"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -346,34 +351,34 @@
                             <TextView
                                 android:id="@+id/workModeDaily"
                                 android:layout_width="wrap_content"
-                                android:layout_height="34dp"
+                                android:layout_height="44dp"
                                 android:gravity="center"
                                 android:paddingStart="13dp"
                                 android:paddingEnd="13dp"
                                 android:text="@string/work_daily"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/workModeWeekly"
                                 android:layout_width="wrap_content"
-                                android:layout_height="34dp"
+                                android:layout_height="44dp"
                                 android:layout_marginStart="6dp"
                                 android:gravity="center"
                                 android:paddingStart="13dp"
                                 android:paddingEnd="13dp"
                                 android:text="@string/work_weekly"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
 
                             <TextView
                                 android:id="@+id/workModeMonthly"
                                 android:layout_width="wrap_content"
-                                android:layout_height="34dp"
+                                android:layout_height="44dp"
                                 android:layout_marginStart="6dp"
                                 android:gravity="center"
                                 android:paddingStart="13dp"
                                 android:paddingEnd="13dp"
                                 android:text="@string/work_monthly"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </HorizontalScrollView>
 
@@ -389,23 +394,25 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:layout_marginEnd="56dp"
                         android:gravity="center"
                         android:paddingBottom="6dp"
                         android:textColor="@color/text_tertiary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_caption"
                         android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/seeAllWork"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:minHeight="44dp"
+                android:layout_marginTop="8dp"
                         android:gravity="center"
                         android:paddingTop="5dp"
                         android:paddingBottom="2dp"
                         android:text="@string/home_open_work"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_caption"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -453,7 +460,7 @@
                             android:layout_marginTop="1dp"
                             android:text="@string/goals_lifetime_sub"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp" />
+                            android:textSize="@dimen/text_micro" />
                     </LinearLayout>
 
                     <TextView

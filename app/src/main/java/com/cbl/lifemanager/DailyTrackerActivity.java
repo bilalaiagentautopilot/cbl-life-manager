@@ -366,12 +366,12 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
                 LinearLayout.LayoutParams.MATCH_PARENT, habitGrid.rowHeight()));
 
         TextView serial = new TextView(this);
-        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(16),
+        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(20),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         serial.setGravity(Gravity.CENTER);
         serial.setText(String.valueOf(line + 1));
         serial.setTextColor(getColor(R.color.primary));
-        serial.setTextSize(9.5f);
+        serial.setTextSize(11f);
         serial.setTypeface(null, Typeface.BOLD);
         row.addView(serial);
 
@@ -381,11 +381,11 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
         name.setLayoutParams(nameParams);
         name.setText(habit.name);
         name.setTextColor(getColor(R.color.text));
-        name.setTextSize(10f);
+        name.setTextSize(12f);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setContentDescription("Rename " + habit.name);
-        name.setOnClickListener(new View.OnClickListener() {
+        View.OnClickListener editHabit = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Dialogs.habit(DailyTrackerActivity.this, habit, new Runnable() {
@@ -395,11 +395,13 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
                     }
                 });
             }
-        });
+        };
+        row.setClickable(true);
+        row.setOnClickListener(editHabit);
         row.addView(name);
 
         TextView delete = new TextView(this);
-        delete.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(30)));
+        delete.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
         delete.setGravity(Gravity.CENTER);
         delete.setText("\u00d7");
         delete.setTextColor(getColor(R.color.text_tertiary));

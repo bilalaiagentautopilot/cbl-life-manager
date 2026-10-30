@@ -300,7 +300,7 @@ final class Dialogs {
         TextView chip = new TextView(activity);
         chip.setText(text);
         chip.setGravity(android.view.Gravity.CENTER);
-        chip.setTextSize(10.5f);
+        chip.setTextSize(12f);
         chip.setPadding(dp(activity, 10), 0, dp(activity, 10), 0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(activity, 32));
