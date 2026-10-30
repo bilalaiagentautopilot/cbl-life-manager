@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CBL Life Manager</string>
-    <string name="title">CBL Life Manager</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_tracker">Tracker</string>
     <string name="nav_events">Events</string>
     <string name="nav_tasks">Tasks</string>
     <string name="nav_notes">Notes</string>
-    <string name="nav_goals">Goals</string>
 
     <string name="settings">Settings</string>
     <string name="cancel">Cancel</string>
@@ -39,14 +37,12 @@
     <string name="insights_month">This month</string>
     <string name="insights_done">Done</string>
     <string name="insights_missed">Not done</string>
-    <string name="insights_rate">Completion</string>
     <string name="insights_current">Current streak</string>
     <string name="insights_longest">Longest streak</string>
     <string name="insights_empty">Add a habit first to see insights.</string>
     <string name="insights_days">%1$d days</string>
     <string name="insights_summary">All habits · %1$s</string>
     <string name="insights_up_to_today">Only days up to today are counted.</string>
-    <string name="insights_no_elapsed">No elapsed days in this period yet.</string>
     <string name="insights_habit_stats">%1$d done · %2$d not done · %3$d%%</string>
     <string name="insights_rate_value">%1$d%%</string>
 
@@ -54,7 +50,6 @@
     <string name="events_subtitle">Your calendar at a glance</string>
     <string name="events_legend">Rounded date = day has an event</string>
     <string name="events_empty">No events on this date.</string>
-    <string name="events_add">+ Event</string>
     <string name="events_add_big">+  Add event</string>
     <string name="events_all">All events</string>
     <string name="events_all_hide">Hide all events</string>
@@ -66,15 +61,11 @@
     <string name="tasks_subtitle">Your tasks and routines, side by side</string>
     <string name="tasks_add">+ Add task</string>
     <string name="tasks_empty">No tasks in this list yet.\nTap + Add task to create one.</string>
-    <string name="tasks_hint">Every area keeps its own separate task list.</string>
     <string name="tasks_hint_v3">Numbers are automatic — delete a task and the list renumbers.</string>
-    <string name="tasks_add_work">+ Add routine</string>
 
     <string name="mode_tasks">Tasks</string>
     <string name="mode_routine">Routine</string>
     <string name="mode_daily">Daily</string>
-    <string name="mode_weekly">Weekly</string>
-    <string name="mode_monthly">Monthly</string>
 
     <string name="search">Search</string>
     <string name="today">Today</string>
@@ -96,7 +87,6 @@
 
     <string name="routine_title">Routine Settings</string>
     <string name="routine_subtitle">Day-wise daily routines</string>
-    <string name="routine_section">DAILY ROUTINES</string>
     <string name="routine_section_all">ROUTINES</string>
     <string name="routine_add">+ Add routine</string>
     <string name="routine_add_short">+ Add</string>
@@ -113,26 +103,16 @@
     <string name="routine_repeat_on">REPEAT ON</string>
     <string name="routine_pick_day">Kam az kam ek din chunein</string>
     <string name="routine_settings">Routine settings</string>
-    <string name="routine_choose_tab">Tap Daily, Weekly or Monthly to see that routine.</string>
-    <string name="routine_daily_title">Daily Routine · %1$s</string>
-    <string name="routine_weekly_title">Weekly Routine</string>
-    <string name="routine_monthly_title">Monthly Routine</string>
     <string name="routine_today">Today</string>
     <string name="routine_daily_chip">Daily · %1$s</string>
     <string name="routine_tasks_weekday">%1$s Tasks</string>
     <string name="routine_tasks_weekly">Weekly Tasks</string>
     <string name="routine_tasks_monthly">Monthly Tasks</string>
     <string name="routine_tasks_habits">Habits this month</string>
-    <string name="routine_tasks_check">&#10003;  %1$s</string>
     <string name="routine_mode_menu">Choose routine type</string>
-    <string name="routine_no_day_items">No routine for this day yet.</string>
     <string name="routine_daily_empty">No daily routines yet.\nTap + Add routine to create one.</string>
     <string name="routine_weekly_empty">No weekly routines yet.\nTap + Add routine to create one.</string>
     <string name="routine_monthly_empty">No monthly routines yet.\nTap + Add routine to create one.</string>
-    <string name="routine_daily_progress">%1$d of %2$d done %3$s</string>
-    <string name="routine_daybox_progress">%1$d of %2$d day boxes ticked</string>
-    <string name="routine_week_progress">%1$d of %2$d week boxes ticked</string>
-    <string name="routine_month_progress">%1$d of %2$d done this month</string>
     <string name="routine_column">ROUTINE</string>
     <string name="routine_grid_title">%1$s · %2$s</string>
     <string name="routine_grid_progress">%1$d of %2$d boxes ticked</string>
@@ -143,17 +123,8 @@
     <string name="notes_add">+ Add note</string>
     <string name="notes_empty">No notes yet.\nTap + Add note to write something.</string>
 
-    <string name="goals_title">Goals</string>
-    <string name="goals_subtitle">Monthly and weekly focus</string>
-    <string name="goals_monthly">Monthly one-time goals</string>
-    <string name="goals_weekly">Weekly goals</string>
     <string name="goals_lifetime">Lifetime Goals</string>
     <string name="goals_lifetime_sub">One-time life goals</string>
-    <string name="goals_empty">No goals yet</string>
-    <string name="goals_add_monthly">Add monthly goal</string>
-    <string name="goals_add_weekly">Add weekly goal</string>
-    <string name="goals_add_lifetime">Add lifetime goal</string>
-    <string name="goals_edit">Edit goal</string>
 
     <string name="lifetime_title">Lifetime Goals</string>
     <string name="lifetime_subtitle">One-time life goals</string>
@@ -198,20 +169,13 @@
     <string name="settings_clear_message">This will delete everything and cannot be undone.</string>
     <string name="settings_cleared">All data cleared</string>
 
-    <string name="dialog_add_task">Add task</string>
     <string name="dialog_task_hint">What needs to be done?</string>
     <string name="dialog_no_date">No due date</string>
     <string name="dialog_clear_date">Clear</string>
-    <string name="dialog_add_note">Add note</string>
-    <string name="dialog_edit_note">Edit note</string>
     <string name="dialog_note_hint">Write your note…</string>
-    <string name="dialog_add_goal">Add goal</string>
     <string name="dialog_goal_hint">What do you want to achieve?</string>
-    <string name="dialog_add_habit">Add habit</string>
-    <string name="dialog_edit_habit">Edit habit</string>
     <string name="dialog_habit_hint">Habit name, e.g. Water, Walk, Quran</string>
     <string name="dialog_add_event">Add event</string>
-    <string name="dialog_edit_event">Edit event</string>
     <string name="dialog_event_hint">Event title</string>
     <string name="dialog_event_time">Time (optional, e.g. 10:30 AM)</string>
     <string name="dialog_task_time">Time (optional, e.g. 10:30 AM)</string>
@@ -229,17 +193,12 @@
     <string name="delete_habit">Delete this habit?</string>
     <string name="delete_event">Delete this event?</string>
     <string name="back">Back</string>
-    <string name="profile">Profile</string>
-    <string name="add_habit">Add habit</string>
-    <string name="add_event">Add event</string>
-    <string name="add_goal">Add goal</string>
 
     <string name="nav_self">My Self</string>
     <string name="myself_title">My Self</string>
     <string name="myself_subtitle">Apni pehchaan aur udhaar-deen</string>
     <string name="myself_options">OPTIONS</string>
     <string name="myself_all">All options</string>
-    <string name="myself_edit">Edit</string>
     <string name="myself_save">Save details</string>
     <string name="myself_saved">Details saved</string>
     <string name="myself_details">My Details</string>
@@ -305,17 +264,8 @@
     <string name="event_editor_reminder_10">10 min before</string>
     <string name="event_editor_reminder_60">1 hour before</string>
     <string name="event_editor_reminder_1440">1 day before</string>
-    <string name="event_editor_voice_title">VOICE NOTE · MAX 2 MIN</string>
-    <string name="event_editor_record">Record voice note</string>
-    <string name="event_editor_stop_record">Stop recording</string>
     <string name="event_editor_play">Play</string>
     <string name="event_editor_stop_play">Stop</string>
-    <string name="event_editor_voice_attached">Voice note attached</string>
-    <string name="event_editor_voice_new">New voice note ready</string>
-    <string name="event_editor_photo_title">PHOTO · MAX 2 MB</string>
-    <string name="event_editor_add_image">+ Add image</string>
-    <string name="event_editor_replace_image">+ Replace image</string>
-    <string name="event_editor_remove">Remove</string>
     <string name="event_editor_save">Save event</string>
     <string name="event_editor_delete">Delete event</string>
     <string name="event_editor_no_title">Event ka title likhein</string>
