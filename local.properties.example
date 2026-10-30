@@ -1,0 +1,5 @@
+# Copy to local.properties and fill in. local.properties is gitignored; this template is not.
+# The keystore and its password must never be committed or shared.
+keystorePath=C:\path\to\keystore.jks
+keystorePassword=change-me
+keyPassword=change-me

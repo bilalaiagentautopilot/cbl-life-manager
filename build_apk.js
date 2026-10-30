@@ -3,6 +3,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = __dirname;
+
+/** Key=value reader for local.properties (signing) and version.properties. */
+function props(name) {
+  const file = path.join(root, name);
+  if (!fs.existsSync(file)) return {};
+  const out = {};
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([\w.]+)\s*=\s*(.*)$/.exec(line);
+    if (m) out[m[1]] = m[2].trim();
+  }
+  return out;
+}
+
+const local = props('local.properties');
+const keystore = local.keystorePath;
+const keystorePass = process.env.CBL_KEYSTORE_PASSWORD || local.keystorePassword;
+const keyPass = process.env.CBL_KEY_PASSWORD || local.keyPassword || keystorePass;
+
+const versionFile = path.join(root, 'version.properties');
+const version = props('version.properties');
+if (process.argv.includes('--bump')) {
+  version.versionCode = String(Number(version.versionCode) + 1);
+  fs.writeFileSync(versionFile,
+      'versionCode=' + version.versionCode + '\nversionName=' + version.versionName + '\n');
+}
 const sdk = 'C:\\Users\\Bilal (ShahNoor)\\AppData\\Local\\Android\\Sdk';
 const jdkCandidates = ['D:\\cbl-tools\\jdk17', 'C:\\Users\\Bilal (ShahNoor)\\AppData\\Local\\cbl-tools\\jdk17'];
 const jdk = jdkCandidates.find((p) => fs.existsSync(path.join(p, 'bin', 'javac.exe')));
@@ -13,7 +38,6 @@ const androidJar = path.join(sdk, 'platforms', 'android-35', 'android.jar');
 const src = path.join(root, 'app', 'src', 'main');
 const work = path.join(root, 'build', 'work');
 const apk = path.join(root, 'CBL-Life-Manager.apk');
-const keystore = path.join(root, 'keystore.jks');
 
 const java = path.join(jdk, 'bin', 'java.exe');
 const javac = path.join(jdk, 'bin', 'javac.exe');
@@ -43,7 +67,11 @@ function walk(dir) {
 for (const file of [aapt2, zipalign, d8Jar, apksignerJar, androidJar, javac, jar, java]) {
   if (!fs.existsSync(file)) throw new Error('Missing build tool: ' + file);
 }
-if (!fs.existsSync(keystore)) throw new Error('Missing keystore.jks next to build script');
+if (!keystore || !keystorePass) {
+  throw new Error('No signing config. Copy local.properties.example to local.properties, or set CBL_KEYSTORE_PASSWORD.');
+}
+if (!fs.existsSync(keystore)) throw new Error('Keystore not found at ' + keystore);
+if (!version.versionCode) throw new Error('version.properties is missing versionCode');
 
 fs.rmSync(work, { recursive: true, force: true });
 for (const dir of ['gen', 'classes', 'dex']) fs.mkdirSync(path.join(work, dir), { recursive: true });
@@ -58,8 +86,8 @@ run(aapt2, [
   '--java', path.join(work, 'gen'),
   '--min-sdk-version', '26',
   '--target-sdk-version', '35',
-  '--version-code', '5',
-  '--version-name', '5.0',
+  '--version-code', version.versionCode,
+  '--version-name', version.versionName,
   path.join(work, 'compiled.zip'),
 ]);
 
@@ -77,7 +105,7 @@ run(jar, ['uf', path.join(work, 'app-with-dex.apk'), 'classes.dex'], path.join(w
 run(zipalign, ['-f', '4', path.join(work, 'app-with-dex.apk'), path.join(work, 'app-aligned.apk')]);
 
 run(java, ['-jar', apksignerJar, 'sign', '--ks', keystore,
-  '--ks-pass', 'pass:cbl123456', '--key-pass', 'pass:cbl123456',
+  '--ks-pass', 'pass:' + keystorePass, '--key-pass', 'pass:' + keyPass,
   '--out', apk, path.join(work, 'app-aligned.apk')]);
 
 run(java, ['-jar', apksignerJar, 'verify', '--print-certs', apk]);
