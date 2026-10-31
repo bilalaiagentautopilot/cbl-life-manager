@@ -253,6 +253,10 @@
     <string name="myself_tile_medicines">Medicine</string>
     <string name="myself_tile_doctor">Doctor</string>
     <string name="myself_tile_emergency">Emergency</string>
+    <string name="myself_tile_doctor_phone">Doctor ph.</string>
+    <string name="myself_tile_emergency_phone">Emergency ph.</string>
+    <string name="myself_search_hint">Search your details</string>
+    <string name="myself_search_empty">No detail matches “%1$s”</string>
 
     <string name="khata_receive">You will get</string>
     <string name="khata_give">You will give</string>
@@ -310,7 +314,7 @@
     <string name="search_title">Search</string>
     <string name="search_subtitle">Find anything, anywhere</string>
     <string name="search_hint">Search everything…</string>
-    <string name="search_start">Search tasks, routines, events, notes, habits and goals — all from here.</string>
+    <string name="search_start">Search tasks, routines, events, notes, habits, goals and your own details — all from here.</string>
     <string name="search_no_results">No results for “%1$s”</string>
     <string name="search_group_tasks">TASKS</string>
     <string name="search_group_work">ROUTINES</string>
@@ -320,6 +324,7 @@
     <string name="search_group_habits">HABITS</string>
     <string name="search_group_lifetime">LIFETIME GOALS</string>
     <string name="search_group_categories">CATEGORIES</string>
+    <string name="search_group_myself">MY SELF</string>
 
     <string name="event_alerts">Alerts</string>
     <string name="event_alert_hub_title">Notification Hub</string>

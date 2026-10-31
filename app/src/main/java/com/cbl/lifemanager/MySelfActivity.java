@@ -6,8 +6,10 @@ import android.app.DatePickerDialog;
 import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,6 +31,7 @@ import java.util.Locale;
 /** My Self - personal details plus the udhaar-deen (khata) ledger. */
 public class MySelfActivity extends Activity {
     public static final String EXTRA_VIEW = "extra_view";
+    public static final String EXTRA_FIELD = "extra_field";
     public static final String VIEW_DETAILS_NAME = "details";
     public static final String VIEW_KHATA_NAME = "khata";
 
@@ -40,7 +43,8 @@ public class MySelfActivity extends Activity {
             "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"
     };
 
-    private static final String[] FIELD_KEYS = {
+    /** Shared with the global search so the two never drift apart. */
+    static final String[] FIELD_KEYS = {
             "name", "dob", "bloodGroup", "phone", "email", "address", "profession",
             "education", "allergies", "medicines", "doctorName", "doctorPhone",
             "emergencyName", "emergencyPhone"
@@ -57,6 +61,13 @@ public class MySelfActivity extends Activity {
     private View meterTrack;
     private View meterFill;
     private ScrollView selfScroll;
+    private EditText selfSearch;
+    private TextView selfSearchEmpty;
+    private View focusRow;
+    private View addDetail;
+    private View meterCard;
+    private MyProfile lastProfile;
+    private String tileFilter = "";
     private LinearLayout panelHub;
     private LinearLayout panelDetails;
     private LinearLayout panelKhata;
@@ -70,7 +81,8 @@ public class MySelfActivity extends Activity {
     /** Profile fields shown as tiles on the overview. Short labels: the column is ~72dp. */
     private static final String[] TILE_KEYS = {
             "name", "dob", "bloodGroup", "phone", "email", "address",
-            "profession", "education", "allergies", "medicines", "doctorName", "emergencyName"
+            "profession", "education", "allergies", "medicines",
+            "doctorName", "doctorPhone", "emergencyName", "emergencyPhone"
     };
     private static final int[] TILE_LABELS = {
             R.string.myself_tile_name, R.string.myself_tile_dob,
@@ -78,7 +90,8 @@ public class MySelfActivity extends Activity {
             R.string.myself_tile_email, R.string.myself_tile_address,
             R.string.myself_tile_profession, R.string.myself_tile_education,
             R.string.myself_tile_allergies, R.string.myself_tile_medicines,
-            R.string.myself_tile_doctor, R.string.myself_tile_emergency
+            R.string.myself_tile_doctor, R.string.myself_tile_doctor_phone,
+            R.string.myself_tile_emergency, R.string.myself_tile_emergency_phone
     };
     private static final int[] TILE_ICONS = {
             R.drawable.ic_profile, R.drawable.ic_events,
@@ -86,7 +99,8 @@ public class MySelfActivity extends Activity {
             R.drawable.ic_notes, R.drawable.ic_cat_place,
             R.drawable.ic_cat_business, R.drawable.ic_cat_book,
             R.drawable.ic_notification, R.drawable.ic_attachment_file,
-            R.drawable.ic_cat_star, R.drawable.ic_cat_home
+            R.drawable.ic_cat_star, R.drawable.ic_cat_mobile,
+            R.drawable.ic_cat_home, R.drawable.ic_profile
     };
 
     private final LinkedHashMap<String, EditText> textFields =
@@ -116,6 +130,11 @@ public class MySelfActivity extends Activity {
         meterTrack = findViewById(R.id.meterTrack);
         meterFill = findViewById(R.id.meterFill);
         selfScroll = findViewById(R.id.selfScroll);
+        selfSearch = findViewById(R.id.selfSearch);
+        selfSearchEmpty = findViewById(R.id.selfSearchEmpty);
+        focusRow = findViewById(R.id.focusRow);
+        addDetail = findViewById(R.id.addDetail);
+        meterCard = findViewById(R.id.meterCard);
         panelHub = findViewById(R.id.panelHub);
         panelDetails = findViewById(R.id.panelDetails);
         panelKhata = findViewById(R.id.panelKhata);
@@ -172,16 +191,31 @@ public class MySelfActivity extends Activity {
                 show(VIEW_KHATA);
             }
         });
-        findViewById(R.id.focusRow).setOnClickListener(new View.OnClickListener() {
+        focusRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 show(VIEW_DETAILS);
             }
         });
-        findViewById(R.id.addDetail).setOnClickListener(new View.OnClickListener() {
+        addDetail.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 show(VIEW_DETAILS);
+            }
+        });
+        selfSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                tileFilter = s.toString().trim().toLowerCase(Locale.ENGLISH);
+                applyFilter();
             }
         });
         findViewById(R.id.saveDetails).setOnClickListener(new View.OnClickListener() {
@@ -200,6 +234,10 @@ public class MySelfActivity extends Activity {
         String wanted = getIntent().getStringExtra(EXTRA_VIEW);
         show(VIEW_DETAILS_NAME.equals(wanted) ? VIEW_DETAILS
                 : VIEW_KHATA_NAME.equals(wanted) ? VIEW_KHATA : VIEW_HUB);
+        String field = getIntent().getStringExtra(EXTRA_FIELD);
+        if (field != null) {
+            openDetail(field);
+        }
     }
 
     @Override
@@ -272,19 +310,32 @@ public class MySelfActivity extends Activity {
                 filled++;
             }
         }
-        buildTiles(profile);
+        lastProfile = profile;
+        buildTiles();
         updateMeter(filled, FIELD_KEYS.length);
         focusLink.setText(filled == FIELD_KEYS.length
                 ? getString(R.string.myself_focus_done)
                 : getString(R.string.myself_focus_link));
     }
 
-    /** Twelve tiles on the overview, four to a row, each one a shortcut into that field. */
-    private void buildTiles(MyProfile profile) {
+    /** Tiles on the overview, four to a row, each one a shortcut into that field. */
+    private void buildTiles() {
         detailTiles.removeAllViews();
+        if (lastProfile == null) {
+            return;
+        }
+        int shown = 0;
+        int inRow = 0;
         LinearLayout row = null;
         for (int i = 0; i < TILE_KEYS.length; i++) {
-            if (i % 4 == 0) {
+            String value = valueOf(lastProfile, TILE_KEYS[i]).trim();
+            if (!tileFilter.isEmpty()
+                    && !value.toLowerCase(Locale.ENGLISH).contains(tileFilter)
+                    && !getString(TILE_LABELS[i]).toLowerCase(Locale.ENGLISH)
+                            .contains(tileFilter)) {
+                continue;
+            }
+            if (inRow == 0) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setLayoutParams(new LinearLayout.LayoutParams(
@@ -292,8 +343,35 @@ public class MySelfActivity extends Activity {
                         LinearLayout.LayoutParams.WRAP_CONTENT));
                 detailTiles.addView(row);
             }
-            row.addView(buildTile(TILE_KEYS[i], TILE_LABELS[i], TILE_ICONS[i], profile));
+            row.addView(buildTile(TILE_KEYS[i], TILE_LABELS[i], TILE_ICONS[i], lastProfile));
+            shown++;
+            inRow = (inRow + 1) % 4;
         }
+        // Keep the last row's columns the same width as the rows above it.
+        if (row != null && inRow != 0) {
+            for (int i = inRow; i < 4; i++) {
+                View filler = new View(this);
+                filler.setLayoutParams(new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(filler);
+            }
+        }
+        boolean nothing = shown == 0 && !tileFilter.isEmpty();
+        selfSearchEmpty.setVisibility(nothing ? View.VISIBLE : View.GONE);
+        if (nothing) {
+            selfSearchEmpty.setText(getString(R.string.myself_search_empty,
+                    selfSearch.getText().toString().trim()));
+        }
+    }
+
+    /** Searching hides the overview furniture and leaves only the matching tiles. */
+    private void applyFilter() {
+        boolean searching = !tileFilter.isEmpty();
+        int visibility = searching ? View.GONE : View.VISIBLE;
+        focusRow.setVisibility(visibility);
+        addDetail.setVisibility(visibility);
+        meterCard.setVisibility(visibility);
+        buildTiles();
     }
 
     private View buildTile(final String key, int labelRes, int iconRes, MyProfile profile) {

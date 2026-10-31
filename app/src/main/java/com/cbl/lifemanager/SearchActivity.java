@@ -19,6 +19,17 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 
 public class SearchActivity extends Activity {
+    /** Same order as {@link MySelfActivity#FIELD_KEYS}. */
+    private static final int[] SELF_LABELS = {
+            R.string.myself_field_name, R.string.myself_field_dob, R.string.myself_field_blood,
+            R.string.myself_field_phone, R.string.myself_field_email,
+            R.string.myself_field_address, R.string.myself_field_profession,
+            R.string.myself_field_education, R.string.myself_field_allergies,
+            R.string.myself_field_medicines, R.string.myself_field_doctor,
+            R.string.myself_field_doctor_phone, R.string.myself_field_emergency_name,
+            R.string.myself_field_emergency_phone
+    };
+
     private EditText searchInput;
     private LinearLayout searchResults;
 
@@ -202,6 +213,38 @@ public class SearchActivity extends Activity {
                                             MySelfActivity.VIEW_KHATA_NAME));
                         }
                     });
+        }
+
+        header = false;
+        MyProfile self = Store.loadMyProfile(this);
+        String[] selfKeys = MySelfActivity.FIELD_KEYS;
+        String[] selfValues = {
+                self.name, self.dob, self.bloodGroup, self.phone, self.email, self.address,
+                self.profession, self.education, self.allergies, self.medicines,
+                self.doctorName, self.doctorPhone, self.emergencyName, self.emergencyPhone
+        };
+        for (int i = 0; i < selfKeys.length; i++) {
+            if (TextUtils.isEmpty(selfValues[i])) {
+                continue;
+            }
+            String label = getString(SELF_LABELS[i]);
+            if (!matches(selfValues[i], query) && !matches(label, query)) {
+                continue;
+            }
+            if (!header) {
+                addHeader(R.string.search_group_myself);
+                header = true;
+            }
+            final String key = selfKeys[i];
+            addResult(selfValues[i], "My Self · " + label, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(SearchActivity.this, MySelfActivity.class)
+                            .putExtra(MySelfActivity.EXTRA_VIEW,
+                                    MySelfActivity.VIEW_DETAILS_NAME)
+                            .putExtra(MySelfActivity.EXTRA_FIELD, key));
+                }
+            });
         }
 
         header = false;

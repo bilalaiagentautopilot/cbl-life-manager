@@ -137,6 +137,25 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
+                    <EditText
+                        android:id="@+id/selfSearch"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/input_bg_v2"
+                        android:drawableStart="@drawable/ic_search"
+                        android:drawablePadding="8dp"
+                        android:drawableTint="@color/text_tertiary"
+                        android:hint="@string/myself_search_hint"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:textColor="@color/text"
+                        android:textColorHint="@color/text_tertiary"
+                        android:textSize="13.5sp" />
+
                     <LinearLayout
                         android:id="@+id/focusRow"
                         android:layout_width="match_parent"
@@ -189,7 +208,18 @@
                         android:layout_marginTop="14dp"
                         android:orientation="vertical" />
 
+                    <TextView
+                        android:id="@+id/selfSearchEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:gravity="center"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="@dimen/text_body"
+                        android:visibility="gone" />
+
                     <LinearLayout
+                        android:id="@+id/meterCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
