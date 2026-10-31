@@ -150,7 +150,7 @@
     <string name="settings_restore">Restore backup (JSON)</string>
     <string name="settings_restore_sub">Load everything back from a backup file.</string>
     <string name="settings_restore_title">Restore this backup?</string>
-    <string name="settings_restore_message">The backup will replace the tasks, events, notes, habits, routines and Khata on this phone. Export a backup first if you want to keep what is here now.</string>
+    <string name="settings_restore_message">The backup will replace the tasks, events, notes, habits, routines and Khata on this phone. What is here now is snapshotted first, so you can come back from \"Snapshots on this phone\" below.</string>
     <string name="settings_restore_bad">Ye file CBL backup file nahi hai</string>
     <string name="settings_restore_failed">Backup restore nahi hua</string>
     <string name="settings_restore_done">Backup restore ho gaya</string>
@@ -163,11 +163,21 @@
     <string name="settings_ics_imported">%1$d events import ho gaye</string>
     <string name="settings_ics_import_none">Koi naya event nahi mila</string>
     <string name="settings_ics_import_failed">Calendar file padhi nahi ja saki</string>
-    <string name="settings_about_text">CBL Life Manager 5.0\nOffline and private. No internet permission.</string>
+    <string name="settings_about_text">CBL Life Manager %1$s\nOffline and private. No internet permission.</string>
     <string name="settings_name_saved">Name saved</string>
     <string name="settings_clear_title">Clear all data?</string>
-    <string name="settings_clear_message">This will delete everything and cannot be undone.</string>
+    <string name="settings_clear_message">A snapshot of what is here now is taken first, so this can be undone from \"Snapshots on this phone\" below.</string>
     <string name="settings_cleared">All data cleared</string>
+
+    <string name="settings_snapshots">Snapshots on this phone</string>
+    <string name="settings_snapshots_sub">Copies of everything are kept on this phone only — no cloud, no file picker. The app saves one automatically each day, and one just before a restore, a calendar import or a clear-all, so a mistake can be undone. The newest five are kept.</string>
+    <string name="settings_snapshots_none">No snapshot yet. One is taken automatically the first time the app saves something.</string>
+    <string name="settings_snapshot_restore">Restore</string>
+    <string name="settings_snapshot_restore_title">Restore %1$s?</string>
+    <string name="settings_snapshot_restore_message">This snapshot will replace everything on this phone. Your current data is snapshotted first, so you can come back.</string>
+    <string name="settings_snapshot_restored">Snapshot restored</string>
+    <string name="settings_snapshot_restore_failed">Snapshot restore nahi hua</string>
+    <string name="settings_snapshot_size">%1$s KB on this phone</string>
 
     <string name="dialog_task_hint">What needs to be done?</string>
     <string name="dialog_no_date">No due date</string>

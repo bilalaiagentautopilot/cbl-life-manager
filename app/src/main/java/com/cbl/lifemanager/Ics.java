@@ -108,6 +108,7 @@ final class Ics {
             }
         }
         if (added > 0) {
+            Snapshots.beforeBulkChange(context);
             Store.saveEvents(context, existing);
         }
         return added;

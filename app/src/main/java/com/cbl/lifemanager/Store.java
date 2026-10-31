@@ -78,6 +78,7 @@ final class Store {
         if (!p.getBoolean(KEY_MIGRATED_V6, false)) {
             migrateV6(p);
         }
+        Snapshots.maybeDaily(context);
     }
 
     /** Categories created before the teal re-theme still carry the old purple. */
@@ -883,6 +884,9 @@ final class Store {
     }
 
     static void clearAll(Context context) {
+        // Snapshots live in their own directory, so they outlive this and make the
+        // wipe recoverable. Attachment files themselves do not survive it.
+        Snapshots.beforeBulkChange(context);
         File dir = new File(context.getFilesDir(), "attachments");
         deleteRecursive(dir);
         prefs(context).edit().clear().apply();
@@ -1038,6 +1042,7 @@ final class Store {
         if (root == null) {
             return false;
         }
+        Snapshots.beforeBulkChange(context);
         SharedPreferences.Editor editor = prefs(context).edit();
         JSONArray categories = root.optJSONArray("categories");
         if (categories == null) {

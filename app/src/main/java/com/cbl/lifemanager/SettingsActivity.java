@@ -4,14 +4,18 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.List;
 
 public class SettingsActivity extends Activity {
     private static final int REQ_EXPORT = 301;
@@ -22,6 +26,8 @@ public class SettingsActivity extends Activity {
     private static final long MAX_BACKUP_BYTES = 20L * 1024L * 1024L;
 
     private EditText settingsName;
+    private LinearLayout snapshotsList;
+    private TextView snapshotsNone;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,6 +39,10 @@ public class SettingsActivity extends Activity {
         TextView subtitle = findViewById(R.id.topSubtitle);
         title.setText(R.string.settings_title);
         subtitle.setText(R.string.settings_subtitle);
+        snapshotsList = findViewById(R.id.snapshotsList);
+        snapshotsNone = findViewById(R.id.snapshotsNone);
+        TextView about = findViewById(R.id.aboutText);
+        about.setText(getString(R.string.settings_about_text, versionName()));
 
         findViewById(R.id.profileButton).setVisibility(View.GONE);
         findViewById(R.id.backButton).setOnClickListener(new View.OnClickListener() {
@@ -116,12 +126,15 @@ public class SettingsActivity extends Activity {
                                 Store.clearAll(SettingsActivity.this);
                                 settingsName.setText("Friend");
                                 settingsName.setSelection(settingsName.getText().length());
+                                refreshSnapshots();
                                 Toast.makeText(SettingsActivity.this,
                                         R.string.settings_cleared, Toast.LENGTH_SHORT).show();
                             }
                         });
             }
         });
+
+        refreshSnapshots();
     }
 
     @Override
@@ -211,7 +224,63 @@ public class SettingsActivity extends Activity {
         String name = Store.getProfileName(this);
         settingsName.setText(name);
         settingsName.setSelection(name.length());
+        refreshSnapshots();
         Toast.makeText(this, R.string.settings_restore_done, Toast.LENGTH_SHORT).show();
+    }
+
+    private void refreshSnapshots() {
+        snapshotsList.removeAllViews();
+        List<File> files = Snapshots.list(this);
+        snapshotsNone.setVisibility(files.isEmpty() ? View.VISIBLE : View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (final File file : files) {
+            View row = inflater.inflate(R.layout.item_snapshot, snapshotsList, false);
+            ((TextView) row.findViewById(R.id.snapshotLabel)).setText(Snapshots.label(file));
+            ((TextView) row.findViewById(R.id.snapshotMeta))
+                    .setText(getString(R.string.settings_snapshot_size,
+                            Snapshots.sizeInKb(file)));
+            row.findViewById(R.id.snapshotRestore).setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    askRestoreSnapshot(file);
+                }
+            });
+            snapshotsList.addView(row);
+        }
+    }
+
+    private void askRestoreSnapshot(final File file) {
+        Dialogs.confirm(this,
+                getString(R.string.settings_snapshot_restore_title, Snapshots.label(file)),
+                getString(R.string.settings_snapshot_restore_message),
+                getString(R.string.restore), new Runnable() {
+                    @Override
+                    public void run() {
+                        Reminders.cancelAll(SettingsActivity.this);
+                        boolean ok = Snapshots.restore(SettingsActivity.this, file);
+                        Reminders.rescheduleAll(SettingsActivity.this);
+                        if (!ok) {
+                            Toast.makeText(SettingsActivity.this,
+                                    R.string.settings_snapshot_restore_failed,
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        String name = Store.getProfileName(SettingsActivity.this);
+                        settingsName.setText(name);
+                        settingsName.setSelection(name.length());
+                        refreshSnapshots();
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.settings_snapshot_restored, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private String readFile(Uri uri, long maxBytes) throws Exception {
