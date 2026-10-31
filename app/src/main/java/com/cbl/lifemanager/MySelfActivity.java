@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
@@ -230,6 +231,12 @@ public class MySelfActivity extends Activity {
                 showKhataDialog(null, null);
             }
         });
+        findViewById(R.id.khataStatementRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MySelfActivity.this, KhataStatementActivity.class));
+            }
+        });
 
         String wanted = getIntent().getStringExtra(EXTRA_VIEW);
         show(VIEW_DETAILS_NAME.equals(wanted) ? VIEW_DETAILS
@@ -238,6 +245,7 @@ public class MySelfActivity extends Activity {
         if (field != null) {
             openDetail(field);
         }
+        KhataDue.schedule(this);
     }
 
     @Override
@@ -815,6 +823,7 @@ public class MySelfActivity extends Activity {
         LinkedHashMap<String, String> display = new LinkedHashMap<String, String>();
         LinkedHashMap<String, Integer> counts = new LinkedHashMap<String, Integer>();
         LinkedHashMap<String, String> lastDate = new LinkedHashMap<String, String>();
+        LinkedHashMap<String, KhataEntry> lastDue = new LinkedHashMap<String, KhataEntry>();
 
         for (KhataEntry entry : entries) {
             String person = entry.person.trim();
@@ -830,6 +839,16 @@ public class MySelfActivity extends Activity {
             String previous = lastDate.get(id);
             if (previous == null || entry.date.compareTo(previous) > 0) {
                 lastDate.put(id, entry.date);
+            }
+            // The most recent promise wins: a later "I'll pay by the 15th" replaces the old date.
+            if (entry.due != null && !entry.due.isEmpty()) {
+                KhataEntry previousDue = lastDue.get(id);
+                if (previousDue == null
+                        || entry.date.compareTo(previousDue.date) > 0
+                        || (entry.date.equals(previousDue.date)
+                                && entry.createdAt >= previousDue.createdAt)) {
+                    lastDue.put(id, entry);
+                }
             }
         }
 
@@ -855,13 +874,15 @@ public class MySelfActivity extends Activity {
 
         khataEmpty.setVisibility(ids.isEmpty() ? View.VISIBLE : View.GONE);
         for (final String id : ids) {
+            KhataEntry dueEntry = lastDue.get(id);
             khataPeople.addView(personRow(display.get(id), balances.get(id),
-                    counts.get(id), lastDate.get(id), entries));
+                    counts.get(id), lastDate.get(id), entries,
+                    dueEntry == null ? "" : dueEntry.due));
         }
     }
 
     private View personRow(final String person, long balance, int count, String latest,
-                           ArrayList<KhataEntry> entries) {
+                           ArrayList<KhataEntry> entries, String due) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -889,9 +910,20 @@ public class MySelfActivity extends Activity {
         left.addView(name);
 
         TextView meta = new TextView(this);
-        meta.setText(count + (count == 1 ? " entry" : " entries")
-                + (TextUtils.isEmpty(latest) ? "" : " · last " + Dates.shortDate(latest)));
-        meta.setTextColor(getColor(R.color.text_secondary));
+        StringBuilder metaText = new StringBuilder();
+        metaText.append(count).append(count == 1 ? " entry" : " entries");
+        if (!TextUtils.isEmpty(latest)) {
+            metaText.append(" · last ").append(Dates.shortDate(latest));
+        }
+        boolean overdue = balance != 0 && !TextUtils.isEmpty(due)
+                && due.compareTo(Dates.today()) < 0;
+        if (!TextUtils.isEmpty(due)) {
+            metaText.append(" · ").append(getString(
+                    overdue ? R.string.khata_overdue_chip : R.string.khata_due_chip,
+                    Dates.shortDate(due)));
+        }
+        meta.setText(metaText.toString());
+        meta.setTextColor(getColor(overdue ? R.color.danger : R.color.text_secondary));
         meta.setTextSize(12f);
         left.addView(meta);
         row.addView(left);
@@ -957,14 +989,14 @@ public class MySelfActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     historyDialog[0].dismiss();
-                    confirmEntryDelete(entry);
+                    showKhataDialog(null, entry);
                 }
             });
             row.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
                     historyDialog[0].dismiss();
-                    showKhataDialog(null, entry);
+                    confirmEntryDelete(entry);
                     return true;
                 }
             });
@@ -986,8 +1018,9 @@ public class MySelfActivity extends Activity {
                 : balance < 0 ? getString(R.string.khata_owed_by_you, money(-balance))
                 : getString(R.string.khata_settled);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.khata_history, person) + "\n" + subtitle)
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.khata_history, person))
+                .setMessage(subtitle)
                 .setView(scroll)
                 .setNegativeButton(R.string.close, null)
                 .setPositiveButton(R.string.khata_add, new DialogInterface.OnClickListener() {
@@ -995,10 +1028,49 @@ public class MySelfActivity extends Activity {
                     public void onClick(DialogInterface dialog1, int which) {
                         showKhataDialog(person, null);
                     }
-                })
-                .create();
+                });
+        if (balance != 0 && !entries.isEmpty()) {
+            final long settleAmount = balance;
+            builder.setNeutralButton(R.string.khata_settle,
+                    new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog1, int which) {
+                            confirmSettle(person, settleAmount);
+                        }
+                    });
+        }
+        AlertDialog dialog = builder.create();
         historyDialog[0] = dialog;
         dialog.show();
+    }
+
+    private void confirmSettle(final String person, final long balance) {
+        String message = balance > 0
+                ? getString(R.string.khata_settle_receive, money(balance))
+                : getString(R.string.khata_settle_pay, money(-balance));
+        Dialogs.confirm(this, getString(R.string.khata_settle_title, person), message,
+                getString(R.string.khata_settle), new Runnable() {
+                    @Override
+                    public void run() {
+                        settle(person, balance);
+                    }
+                });
+    }
+
+    /**
+     * Zeros the balance with one offsetting entry rather than deleting history, so the
+     * per-person list stays a true log of what happened.
+     */
+    private void settle(String person, long balance) {
+        ArrayList<KhataEntry> entries = Store.loadKhata(this);
+        entries.add(new KhataEntry(Store.newId(), person,
+                balance > 0 ? KhataEntry.GOT : KhataEntry.PAID,
+                Math.abs(balance), Dates.today(),
+                getString(R.string.khata_settle_note), System.currentTimeMillis()));
+        Store.saveKhata(this, entries);
+        buildKhata();
+        refreshHeader();
+        Toast.makeText(this, R.string.khata_settled_done, Toast.LENGTH_SHORT).show();
     }
 
     private void confirmEntryDelete(final KhataEntry entry) {
@@ -1041,6 +1113,8 @@ public class MySelfActivity extends Activity {
         final EditText amount = content.findViewById(R.id.khataAmount);
         final EditText note = content.findViewById(R.id.khataNote);
         final TextView dateView = content.findViewById(R.id.khataDate);
+        final TextView dueView = content.findViewById(R.id.khataDue);
+        final TextView dueClear = content.findViewById(R.id.khataDueClear);
         final TextView[] chips = {
                 content.findViewById(R.id.khataKindGave),
                 content.findViewById(R.id.khataKindTook),
@@ -1088,6 +1162,31 @@ public class MySelfActivity extends Activity {
             person.setSelection(person.getText().length());
         }
 
+        final String[] chosenDue = {
+                existing == null || existing.due == null ? "" : existing.due
+        };
+        showDue(dueView, dueClear, chosenDue[0]);
+        dueView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickDate(chosenDue[0].isEmpty() ? Dates.today() : chosenDue[0],
+                        new DatePicked() {
+                            @Override
+                            public void onDate(String key) {
+                                chosenDue[0] = key;
+                                showDue(dueView, dueClear, key);
+                            }
+                        });
+            }
+        });
+        dueClear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                chosenDue[0] = "";
+                showDue(dueView, dueClear, "");
+            }
+        });
+
         final AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(existing == null ? R.string.khata_new_entry
                         : R.string.khata_edit_entry)
@@ -1114,7 +1213,7 @@ public class MySelfActivity extends Activity {
                                 }
                                 saveEntry(existing, who, chosenKind[0],
                                         Math.round(value), chosenDate[0],
-                                        note.getText().toString().trim());
+                                        note.getText().toString().trim(), chosenDue[0]);
                                 dialog.dismiss();
                             }
                         });
@@ -1129,11 +1228,13 @@ public class MySelfActivity extends Activity {
     }
 
     private void saveEntry(KhataEntry existing, String person, String kind, long amount,
-                           String date, String note) {
+                           String date, String note, String due) {
         ArrayList<KhataEntry> all = Store.loadKhata(this);
         if (existing == null) {
-            all.add(new KhataEntry(Store.newId(), person, kind, amount, date, note,
-                    System.currentTimeMillis()));
+            KhataEntry entry = new KhataEntry(Store.newId(), person, kind, amount, date, note,
+                    System.currentTimeMillis());
+            entry.due = due;
+            all.add(entry);
         } else {
             for (KhataEntry entry : all) {
                 if (entry.id.equals(existing.id)) {
@@ -1142,12 +1243,21 @@ public class MySelfActivity extends Activity {
                     entry.amount = amount;
                     entry.date = date;
                     entry.note = note;
+                    entry.due = due;
                 }
             }
         }
         Store.saveKhata(this, all);
         buildKhata();
         refreshHeader();
+        KhataDue.schedule(this);
+    }
+
+    private void showDue(TextView view, TextView clear, String due) {
+        boolean set = due != null && !due.isEmpty();
+        view.setText(set ? Dates.medium(due) : getString(R.string.khata_due_none));
+        view.setTextColor(getColor(set ? R.color.text : R.color.text_tertiary));
+        clear.setVisibility(set ? View.VISIBLE : View.GONE);
     }
 
     private void styleChip(TextView chip, boolean selected) {

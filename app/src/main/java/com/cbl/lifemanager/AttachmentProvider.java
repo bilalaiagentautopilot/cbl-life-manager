@@ -67,14 +67,24 @@ public class AttachmentProvider extends ContentProvider {
         if (name == null || name.isEmpty() || name.contains("/") || name.contains("..")) {
             return null;
         }
-        File dir = new File(getContext().getFilesDir(), "attachments");
-        File file = new File(dir, name);
-        try {
-            if (file.getCanonicalFile().getParentFile().getCanonicalPath()
-                    .equals(dir.getCanonicalPath())) {
+        // Saved attachments, plus the throwaway files built for a share sheet.
+        File[] dirs = {
+                new File(getContext().getFilesDir(), "attachments"),
+                new File(getContext().getCacheDir(), "share")
+        };
+        for (File dir : dirs) {
+            File file = new File(dir, name);
+            try {
+                if (!file.getCanonicalFile().getParentFile().getCanonicalPath()
+                        .equals(dir.getCanonicalPath())) {
+                    continue;
+                }
+            } catch (Exception ignored) {
+                continue;
+            }
+            if (file.exists()) {
                 return file;
             }
-        } catch (Exception ignored) {
         }
         return null;
     }

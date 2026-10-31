@@ -18,6 +18,8 @@ public class KhataEntry {
     public long amount;
     public String date;
     public String note;
+    /** Optional promise date: when this person said they would settle. */
+    public String due;
     public long createdAt;
 
     public KhataEntry(String id, String person, String kind, long amount,
@@ -83,6 +85,7 @@ public class KhataEntry {
             json.put("amount", amount);
             json.put("date", date);
             json.put("note", note);
+            json.put("due", due == null ? "" : due);
             json.put("createdAt", createdAt);
         } catch (JSONException ignored) {
         }
@@ -90,7 +93,7 @@ public class KhataEntry {
     }
 
     public static KhataEntry fromJson(JSONObject json) {
-        return new KhataEntry(
+        KhataEntry entry = new KhataEntry(
                 json.optString("id", Store.newId()),
                 json.optString("person", ""),
                 json.optString("kind", GAVE),
@@ -98,5 +101,7 @@ public class KhataEntry {
                 json.optString("date", ""),
                 json.optString("note", ""),
                 json.optLong("createdAt", 0L));
+        entry.due = json.optString("due", "");
+        return entry;
     }
 }
