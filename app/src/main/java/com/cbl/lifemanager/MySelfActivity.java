@@ -13,6 +13,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -48,16 +49,45 @@ public class MySelfActivity extends Activity {
     private TextView myselfName;
     private TextView myselfSub;
     private TextView myselfMoney;
-    private TextView hubBack;
-    private TextView optionDetailsSub;
+    private TextView segOverview;
+    private TextView segDetails;
+    private TextView segKhata;
+    private TextView focusLink;
+    private TextView meterCount;
+    private View meterTrack;
+    private View meterFill;
+    private ScrollView selfScroll;
     private LinearLayout panelHub;
     private LinearLayout panelDetails;
     private LinearLayout panelKhata;
     private LinearLayout detailsForm;
+    private LinearLayout detailTiles;
     private LinearLayout khataPeople;
     private TextView khataReceiveTotal;
     private TextView khataGiveTotal;
     private TextView khataEmpty;
+
+    /** Profile fields shown as tiles on the overview. Short labels: the column is ~72dp. */
+    private static final String[] TILE_KEYS = {
+            "name", "dob", "bloodGroup", "phone", "email", "address",
+            "profession", "education", "allergies", "medicines", "doctorName", "emergencyName"
+    };
+    private static final int[] TILE_LABELS = {
+            R.string.myself_tile_name, R.string.myself_tile_dob,
+            R.string.myself_tile_blood, R.string.myself_tile_phone,
+            R.string.myself_tile_email, R.string.myself_tile_address,
+            R.string.myself_tile_profession, R.string.myself_tile_education,
+            R.string.myself_tile_allergies, R.string.myself_tile_medicines,
+            R.string.myself_tile_doctor, R.string.myself_tile_emergency
+    };
+    private static final int[] TILE_ICONS = {
+            R.drawable.ic_profile, R.drawable.ic_events,
+            R.drawable.ic_cat_heart, R.drawable.ic_cat_mobile,
+            R.drawable.ic_notes, R.drawable.ic_cat_place,
+            R.drawable.ic_cat_business, R.drawable.ic_cat_book,
+            R.drawable.ic_notification, R.drawable.ic_attachment_file,
+            R.drawable.ic_cat_star, R.drawable.ic_cat_home
+    };
 
     private final LinkedHashMap<String, EditText> textFields =
             new LinkedHashMap<String, EditText>();
@@ -65,6 +95,8 @@ public class MySelfActivity extends Activity {
     private TextView pickerBlood;
     private String dobValue = "";
     private String bloodValue = "";
+    private float meterFraction;
+    private int meterApplied = -1;
 
     private int view = VIEW_HUB;
 
@@ -76,16 +108,31 @@ public class MySelfActivity extends Activity {
         myselfName = findViewById(R.id.myselfName);
         myselfSub = findViewById(R.id.myselfSub);
         myselfMoney = findViewById(R.id.myselfMoney);
-        hubBack = findViewById(R.id.hubBack);
-        optionDetailsSub = findViewById(R.id.optionDetailsSub);
+        segOverview = findViewById(R.id.segOverview);
+        segDetails = findViewById(R.id.segDetails);
+        segKhata = findViewById(R.id.segKhata);
+        focusLink = findViewById(R.id.focusLink);
+        meterCount = findViewById(R.id.meterCount);
+        meterTrack = findViewById(R.id.meterTrack);
+        meterFill = findViewById(R.id.meterFill);
+        selfScroll = findViewById(R.id.selfScroll);
         panelHub = findViewById(R.id.panelHub);
         panelDetails = findViewById(R.id.panelDetails);
         panelKhata = findViewById(R.id.panelKhata);
         detailsForm = findViewById(R.id.detailsForm);
+        detailTiles = findViewById(R.id.detailTiles);
         khataPeople = findViewById(R.id.khataPeople);
         khataReceiveTotal = findViewById(R.id.khataReceiveTotal);
         khataGiveTotal = findViewById(R.id.khataGiveTotal);
         khataEmpty = findViewById(R.id.khataEmpty);
+
+        meterTrack.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                applyMeterWidth(right - left);
+            }
+        });
 
         TextView title = findViewById(R.id.topTitle);
         TextView subtitle = findViewById(R.id.topSubtitle);
@@ -107,22 +154,34 @@ public class MySelfActivity extends Activity {
 
         buildForm();
 
-        findViewById(R.id.optionDetails).setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.segOverview).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show(VIEW_HUB);
+            }
+        });
+        findViewById(R.id.segDetails).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 show(VIEW_DETAILS);
             }
         });
-        findViewById(R.id.optionKhata).setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.segKhata).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 show(VIEW_KHATA);
             }
         });
-        hubBack.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.focusRow).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                show(VIEW_HUB);
+                show(VIEW_DETAILS);
+            }
+        });
+        findViewById(R.id.addDetail).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show(VIEW_DETAILS);
             }
         });
         findViewById(R.id.saveDetails).setOnClickListener(new View.OnClickListener() {
@@ -156,7 +215,10 @@ public class MySelfActivity extends Activity {
         panelHub.setVisibility(target == VIEW_HUB ? View.VISIBLE : View.GONE);
         panelDetails.setVisibility(target == VIEW_DETAILS ? View.VISIBLE : View.GONE);
         panelKhata.setVisibility(target == VIEW_KHATA ? View.VISIBLE : View.GONE);
-        hubBack.setVisibility(target == VIEW_HUB ? View.GONE : View.VISIBLE);
+        styleSegment(segOverview, target == VIEW_HUB);
+        styleSegment(segDetails, target == VIEW_DETAILS);
+        styleSegment(segKhata, target == VIEW_KHATA);
+        selfScroll.scrollTo(0, 0);
         if (target == VIEW_DETAILS) {
             fillForm();
         }
@@ -164,6 +226,11 @@ public class MySelfActivity extends Activity {
             buildKhata();
         }
         refreshHeader();
+    }
+
+    private void styleSegment(TextView segment, boolean on) {
+        segment.setBackgroundResource(on ? R.drawable.segment_on : 0);
+        segment.setTextColor(getColor(on ? R.color.white : R.color.text_secondary));
     }
 
     private void refreshHeader() {
@@ -205,9 +272,112 @@ public class MySelfActivity extends Activity {
                 filled++;
             }
         }
-        optionDetailsSub.setText(filled == 0
-                ? getString(R.string.myself_details_empty)
-                : filled + " of " + FIELD_KEYS.length + " details added");
+        buildTiles(profile);
+        updateMeter(filled, FIELD_KEYS.length);
+        focusLink.setText(filled == FIELD_KEYS.length
+                ? getString(R.string.myself_focus_done)
+                : getString(R.string.myself_focus_link));
+    }
+
+    /** Twelve tiles on the overview, four to a row, each one a shortcut into that field. */
+    private void buildTiles(MyProfile profile) {
+        detailTiles.removeAllViews();
+        LinearLayout row = null;
+        for (int i = 0; i < TILE_KEYS.length; i++) {
+            if (i % 4 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setLayoutParams(new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+                detailTiles.addView(row);
+            }
+            row.addView(buildTile(TILE_KEYS[i], TILE_LABELS[i], TILE_ICONS[i], profile));
+        }
+    }
+
+    private View buildTile(final String key, int labelRes, int iconRes, MyProfile profile) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        cell.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        cell.setPadding(0, dp(4), 0, dp(10));
+        cell.setClickable(true);
+        cell.setFocusable(true);
+        cell.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openDetail(key);
+            }
+        });
+
+        ImageView icon = new ImageView(this);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
+        icon.setBackgroundResource(R.drawable.tile_circle);
+        icon.setPadding(dp(15), dp(15), dp(15), dp(15));
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(getColor(R.color.primary));
+        cell.addView(icon);
+
+        TextView label = new TextView(this);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = dp(6);
+        label.setLayoutParams(labelParams);
+        label.setGravity(Gravity.CENTER);
+        label.setText(labelRes);
+        label.setTextColor(getColor(R.color.text));
+        label.setTextSize(11.5f);
+        cell.addView(label);
+
+        String value = valueOf(profile, key).trim();
+        TextView valueView = new TextView(this);
+        LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        valueParams.topMargin = dp(1);
+        valueView.setLayoutParams(valueParams);
+        valueView.setGravity(Gravity.CENTER);
+        valueView.setMaxLines(1);
+        valueView.setEllipsize(TextUtils.TruncateAt.END);
+        valueView.setText(value.isEmpty() ? getString(R.string.myself_not_set) : value);
+        valueView.setTextColor(getColor(value.isEmpty()
+                ? R.color.text_tertiary : R.color.primary));
+        valueView.setTextSize(10.5f);
+        cell.addView(valueView);
+        return cell;
+    }
+
+    private void openDetail(String key) {
+        show(VIEW_DETAILS);
+        EditText field = textFields.get(key);
+        if (field != null) {
+            field.requestFocus();
+        }
+    }
+
+    private void updateMeter(int filled, int total) {
+        meterCount.setText(getString(R.string.myself_meter_count, filled, total));
+        meterFraction = total == 0 ? 0f : (float) filled / total;
+        applyMeterWidth(meterTrack.getWidth());
+    }
+
+    /** Runs on every layout of the track, so the bar is right on the first frame. */
+    private void applyMeterWidth(int trackWidth) {
+        if (trackWidth <= 0) {
+            return;
+        }
+        int width = meterFraction <= 0 ? 0
+                : Math.max(dp(8), Math.round(trackWidth * meterFraction));
+        if (width == meterApplied) {
+            return;
+        }
+        meterApplied = width;
+        android.view.ViewGroup.LayoutParams params = meterFill.getLayoutParams();
+        params.width = width;
+        meterFill.setLayoutParams(params);
     }
 
     private String dobValueOf(MyProfile profile) {
