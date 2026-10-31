@@ -91,6 +91,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".DocumentsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".SearchActivity"
             android:exported="false"
             android:screenOrientation="portrait"

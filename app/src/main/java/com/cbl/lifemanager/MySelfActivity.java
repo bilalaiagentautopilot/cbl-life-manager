@@ -237,6 +237,12 @@ public class MySelfActivity extends Activity {
                 startActivity(new Intent(MySelfActivity.this, KhataStatementActivity.class));
             }
         });
+        findViewById(R.id.documentsRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MySelfActivity.this, DocumentsActivity.class));
+            }
+        });
 
         String wanted = getIntent().getStringExtra(EXTRA_VIEW);
         show(VIEW_DETAILS_NAME.equals(wanted) ? VIEW_DETAILS
@@ -477,6 +483,10 @@ public class MySelfActivity extends Activity {
         textFields.clear();
 
         for (String key : FIELD_KEYS) {
+            int section = sectionTitle(key);
+            if (section != 0) {
+                addSection(getString(section));
+            }
             if ("dob".equals(key)) {
                 pickerDob = addPicker(keyLabel(key), getString(R.string.myself_not_set));
                 pickerDob.setOnClickListener(new View.OnClickListener() {
@@ -632,8 +642,37 @@ public class MySelfActivity extends Activity {
         show(VIEW_HUB);
     }
 
-    private String keyLabel(String key) {
+    /** Heading to print before a field, or 0 when the field does not start a section. */
+    private int sectionTitle(String key) {
         if ("name".equals(key)) {
+            return R.string.myself_section_personal;
+        }
+        if ("allergies".equals(key)) {
+            return R.string.myself_section_health;
+        }
+        if ("emergencyName".equals(key)) {
+            return R.string.myself_section_emergency;
+        }
+        return 0;
+    }
+
+    private void addSection(String title) {
+        TextView header = new TextView(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(18);
+        params.bottomMargin = dp(2);
+        header.setLayoutParams(params);
+        header.setText(title);
+        header.setTextColor(getColor(R.color.primary));
+        header.setTextSize(11f);
+        header.setTypeface(null, Typeface.BOLD);
+        header.setLetterSpacing(0.08f);
+        detailsForm.addView(header);
+    }
+
+    private String keyLabel(String key) {        if ("name".equals(key)) {
             return getString(R.string.myself_field_name);
         }
         if ("dob".equals(key)) {

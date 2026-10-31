@@ -11,6 +11,7 @@ import android.webkit.MimeTypeMap;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.List;
 import java.util.Locale;
 
 public class AttachmentProvider extends ContentProvider {
@@ -63,30 +64,41 @@ public class AttachmentProvider extends ContentProvider {
         if (getContext() == null || uri == null) {
             return null;
         }
-        String name = uri.getLastPathSegment();
+        List<String> segments = uri.getPathSegments();
+        if (segments.size() == 1) {
+            // Saved attachments, plus the throwaway files built for a share sheet.
+            File attachments = new File(getContext().getFilesDir(), "attachments");
+            File shared = new File(getContext().getCacheDir(), "share");
+            File file = childOf(attachments, segments.get(0));
+            return file != null ? file : childOf(shared, segments.get(0));
+        }
+        if (segments.size() == 3 && "documents".equals(segments.get(0))) {
+            File root = new File(getContext().getFilesDir(), "documents");
+            // "-" is the root folder itself, which also holds files that sit outside one.
+            if ("-".equals(segments.get(1))) {
+                return childOf(root, segments.get(2));
+            }
+            File folder = childOf(root, segments.get(1));
+            return folder == null ? null : childOf(folder, segments.get(2));
+        }
+        return null;
+    }
+
+    /** A file that really exists directly inside {@code dir}; never a path escape. */
+    private File childOf(File dir, String name) {
         if (name == null || name.isEmpty() || name.contains("/") || name.contains("..")) {
             return null;
         }
-        // Saved attachments, plus the throwaway files built for a share sheet.
-        File[] dirs = {
-                new File(getContext().getFilesDir(), "attachments"),
-                new File(getContext().getCacheDir(), "share")
-        };
-        for (File dir : dirs) {
-            File file = new File(dir, name);
-            try {
-                if (!file.getCanonicalFile().getParentFile().getCanonicalPath()
-                        .equals(dir.getCanonicalPath())) {
-                    continue;
-                }
-            } catch (Exception ignored) {
-                continue;
+        File file = new File(dir, name);
+        try {
+            if (!file.getCanonicalFile().getParentFile().getCanonicalPath()
+                    .equals(dir.getCanonicalPath())) {
+                return null;
             }
-            if (file.exists()) {
-                return file;
-            }
+        } catch (Exception ignored) {
+            return null;
         }
-        return null;
+        return file.exists() ? file : null;
     }
 
     @Override
