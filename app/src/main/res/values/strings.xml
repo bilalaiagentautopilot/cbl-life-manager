@@ -47,7 +47,10 @@
     <string name="insights_current">Current streak</string>
     <string name="insights_longest">Longest streak</string>
     <string name="insights_empty">Add a habit first to see insights.</string>
-    <string name="insights_days">%1$d days</string>
+    <plurals name="insights_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="insights_summary">All habits · %1$s</string>
     <string name="insights_up_to_today">Only days up to today are counted.</string>
     <string name="insights_habit_stats">%1$d done · %2$d not done · %3$d%%</string>
@@ -131,6 +134,10 @@
     <string name="events_search_hint">Search current or upcoming events</string>
     <string name="events_all_empty">No current or upcoming events.</string>
     <string name="events_count_zero">Nothing planned</string>
+    <plurals name="events_count">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
 
     <string name="tasks_title">Tasks &amp; Routine</string>
     <string name="tasks_subtitle">Your tasks and routines, side by side</string>
@@ -191,9 +198,13 @@
     <string name="event_open_details">Open details</string>
 
     <string name="notes_title">Notes</string>
-    <string name="notes_subtitle">Keep thoughts safe</string>
+    <string name="notes_subtitle">Keep your thoughts safe</string>
     <string name="notes_add">+ Add note</string>
     <string name="notes_empty">No notes yet.\nTap + Add note to write something.</string>
+    <string name="note_added">Added %1$s</string>
+    <string name="note_edited">Edited %1$s</string>
+    <string name="note_pin">Pin this note</string>
+    <string name="note_unpin">Unpin this note</string>
 
     <string name="goals_lifetime">Lifetime Goals</string>
     <string name="goals_lifetime_sub">One-time life goals</string>
@@ -208,6 +219,24 @@
     <string name="settings_name">Your name</string>
     <string name="settings_name_hint">e.g. Bilal</string>
     <string name="settings_save">Save name</string>
+    <string name="settings_account">Account</string>
+    <string name="signin_google">Continue with Google</string>
+    <string name="signin_sign_out">Sign out</string>
+    <string name="signin_signed_out">Not signed in. Your tasks, notes and events stay on this phone either way.</string>
+    <string name="signin_signed_in">Signed in as %1$s</string>
+    <string name="signin_account_avatar">Google account</string>
+    <string name="signin_title">Sign in with Google</string>
+    <string name="signin_in_progress">Finish signing in in your browser, then come back here.</string>
+    <string name="signin_finishing">Confirming your account…</string>
+    <string name="signin_offline">Sign-in needs the internet. Everything else in the app still works offline.</string>
+    <string name="signin_no_browser">No browser found, so Google cannot be opened.</string>
+    <string name="signin_cancelled">Sign-in was cancelled. Nothing was changed.</string>
+    <string name="signin_failed">Google did not confirm that account. Try again.</string>
+    <string name="signin_unconfigured">Google sign-in needs an OAuth client ID. Put it in local.properties as googleClientId=… and rebuild.</string>
+    <string name="signin_back">Back</string>
+    <string name="signout_title">Sign out of Google?</string>
+    <string name="signout_body">Your tasks, notes and events stay on this phone. Only the Google account is removed.</string>
+    <string name="signout_action">Sign out</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Dark mode</string>
     <string name="settings_theme_sub">A clean, bright look — always on</string>
@@ -218,6 +247,10 @@
     <string name="theme_sub_light">Bright surfaces, deep teal accents</string>
     <string name="theme_sub_dark">Dark surfaces, easy on the eyes at night</string>
     <string name="theme_sub_system">Follows the system setting</string>
+    <string name="settings_currency">Currency</string>
+    <string name="currency_default">Rs</string>
+    <string name="settings_currency_sub">Shown on khata and report amounts</string>
+    <string name="currency_pick_title">Choose the currency</string>
     <string name="settings_data">Data</string>
     <string name="settings_clear">Clear all data</string>
     <string name="settings_clear_sub">Deletes tasks, notes, events, goals and habits from this phone.</string>
@@ -225,23 +258,23 @@
     <string name="settings_export">Export backup (JSON)</string>
     <string name="settings_export_sub">Save all tasks, routines, events, notes, habits and goals to a file.</string>
     <string name="settings_exported">Backup saved</string>
-    <string name="settings_export_failed">Backup save nahi hua</string>
+    <string name="settings_export_failed">Backup could not be saved</string>
     <string name="settings_restore">Restore backup (JSON)</string>
     <string name="settings_restore_sub">Load everything back from a backup file.</string>
     <string name="settings_restore_title">Restore this backup?</string>
     <string name="settings_restore_message">The backup will replace the tasks, events, notes, habits, routines and Khata on this phone. What is here now is snapshotted first, so you can come back from \"Snapshots on this phone\" below.</string>
-    <string name="settings_restore_bad">Ye file CBL backup file nahi hai</string>
-    <string name="settings_restore_failed">Backup restore nahi hua</string>
-    <string name="settings_restore_done">Backup restore ho gaya</string>
+    <string name="settings_restore_bad">That file is not a CBL backup</string>
+    <string name="settings_restore_failed">Backup could not be restored</string>
+    <string name="settings_restore_done">Backup restored</string>
     <string name="settings_ics_export">Export calendar (.ics)</string>
     <string name="settings_ics_export_sub">Use your events in any calendar app.</string>
     <string name="settings_ics_import">Import calendar (.ics)</string>
     <string name="settings_ics_import_sub">Add events from an .ics file.</string>
     <string name="settings_ics_exported">Calendar file saved</string>
-    <string name="settings_ics_failed">Calendar file save nahi hui</string>
-    <string name="settings_ics_imported">%1$d events import ho gaye</string>
-    <string name="settings_ics_import_none">Koi naya event nahi mila</string>
-    <string name="settings_ics_import_failed">Calendar file padhi nahi ja saki</string>
+    <string name="settings_ics_failed">Calendar file could not be saved</string>
+    <string name="settings_ics_imported">%1$d events imported</string>
+    <string name="settings_ics_import_none">No new events found</string>
+    <string name="settings_ics_import_failed">Calendar file could not be read</string>
     <string name="settings_about_text">CBL Life Manager %1$s\nOffline and private. No internet permission.</string>
     <string name="settings_name_saved">Name saved</string>
     <string name="settings_clear_title">Clear all data?</string>
@@ -255,7 +288,7 @@
     <string name="settings_snapshot_restore_title">Restore %1$s?</string>
     <string name="settings_snapshot_restore_message">This snapshot will replace everything on this phone. Your current data is snapshotted first, so you can come back.</string>
     <string name="settings_snapshot_restored">Snapshot restored</string>
-    <string name="settings_snapshot_restore_failed">Snapshot restore nahi hua</string>
+    <string name="settings_snapshot_restore_failed">Snapshot could not be restored</string>
     <string name="settings_snapshot_size">%1$s KB</string>
     <string name="settings_snapshot_share">Share</string>
     <string name="settings_snapshot_share_subject">CBL snapshot — %1$s</string>
@@ -268,6 +301,16 @@
     <string name="settings_alerts_off">OFF</string>
 
     <string name="dialog_task_hint">What needs to be done?</string>
+    <string name="need_task">Enter a task</string>
+    <string name="need_routine">Enter a routine</string>
+    <string name="need_note">Write something first</string>
+    <string name="need_goal">Enter a goal</string>
+    <string name="need_habit">Enter a habit name</string>
+    <string name="need_category">Enter a category name</string>
+    <string name="category_exists">That category already exists</string>
+    <string name="dialog_reminder">Reminder</string>
+    <string name="task_reminder_none">No reminder</string>
+    <string name="task_reminder_passed">That reminder time has already passed, so it was not set</string>
     <string name="dialog_no_date">No due date</string>
     <string name="dialog_clear_date">Clear</string>
     <string name="dialog_note_hint">Write your note…</string>
@@ -303,7 +346,7 @@
 
     <string name="nav_self">My Self</string>
     <string name="myself_title">My Self</string>
-    <string name="myself_subtitle">Apni pehchaan aur udhaar-deen</string>
+    <string name="myself_subtitle">Your details and your khata</string>
     <string name="myself_save">Save details</string>
     <string name="myself_saved">Details saved</string>
     <string name="myself_details">My Details</string>
@@ -368,12 +411,12 @@
     <string name="documents_file_count_one">1 file</string>
     <string name="documents_folder_new">New folder</string>
     <string name="documents_folder_hint">Folder name</string>
-    <string name="documents_folder_exists">Ye folder pehle se hai</string>
-    <string name="documents_need_name">Naam likhein</string>
-    <string name="documents_import_failed">File add nahi ho saki</string>
-    <string name="documents_imported">%1$s add ho gayi</string>
+    <string name="documents_folder_exists">That folder already exists</string>
+    <string name="documents_need_name">Enter a name</string>
+    <string name="documents_import_failed">File could not be added</string>
+    <string name="documents_imported">%1$s added</string>
     <string name="documents_delete_title">Delete “%1$s”?</string>
-    <string name="documents_delete_folder">Folder aur uski saari files delete ho jayengi.</string>
+    <string name="documents_delete_folder">The folder and all its files will be deleted.</string>
     <string name="documents_deleted">Deleted</string>
     <string name="documents_rename">Rename</string>
     <string name="documents_move">Move to…</string>
@@ -397,8 +440,8 @@
     <string name="khata_owed_to_you">Gets %1$s</string>
     <string name="khata_owed_by_you">Gives %1$s</string>
     <string name="khata_settled">Settled</string>
-    <string name="khata_need_person">Person ka naam likhein</string>
-    <string name="khata_need_amount">Sahi amount likhein</string>
+    <string name="khata_need_person">Enter the person\'s name</string>
+    <string name="khata_need_amount">Enter a correct amount</string>
     <string name="khata_delete_entry">Delete this entry?</string>
     <string name="khata_entry_deleted">Entry deleted</string>
     <string name="khata_new_entry">Add khata entry</string>
@@ -414,9 +457,12 @@
     <string name="khata_net_even">Even this month</string>
     <string name="khata_share_csv">Share CSV</string>
     <string name="khata_statement_empty">No entries in this month.</string>
-    <string name="khata_entry_count">%1$d entries</string>
+    <plurals name="khata_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
     <string name="khata_csv_ready">Statement ready — pick where to send it</string>
-    <string name="khata_csv_failed">CSV nahi ban saki</string>
+    <string name="khata_csv_failed">The CSV could not be created</string>
     <string name="khata_settle">Settle</string>
     <string name="khata_settle_title">Settle with %1$s?</string>
     <string name="khata_settle_receive">You got %1$s back. An entry is added so the balance becomes zero.</string>
@@ -449,15 +495,15 @@
     <string name="event_editor_stop_play">Stop</string>
     <string name="event_editor_save">Save event</string>
     <string name="event_editor_delete">Delete event</string>
-    <string name="event_editor_no_title">Event ka title likhein</string>
+    <string name="event_editor_no_title">Enter a title for the event</string>
     <string name="event_editor_saved">Event saved</string>
-    <string name="event_editor_saved_past_reminder">Event saved — reminder ka waqt guzar chuka hai</string>
-    <string name="event_editor_image_too_big">Image 2 MB se bari hai</string>
-    <string name="event_editor_image_failed">Image add nahi ho saki</string>
-    <string name="event_editor_voice_limit">Voice note 2 minute par khud ruk gaya</string>
-    <string name="event_editor_audio_permission">Voice note ke liye microphone permission chahiye</string>
-    <string name="event_editor_notification_permission">Reminder ke liye notification permission chahiye</string>
-    <string name="event_editor_reminder_needs_time">Pehle time set karein</string>
+    <string name="event_editor_saved_past_reminder">Event saved — that reminder time has already passed</string>
+    <string name="event_editor_image_too_big">Image is larger than 2 MB</string>
+    <string name="event_editor_image_failed">Image could not be added</string>
+    <string name="event_editor_voice_limit">Voice note stopped on its own after 2 minutes</string>
+    <string name="event_editor_audio_permission">Microphone permission is needed for voice notes</string>
+    <string name="event_editor_notification_permission">Notification permission is needed for reminders</string>
+    <string name="event_editor_reminder_needs_time">Set a time first</string>
 
     <string name="search_title">Search</string>
     <string name="search_subtitle">Find anything, anywhere</string>
@@ -495,7 +541,7 @@
     <string name="event_alert_hub_note">Doze, exact-alarm permission and aggressive battery saving can delay alerts. Sticky alerts stay visible until dismissed.</string>
     <string name="event_preview_alert">Alert settings</string>
     <string name="event_preview_missing">File missing</string>
-    <string name="event_preview_play_fail">Voice note play nahi ho saka</string>
+    <string name="event_preview_play_fail">The voice note could not be played</string>
     <string name="event_preview_voice">Voice note</string>
     <string name="event_preview_photo">Photo</string>
 
@@ -528,17 +574,17 @@
     <string name="event_rule_custom_title_hint">Custom title (optional)</string>
     <string name="event_rule_custom_message_hint">Custom message (optional)</string>
     <string name="event_rule_test">Send test notification</string>
-    <string name="event_rule_test_done">Test notification bhej di</string>
-    <string name="event_rule_test_fail">Test nahi gaya — notification permission check karein</string>
+    <string name="event_rule_test_done">Test notification sent</string>
+    <string name="event_rule_test_fail">Test not delivered — check notification permission</string>
     <string name="event_rule_limits">Android limits: Doze and battery saving can delay or stop alerts. Exact alarms need system permission on Android 12+. Sticky alerts remain until you tap Dismiss.</string>
     <string name="event_rule_save">Save alert rule</string>
     <string name="event_rule_saved">Alert rule saved</string>
-    <string name="event_rule_window_error">Active window ka end start ke baad hona chahiye</string>
-    <string name="event_rule_no_type">Kam az kam ek alert type select karein</string>
-    <string name="event_rule_no_days">Kam az kam ek repeat day select karein</string>
-    <string name="event_rule_count_error">Custom count 1 se 200 ke darmiyan rakhein</string>
-    <string name="event_rule_interval_error">Custom interval 5 se 1440 minutes ke darmiyan rakhein</string>
-    <string name="event_rule_permission">Notifications permission ke bina alerts show nahi honge</string>
+    <string name="event_rule_window_error">The active window must end after it starts</string>
+    <string name="event_rule_no_type">Select at least one alert type</string>
+    <string name="event_rule_no_days">Select at least one repeat day</string>
+    <string name="event_rule_count_error">Keep the custom count between 1 and 200</string>
+    <string name="event_rule_interval_error">Keep the custom interval between 5 and 1440 minutes</string>
+    <string name="event_rule_permission">Without notification permission, alerts will not show</string>
     <string name="event_rule_next">Next alert: %1$s</string>
     <string name="event_rule_next_none">No upcoming alert in the next year.</string>
     <string name="event_rule_day_mon">Mon</string>
@@ -676,6 +722,10 @@
     <string name="event_reminder_off">Reminder off</string>
     <string name="event_reminder_passed">Reminder time already passed: %1$s</string>
     <string name="event_reminder_at">Reminder: %1$s</string>
+    <string name="event_editor_repeat">REPEAT</string>
+    <string name="event_repeat_none">Shown only on its own date</string>
+    <string name="event_repeat_next">Repeats %1$s · next on %2$s</string>
+    <string name="event_repeats">Repeats %1$s</string>
     <string name="event_alerts_on">On · %1$s</string>
     <string name="event_alerts_next">Next: %1$s</string>
     <string name="event_alerts_no_upcoming">No upcoming alert in the next year.</string>

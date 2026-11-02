@@ -88,7 +88,7 @@ final class CategoryDialogs {
                             public void onClick(View v) {
                                 String value = name.getText().toString().trim();
                                 if (TextUtils.isEmpty(value)) {
-                                    name.setError("Category ka naam likhein");
+                                    name.setError(activity.getString(R.string.need_category));
                                     return;
                                 }
                                 boolean duplicate = false;
@@ -100,7 +100,7 @@ final class CategoryDialogs {
                                     }
                                 }
                                 if (duplicate) {
-                                    name.setError("Ye category pehle se hai");
+                                    name.setError(activity.getString(R.string.category_exists));
                                     return;
                                 }
                                 if (existing == null) {

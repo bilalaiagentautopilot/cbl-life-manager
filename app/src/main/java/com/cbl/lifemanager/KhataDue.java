@@ -115,7 +115,7 @@ final class KhataDue {
                 continue;
             }
             lines.add(names.get(id) + " · " + (amount > 0 ? "you get " : "you give ")
-                    + "Rs " + String.format(Locale.ENGLISH, "%,d", Math.abs(amount))
+                    + Money.format(context, Math.abs(amount))
                     + " · due " + Dates.shortDate(due.due));
         }
         return lines;

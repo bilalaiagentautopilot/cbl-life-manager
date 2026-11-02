@@ -21,6 +21,7 @@ import android.widget.Toast;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Date;
 
 final class Rows {
     private static String openEventId;
@@ -66,7 +67,8 @@ final class Rows {
         boolean hasDate = task.date != null && !task.date.isEmpty();
         boolean hasTime = task.time != null && !task.time.isEmpty();
         String repeatLabel = task.repeatLabel();
-        if (hasDate || hasTime || !repeatLabel.isEmpty()) {
+        long ringAt = task.done ? 0 : task.reminderAt();
+        if (hasDate || hasTime || ringAt > 0 || !repeatLabel.isEmpty()) {
             StringBuilder label = new StringBuilder();
             if (hasDate) {
                 label.append(Dates.today().equals(task.date)
@@ -78,6 +80,18 @@ final class Rows {
                     label.append(" · ");
                 }
                 label.append(task.time);
+            }
+            if (ringAt > 0) {
+                if (label.length() > 0) {
+                    label.append(" · ");
+                }
+                // "At time" rings on the hour already shown, so only the word is new.
+                if (task.reminderMinutes == 0) {
+                    label.append(activity.getString(R.string.dialog_reminder));
+                } else {
+                    label.append(activity.getString(R.string.event_reminder_at,
+                            Dates.time(ringAt)));
+                }
             }
             if (!repeatLabel.isEmpty()) {
                 if (label.length() > 0) {
@@ -125,6 +139,15 @@ final class Rows {
                     }
                 }
                 Store.saveTasks(activity, tasks);
+                for (Task armed : tasks) {
+                    if (armed.id.equals(task.id)) {
+                        if (armed.done) {
+                            Reminders.cancelTask(activity, armed);
+                        } else {
+                            Reminders.scheduleTask(activity, armed);
+                        }
+                    }
+                }
                 after.run();
             }
         });
@@ -152,6 +175,8 @@ final class Rows {
                                     }
                                 }
                                 Store.saveTasks(activity, tasks);
+                                Reminders.cancelTask(activity, task);
+                                Reminders.dismissTask(activity, task.id);
                                 after.run();
                                 final int restoreAt = position;
                                 UndoBar.show(activity, "Task deleted", new Runnable() {
@@ -162,6 +187,7 @@ final class Rows {
                                                 : Math.min(restoreAt, current.size());
                                         current.add(at, task);
                                         Store.saveTasks(activity, current);
+                                        Reminders.scheduleTask(activity, task);
                                         after.run();
                                     }
                                 });
@@ -253,6 +279,38 @@ final class Rows {
 
         TextView text = view.findViewById(R.id.noteText);
         text.setText(note.text);
+
+        TextView meta = view.findViewById(R.id.noteMeta);
+        long touched = note.lastTouched();
+        if (touched > 0) {
+            String day = Dates.key(new Date(touched));
+            String when = Dates.today().equals(day)
+                    ? Dates.time(touched)
+                    : Dates.shortDate(day);
+            boolean edited = note.updatedAt > note.createdAt;
+            meta.setText(activity.getString(
+                    edited ? R.string.note_edited : R.string.note_added, when));
+            meta.setVisibility(View.VISIBLE);
+        } else {
+            meta.setVisibility(View.GONE);
+        }
+
+        final TextView pin = view.findViewById(R.id.notePin);
+        stylePin(pin, note.pinned, activity);
+        pin.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ArrayList<Note> notes = Store.loadNotes(activity);
+                for (Note item : notes) {
+                    if (item.id.equals(note.id)) {
+                        item.pinned = !item.pinned;
+                    }
+                }
+                Store.saveNotes(activity, notes);
+                after.run();
+            }
+        });
+
         view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -348,7 +406,13 @@ final class Rows {
         if (ruleOn) {
             metaText = "Alerts · " + event.rule.frequencyLabel();
         } else if (reminderOn) {
-            metaText = "Reminder " + Dates.dateTime(event.reminderAt);
+            long ring = event.reminderAt > System.currentTimeMillis()
+                    ? event.reminderAt : event.nextReminderAt();
+            metaText = "Reminder " + Dates.dateTime(ring > 0 ? ring : event.reminderAt);
+        }
+        if (!Task.REPEAT_NONE.equals(event.repeat)) {
+            String repeats = activity.getString(R.string.event_repeats, event.repeatLabel());
+            metaText = metaText.isEmpty() ? repeats : metaText + " · " + repeats;
         }
         if (metaText.isEmpty()) {
             meta.setVisibility(View.GONE);
@@ -466,7 +530,7 @@ final class Rows {
                                                 : Math.min(restoreAt, current.size());
                                         current.add(at, event);
                                         Store.saveEvents(activity, current);
-                                        if (event.reminderAt > System.currentTimeMillis()) {
+                                        if (event.reminderAt > 0) {
                                             Reminders.ensureChannels(activity);
                                             Reminders.schedule(activity, event);
                                         }
@@ -821,5 +885,12 @@ final class Rows {
             view.setBackgroundColor(Color.TRANSPARENT);
         }
         view.setLayoutParams(params);
+    }
+
+    /** A pinned note leads the list, so its star takes the ink colour; others stay faint. */
+    private static void stylePin(TextView pin, boolean pinned, Activity activity) {
+        pin.setTextColor(activity.getColor(pinned ? R.color.primary : R.color.text_tertiary));
+        pin.setContentDescription(activity.getString(
+                pinned ? R.string.note_unpin : R.string.note_pin));
     }
 }

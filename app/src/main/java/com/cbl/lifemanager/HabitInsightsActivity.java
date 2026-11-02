@@ -127,7 +127,7 @@ public class HabitInsightsActivity extends Activity {
 
         String periodName = getString(monthMode ? R.string.insights_month : R.string.insights_week);
         summaryCaption.setText(getString(R.string.insights_summary, periodName + " · "
-                + getString(R.string.insights_days, elapsed)));
+                + getResources().getQuantityString(R.plurals.insights_days, elapsed, elapsed)));
 
         HashMap<String, HashSet<String>> doneDates = loadDoneDates();
         Calendar historyStart = Dates.calendar(Store.earliestHabitCheckMonth(this) + "-01");
@@ -167,7 +167,8 @@ public class HabitInsightsActivity extends Activity {
         rateValue.setText(getString(R.string.insights_rate_value, totalRate));
         doneValue.setText(String.valueOf(totalDone));
         missedValue.setText(String.valueOf(totalPossible - totalDone));
-        longestValue.setText(getString(R.string.insights_days, bestOverall));
+        longestValue.setText(getResources().getQuantityString(R.plurals.insights_days,
+                bestOverall, bestOverall));
     }
 
     private HashMap<String, HashSet<String>> loadDoneDates() {
@@ -276,7 +277,7 @@ public class HabitInsightsActivity extends Activity {
         block.addView(label);
 
         TextView value = new TextView(this);
-        value.setText(getString(R.string.insights_days, days));
+        value.setText(getResources().getQuantityString(R.plurals.insights_days, days, days));
         value.setTextColor(getColor(R.color.primary));
         value.setTextSize(13f);
         value.setTypeface(null, Typeface.BOLD);

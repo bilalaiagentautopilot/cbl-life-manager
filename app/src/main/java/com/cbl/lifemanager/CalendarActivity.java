@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 
@@ -227,8 +228,16 @@ public class CalendarActivity extends Activity {
     private void buildCalendar() {
         calendarGrid.removeAllViews();
         HashSet<String> eventDates = new HashSet<>();
-        for (Event event : events) {
-            eventDates.add(event.date);
+        int daysInMonth = Dates.daysInMonth(year, month);
+        for (int d = 1; d <= daysInMonth; d++) {
+            String key = Dates.monthKey(year, month)
+                    + String.format(Locale.ENGLISH, "-%02d", d);
+            for (Event event : events) {
+                if (event.occursOn(key)) {
+                    eventDates.add(key);
+                    break;
+                }
+            }
         }
 
         int days = Dates.daysInMonth(year, month);
@@ -316,17 +325,16 @@ public class CalendarActivity extends Activity {
 
         ArrayList<Event> dayEvents = new ArrayList<>();
         for (Event event : events) {
-            if (selectedDate.equals(event.date)) {
+            if (event.occursOn(selectedDate)) {
                 dayEvents.add(event);
             }
         }
 
         if (dayEvents.isEmpty()) {
             eventCountLabel.setText(R.string.events_count_zero);
-        } else if (dayEvents.size() == 1) {
-            eventCountLabel.setText("1 event");
         } else {
-            eventCountLabel.setText(dayEvents.size() + " events");
+            eventCountLabel.setText(getResources().getQuantityString(R.plurals.events_count,
+                    dayEvents.size(), dayEvents.size()));
         }
 
         eventsList.removeAllViews();
@@ -350,28 +358,32 @@ public class CalendarActivity extends Activity {
 
         String query = allEventsSearch.getText().toString().trim()
                 .toLowerCase(Locale.ENGLISH);
-        String today = Dates.today();
+        final String today = Dates.today();
+        final HashMap<String, String> occurrence = new HashMap<>();
         ArrayList<Event> upcoming = new ArrayList<>();
         for (Event event : events) {
-            if (event.date == null || event.date.length() < 10
-                    || event.date.compareTo(today) < 0) {
+            String key = event.occurrenceOnOrAfter(today);
+            if (key.isEmpty()) {
                 continue;
             }
             if (!query.isEmpty()) {
                 String haystack = (event.title + " " + event.notes + " "
-                        + event.date + " " + Dates.medium(event.date))
+                        + key + " " + Dates.medium(key))
                         .toLowerCase(Locale.ENGLISH);
                 if (!haystack.contains(query)) {
                     continue;
                 }
             }
+            occurrence.put(event.id, key);
             upcoming.add(event);
         }
 
         Collections.sort(upcoming, new Comparator<Event>() {
             @Override
             public int compare(Event a, Event b) {
-                int byDate = a.date.compareTo(b.date);
+                String dateA = occurrence.get(a.id);
+                String dateB = occurrence.get(b.id);
+                int byDate = dateA.compareTo(dateB);
                 if (byDate != 0) {
                     return byDate;
                 }
@@ -392,13 +404,14 @@ public class CalendarActivity extends Activity {
 
         String monthKey = "";
         for (Event event : upcoming) {
-            String key = event.date.substring(0, 7);
+            String when = occurrence.get(event.id);
+            String key = when.substring(0, 7);
             if (!key.equals(monthKey)) {
                 monthKey = key;
-                allEventsList.addView(monthHeader(event.date));
+                allEventsList.addView(monthHeader(when));
             }
             allEventsList.addView(Rows.event(this, event, false, true,
-                    dateLabel(event.date), new Runnable() {
+                    dateLabel(when), new Runnable() {
                         @Override
                         public void run() {
                             refresh();

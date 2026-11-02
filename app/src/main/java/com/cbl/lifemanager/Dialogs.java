@@ -1,10 +1,13 @@
 package com.cbl.lifemanager;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.DialogInterface;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +23,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 
 final class Dialogs {
+    private static final int REQ_TASK_NOTIFICATION = 411;
+
     interface After {
         void run();
     }
@@ -194,6 +199,16 @@ final class Dialogs {
         repeatMonthly.setOnClickListener(repeatClick);
         repeatYearly.setOnClickListener(repeatClick);
 
+        final TextView reminderView = view.findViewById(R.id.dialogReminder);
+        final int[] chosenReminder = {existing != null ? existing.reminderMinutes : -1};
+        refreshReminderLabel(activity, reminderView, chosenReminder[0]);
+        view.findViewById(R.id.dialogReminderRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickTaskReminder(activity, reminderView, chosenReminder);
+            }
+        });
+
         String title = existing == null ? "Add task" : "Edit task";
         String positive = existing == null ? "Add" : "Save";
 
@@ -202,14 +217,18 @@ final class Dialogs {
             public boolean onSave() {
                 String text = input.getText().toString().trim();
                 if (TextUtils.isEmpty(text)) {
-                    input.setError("Task likhein");
+                    input.setError(activity.getString(R.string.need_task));
                     return false;
                 }
                 String time = timeInput.getText().toString().trim();
+                int minutes = chosenReminder[0];
+                Task saved = null;
                 ArrayList<Task> tasks = Store.loadTasks(activity);
                 if (existing == null) {
-                    tasks.add(0, new Task(Store.newId(), text, chosenCategory[0],
-                            chosenDate[0], false, time, chosenPriority[0], chosenRepeat[0]));
+                    saved = new Task(Store.newId(), text, chosenCategory[0],
+                            chosenDate[0], false, time, chosenPriority[0], chosenRepeat[0]);
+                    saved.reminderMinutes = minutes;
+                    tasks.add(0, saved);
                 } else {
                     for (Task task : tasks) {
                         if (task.id.equals(existing.id)) {
@@ -219,14 +238,102 @@ final class Dialogs {
                             task.time = time;
                             task.priority = chosenPriority[0];
                             task.repeat = chosenRepeat[0];
+                            task.reminderMinutes = minutes;
+                            saved = task;
                         }
                     }
                 }
+                // A reminder that cannot ring is a silent lie, so the dialog stays open.
+                if (saved != null && minutes >= 0) {
+                    long ringAt = saved.reminderAt();
+                    if (ringAt <= 0) {
+                        Toast.makeText(activity, R.string.event_editor_reminder_needs_time,
+                                Toast.LENGTH_LONG).show();
+                        return false;
+                    }
+                    if (ringAt <= System.currentTimeMillis()) {
+                        Toast.makeText(activity, R.string.task_reminder_passed,
+                                Toast.LENGTH_LONG).show();
+                        return false;
+                    }
+                }
+                if (existing != null) {
+                    Reminders.cancelTask(activity, existing);
+                }
                 Store.saveTasks(activity, tasks);
+                if (saved != null && minutes >= 0) {
+                    Reminders.ensureChannels(activity);
+                    Reminders.scheduleTask(activity, saved);
+                }
                 after.run();
                 return true;
             }
         });
+    }
+
+    private static final int[] REMINDER_OFFSETS = {-1, 0, 10, 60, 1440};
+    private static final int[] REMINDER_LABELS = {
+            R.string.event_editor_reminder_off,
+            R.string.event_editor_reminder_at,
+            R.string.event_editor_reminder_10,
+            R.string.event_editor_reminder_60,
+            R.string.event_editor_reminder_1440};
+
+    /**
+     * The choice is always accepted here: refusing it inside the list would leave the radio
+     * button marked while nothing was stored. Saving is what checks the time.
+     */
+    private static void pickTaskReminder(final Activity activity, final TextView label,
+                                         final int[] chosen) {
+        String[] names = new String[REMINDER_LABELS.length];
+        int checked = 0;
+        for (int i = 0; i < REMINDER_LABELS.length; i++) {
+            names[i] = activity.getString(REMINDER_LABELS[i]);
+            if (REMINDER_OFFSETS[i] == chosen[0]) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.dialog_reminder)
+                .setSingleChoiceItems(names, checked, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        int offset = REMINDER_OFFSETS[which];
+                        chosen[0] = offset;
+                        refreshReminderLabel(activity, label, offset);
+                        askNotificationPermission(activity);
+                        dialog.dismiss();
+                    }
+                })
+                .show();
+    }
+
+    private static void refreshReminderLabel(Activity activity, TextView label, int minutes) {
+        if (minutes < 0) {
+            label.setText(R.string.task_reminder_none);
+            label.setTextColor(activity.getColor(R.color.text_secondary));
+            return;
+        }
+        for (int i = 0; i < REMINDER_OFFSETS.length; i++) {
+            if (REMINDER_OFFSETS[i] == minutes) {
+                label.setText(REMINDER_LABELS[i]);
+                break;
+            }
+        }
+        label.setTextColor(activity.getColor(R.color.primary));
+    }
+
+    /**
+     * Android 13 hides notifications until the user agrees, so the prompt is raised the
+     * moment a reminder is actually asked for instead of at every save.
+     */
+    private static void askNotificationPermission(Activity activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQ_TASK_NOTIFICATION);
+        }
     }
 
     static void work(final Activity activity, final String type, final WorkItem existing,
@@ -267,7 +374,7 @@ final class Dialogs {
             public boolean onSave() {
                 String text = input.getText().toString().trim();
                 if (TextUtils.isEmpty(text)) {
-                    input.setError("Routine likhein");
+                    input.setError(activity.getString(R.string.need_routine));
                     return false;
                 }
                 if (daily && chosenDays[0] == 0) {
@@ -373,16 +480,18 @@ final class Dialogs {
             public boolean onSave() {
                 String text = input.getText().toString().trim();
                 if (TextUtils.isEmpty(text)) {
-                    input.setError("Note likhein");
+                    input.setError(activity.getString(R.string.need_note));
                     return false;
                 }
                 ArrayList<Note> notes = Store.loadNotes(activity);
+                long now = System.currentTimeMillis();
                 if (existing == null) {
-                    notes.add(0, new Note(Store.newId(), text));
+                    notes.add(0, new Note(Store.newId(), text, now, now, false));
                 } else {
                     for (Note note : notes) {
                         if (note.id.equals(existing.id)) {
                             note.text = text;
+                            note.updatedAt = now;
                         }
                     }
                 }
@@ -417,7 +526,7 @@ final class Dialogs {
             public boolean onSave() {
                 String text = input.getText().toString().trim();
                 if (TextUtils.isEmpty(text)) {
-                    input.setError("Goal likhein");
+                    input.setError(activity.getString(R.string.need_goal));
                     return false;
                 }
                 ArrayList<Goal> goals = Store.loadGoals(activity, bucket);
@@ -453,7 +562,7 @@ final class Dialogs {
             public boolean onSave() {
                 String text = input.getText().toString().trim();
                 if (TextUtils.isEmpty(text)) {
-                    input.setError("Habit ka naam likhein");
+                    input.setError(activity.getString(R.string.need_habit));
                     return false;
                 }
                 ArrayList<Habit> habits = Store.loadHabits(activity);

@@ -133,7 +133,8 @@ public class KhataStatementActivity extends Activity {
         }
 
         statementMonth.setText(Dates.monthYear(year, month));
-        statementCount.setText(getString(R.string.khata_entry_count, monthEntries.size()));
+        statementCount.setText(getResources().getQuantityString(R.plurals.khata_entry_count,
+                monthEntries.size(), monthEntries.size()));
         statementOut.setText(money(out));
         statementIn.setText(money(in));
         long net = in - out;
@@ -275,7 +276,7 @@ public class KhataStatementActivity extends Activity {
     }
 
     private String money(long value) {
-        return "Rs " + String.format(Locale.ENGLISH, "%,d", value);
+        return Money.format(this, value);
     }
 
     private int dp(int value) {

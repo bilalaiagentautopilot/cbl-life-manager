@@ -198,8 +198,15 @@ public class EventAlertsActivity extends Activity {
         card.addView(top);
 
         TextView meta = new TextView(this);
-        meta.setText(Dates.medium(event.date)
-                + (event.time == null || event.time.isEmpty() ? "" : " · " + event.time));
+        StringBuilder metaText = new StringBuilder(Dates.medium(event.date));
+        if (event.time != null && !event.time.isEmpty()) {
+            metaText.append(" · ").append(event.time);
+        }
+        if (event.isRepeating()) {
+            metaText.append(" · ")
+                    .append(getString(R.string.event_repeats, event.repeatLabel()));
+        }
+        meta.setText(metaText);
         meta.setTextColor(getColor(R.color.text_secondary));
         meta.setTextSize(12f);
         meta.setPadding(0, dp(4), 0, 0);
@@ -219,7 +226,7 @@ public class EventAlertsActivity extends Activity {
         card.addView(summary);
 
         if (enabled) {
-            long next = event.rule.nextTrigger(event.date, System.currentTimeMillis());
+            long next = event.rule.nextTrigger(event.alertDate(), System.currentTimeMillis());
             if (next > 0) {
                 TextView nextView = new TextView(this);
                 nextView.setText(getString(R.string.event_alert_next, Dates.dateTime(next)));

@@ -23,6 +23,8 @@ public class Task {
     public String time;
     public String priority;
     public String repeat;
+    /** Minutes before the task time that it should ring, or -1 for no reminder. */
+    public int reminderMinutes = -1;
 
     public Task(String id, String text, String category, String date, boolean done) {
         this(id, text, category, date, done, "", "");
@@ -97,6 +99,43 @@ public class Task {
             day.add(Calendar.YEAR, 1);
         }
         return Dates.key(day.getTime());
+    }
+
+    /**
+     * When this task should ring. A repeating task steps forward to its next occurrence so
+     * the reminder keeps coming even while the row stays unticked.
+     */
+    public long reminderAt() {
+        if (reminderMinutes < 0) {
+            return 0;
+        }
+        long start = Dates.millis(date, time);
+        if (start <= 0) {
+            return 0;
+        }
+        long at = start - reminderMinutes * 60000L;
+        if (!isRepeating()) {
+            return at;
+        }
+        Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(start);
+        int wantedDay = day.get(Calendar.DAY_OF_MONTH);
+        long now = System.currentTimeMillis();
+        for (int guard = 0; guard < 400 && at <= now; guard++) {
+            if (REPEAT_DAILY.equals(repeat)) {
+                day.add(Calendar.DAY_OF_MONTH, 1);
+            } else if (REPEAT_WEEKLY.equals(repeat)) {
+                day.add(Calendar.DAY_OF_MONTH, 7);
+            } else if (REPEAT_MONTHLY.equals(repeat)) {
+                day.add(Calendar.MONTH, 1);
+                day.set(Calendar.DAY_OF_MONTH,
+                        Math.min(wantedDay, day.getActualMaximum(Calendar.DAY_OF_MONTH)));
+            } else {
+                day.add(Calendar.YEAR, 1);
+            }
+            at = day.getTimeInMillis() - reminderMinutes * 60000L;
+        }
+        return at;
     }
 
     public int priorityRank() {

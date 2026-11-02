@@ -8,6 +8,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 
 public class NotesActivity extends Activity {
     private LinearLayout notesList;
@@ -58,6 +60,12 @@ public class NotesActivity extends Activity {
 
     private void refresh() {
         ArrayList<Note> notes = Store.loadNotes(this);
+        Collections.sort(notes, new Comparator<Note>() {
+            @Override
+            public int compare(Note a, Note b) {
+                return Note.compareDisplayOrder(a, b);
+            }
+        });
 
         if (notes.isEmpty()) {
             notesCount.setText(R.string.notes_none);

@@ -30,6 +30,7 @@ final class Store {
     private static final String KEY_PROFILE_NAME = "profile_name";
     private static final String KEY_SEARCH_RECENT = "search_recent";
     private static final String KEY_MY_PROFILE = "myself_profile_v1";
+    private static final String KEY_ACCOUNT = "google_account_v1";
     private static final String KEY_KHATA = "khata_v1";
     private static final String KEY_MIGRATED = "migrated_v2";
     private static final String KEY_MIGRATED_V3 = "migrated_v3";
@@ -332,7 +333,7 @@ final class Store {
             JSONArray array = new JSONArray(prefs(context).getString(KEY_TASKS, "[]"));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject item = array.getJSONObject(i);
-                tasks.add(new Task(
+                Task task = new Task(
                         item.optString("id", newId()),
                         item.optString("text", ""),
                         item.optString("category", Categories.HOME),
@@ -340,7 +341,9 @@ final class Store {
                         item.optBoolean("done", false),
                         item.optString("time", ""),
                         item.optString("priority", ""),
-                        item.optString("repeat", "")));
+                        item.optString("repeat", ""));
+                task.reminderMinutes = item.optInt("reminderMinutes", -1);
+                tasks.add(task);
             }
         } catch (JSONException failure) {
             Warn.log("Store.loadTasks", failure);
@@ -361,6 +364,7 @@ final class Store {
                 item.put("time", task.time);
                 item.put("priority", task.priority);
                 item.put("repeat", task.repeat);
+                item.put("reminderMinutes", task.reminderMinutes);
             } catch (JSONException failure) {
                 Warn.log("Store.saveTasks", failure);
             }
@@ -473,7 +477,9 @@ final class Store {
             JSONArray array = new JSONArray(prefs(context).getString(KEY_NOTES, "[]"));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject item = array.getJSONObject(i);
-                notes.add(new Note(item.optString("id", newId()), item.optString("text", "")));
+                notes.add(new Note(item.optString("id", newId()), item.optString("text", ""),
+                        item.optLong("created", 0), item.optLong("updated", 0),
+                        item.optBoolean("pinned", false)));
             }
         } catch (JSONException failure) {
             Warn.log("Store.loadNotes", failure);
@@ -484,16 +490,30 @@ final class Store {
     static void saveNotes(Context context, List<Note> notes) {
         JSONArray array = new JSONArray();
         for (Note note : notes) {
-            JSONObject item = new JSONObject();
             try {
-                item.put("id", note.id);
-                item.put("text", note.text);
+                array.put(noteJson(note));
             } catch (JSONException failure) {
                 Warn.log("Store.saveNotes", failure);
             }
-            array.put(item);
         }
         prefs(context).edit().putString(KEY_NOTES, array.toString()).apply();
+    }
+
+    /** Notes are saved and exported with the same shape so a backup never loses stamps. */
+    private static JSONObject noteJson(Note note) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("id", note.id);
+        item.put("text", note.text);
+        if (note.createdAt > 0) {
+            item.put("created", note.createdAt);
+        }
+        if (note.updatedAt > note.createdAt) {
+            item.put("updated", note.updatedAt);
+        }
+        if (note.pinned) {
+            item.put("pinned", true);
+        }
+        return item;
     }
 
     static ArrayList<Event> loadEvents(Context context) {
@@ -512,6 +532,7 @@ final class Store {
                         item.optString("imagePath", ""),
                         item.optLong("reminderAt", 0L));
                 event.notes = item.optString("notes", "");
+                event.repeat = Event.safeRepeat(item.optString("repeat", ""));
                 if (item.has("attachments")) {
                     event.attachments.clear();
                     JSONArray attachments = item.optJSONArray("attachments");
@@ -566,6 +587,7 @@ final class Store {
         item.put("imagePath", event.imagePath);
         item.put("reminderAt", event.reminderAt);
         item.put("notes", event.notes == null ? "" : event.notes);
+        item.put("repeat", event.repeat == null ? Task.REPEAT_NONE : event.repeat);
         JSONArray attachments = new JSONArray();
         if (event.attachments != null) {
             for (Attachment attachment : event.attachments) {
@@ -915,6 +937,34 @@ final class Store {
         prefs(context).edit().putString(KEY_MY_PROFILE, profile.toJson().toString()).apply();
     }
 
+    /**
+     * Deliberately left out of backups and snapshots: restoring a saved account would claim a
+     * sign-in that never happened on this phone.
+     */
+    static Account loadAccount(Context context) {
+        String raw = prefs(context).getString(KEY_ACCOUNT, "");
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return Account.fromJson(new JSONObject(raw));
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    static void saveAccount(Context context, Account account) {
+        try {
+            prefs(context).edit().putString(KEY_ACCOUNT, account.toJson().toString()).apply();
+        } catch (JSONException e) {
+            prefs(context).edit().remove(KEY_ACCOUNT).apply();
+        }
+    }
+
+    static void clearAccount(Context context) {
+        prefs(context).edit().remove(KEY_ACCOUNT).apply();
+    }
+
     static ArrayList<KhataEntry> loadKhata(Context context) {
         ArrayList<KhataEntry> entries = new ArrayList<>();
         try {
@@ -1013,6 +1063,7 @@ final class Store {
                 item.put("time", task.time);
                 item.put("priority", task.priority);
                 item.put("repeat", task.repeat);
+                item.put("reminderMinutes", task.reminderMinutes);
                 tasks.put(item);
             }
             root.put("tasks", tasks);
@@ -1025,10 +1076,7 @@ final class Store {
 
             JSONArray notes = new JSONArray();
             for (Note note : loadNotes(context)) {
-                JSONObject item = new JSONObject();
-                item.put("id", note.id);
-                item.put("text", note.text);
-                notes.put(item);
+                notes.put(noteJson(note));
             }
             root.put("notes", notes);
 

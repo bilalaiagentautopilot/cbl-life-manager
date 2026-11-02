@@ -30,7 +30,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 
-/** My Self - personal details plus the udhaar-deen (khata) ledger. */
+/** My Self - personal details plus the khata ledger. */
 public class MySelfActivity extends Activity {
     public static final String EXTRA_VIEW = "extra_view";
     public static final String EXTRA_FIELD = "extra_field";
@@ -1325,7 +1325,7 @@ public class MySelfActivity extends Activity {
     }
 
     private String money(long value) {
-        return "Rs " + String.format(Locale.ENGLISH, "%,d", value);
+        return Money.format(this, value);
     }
 
     private interface DatePicked {

@@ -53,7 +53,7 @@ final class UndoBar {
         action.setGravity(Gravity.CENTER);
         action.setPadding(dp(activity, 10), 0, dp(activity, 4), 0);
         action.setText(R.string.undo_action);
-        action.setTextColor(activity.getColor(R.color.accent2));
+        action.setTextColor(activity.getColor(R.color.accent));
         action.setTextSize(12f);
         action.setTypeface(null, android.graphics.Typeface.BOLD);
         action.setOnClickListener(new View.OnClickListener() {

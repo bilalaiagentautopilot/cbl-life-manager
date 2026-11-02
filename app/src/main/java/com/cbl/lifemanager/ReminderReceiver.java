@@ -15,6 +15,10 @@ public class ReminderReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         String eventId = intent.getStringExtra(Reminders.EXTRA_EVENT_ID);
 
+        if (action != null && action.startsWith(Reminders.ACTION_TASK_PREFIX)) {
+            handleTask(context, intent.getStringExtra(Reminders.EXTRA_TASK_ID));
+            return;
+        }
         if (action != null && action.startsWith(Reminders.ACTION_SNOOZE_FIRE_PREFIX)) {
             Event event = Reminders.findEvent(context, eventId);
             Reminders.postSnooze(context, event);
@@ -41,6 +45,18 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
 
         showLegacyReminder(context, intent, eventId);
+    }
+
+    /** A repeating task rings again at its next step; a one-off task has said its piece. */
+    private void handleTask(Context context, String taskId) {
+        Task task = Reminders.findTask(context, taskId);
+        if (task == null || task.done) {
+            return;
+        }
+        Reminders.postTask(context, task);
+        // Re-reading the reminder lands on the next occurrence for a repeating task,
+        // and on a time already past for a one-off, which scheduleTask then ignores.
+        Reminders.scheduleTask(context, task);
     }
 
     private void showLegacyReminder(Context context, Intent intent, String eventId) {
@@ -80,6 +96,11 @@ public class ReminderReceiver extends BroadcastReceiver {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) {
             manager.notify(Reminders.requestCode(eventId), builder.build());
+        }
+        // A repeating event has another occurrence ahead, so arm the next ring.
+        Event event = Reminders.findEvent(context, eventId);
+        if (event != null && event.isRepeating()) {
+            Reminders.schedule(context, event);
         }
     }
 }

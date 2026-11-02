@@ -16,9 +16,7 @@
     <color name="text_secondary">#A6C3BD</color>
     <color name="text_tertiary">#74928C</color>
     <color name="divider">#17413D</color>
-    <color name="card_stroke">#17413D</color>
     <color name="chip_bg">#123835</color>
-    <color name="input">#123835</color>
     <color name="icon_bg">#063231</color>
     <color name="nav_unselected">#6F8B86</color>
 
@@ -26,7 +24,6 @@
     <color name="accent">#CBFF54</color>
     <color name="accent_soft">#2A3A14</color>
     <color name="on_accent">#063231</color>
-    <color name="accent2">#CBFF54</color>
 
     <color name="inverse_surface">#F2124F4B</color>
     <color name="on_inverse">#FFFFFF</color>

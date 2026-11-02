@@ -65,6 +65,14 @@ public class MonthlyReportActivity extends Activity {
         final ArrayList<Task> openTasks = new ArrayList<>();
         final ArrayList<Event> events = new ArrayList<>();
 
+        /** The day a listed event actually lands on in this month, keyed by event id. */
+        final HashMap<String, String> eventDates = new HashMap<>();
+
+        String eventDate(Event event) {
+            String when = eventDates.get(event.id);
+            return when == null ? event.date : when;
+        }
+
         int checksDone() {
             return habitDone + routineDone;
         }
@@ -267,7 +275,7 @@ public class MonthlyReportActivity extends Activity {
             for (Event event : report.events) {
                 String place = TextUtils.isEmpty(event.time) ? "" : " · " + event.time;
                 reportSections.addView(summaryRow(event.title + place,
-                        Dates.medium(event.date), ""));
+                        Dates.medium(report.eventDate(event)), ""));
             }
         }
 
@@ -453,17 +461,23 @@ public class MonthlyReportActivity extends Activity {
             }
         });
 
+        String firstDay = report.monthKey + "-01";
         for (Event event : Store.loadEvents(this)) {
-            if (event.date == null || !event.date.startsWith(report.monthKey)) {
+            if (event.date == null) {
                 continue;
             }
+            String when = event.occurrenceOnOrAfter(firstDay);
+            if (when.isEmpty() || !when.startsWith(report.monthKey)) {
+                continue;
+            }
+            report.eventDates.put(event.id, when);
             report.eventCount++;
             report.events.add(event);
         }
         Collections.sort(report.events, new Comparator<Event>() {
             @Override
             public int compare(Event a, Event b) {
-                int byDate = a.date.compareTo(b.date);
+                int byDate = report.eventDate(a).compareTo(report.eventDate(b));
                 if (byDate != 0) {
                     return byDate;
                 }
@@ -625,7 +639,8 @@ public class MonthlyReportActivity extends Activity {
         if (!report.events.isEmpty()) {
             text.append('\n').append(getString(R.string.report_section_events)).append('\n');
             for (Event event : report.events) {
-                text.append("  - ").append(Dates.shortDate(event.date)).append(" — ")
+                text.append("  - ").append(Dates.shortDate(report.eventDate(event)))
+                        .append(" — ")
                         .append(event.title).append('\n');
             }
         }
@@ -660,23 +675,12 @@ public class MonthlyReportActivity extends Activity {
     }
 
     private String money(long value) {
-        return "Rs " + String.format(Locale.ENGLISH, "%,d", value);
+        return Money.format(this, value);
     }
 
     /** The stat strip is one third of the screen wide, so big balances get rounded there. */
     private String moneyShort(long value) {
-        if (value >= 1000000) {
-            return "Rs " + compact(value / 1000000f) + "M";
-        }
-        if (value >= 100000) {
-            return "Rs " + compact(value / 1000f) + "k";
-        }
-        return money(value);
-    }
-
-    private static String compact(float value) {
-        String text = String.format(Locale.ENGLISH, value >= 10f ? "%.0f" : "%.1f", value);
-        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
+        return Money.compact(this, value);
     }
 
     private int dp(int value) {

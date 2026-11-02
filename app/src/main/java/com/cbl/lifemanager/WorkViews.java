@@ -242,9 +242,10 @@ final class WorkViews {
         header.addView(textWrap);
 
         TextView delete = new TextView(activity);
-        delete.setLayoutParams(new LinearLayout.LayoutParams(dp(activity, 30), dp(activity, 30)));
+        delete.setLayoutParams(new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 44)));
         delete.setGravity(Gravity.CENTER);
         delete.setText("×");
+        delete.setContentDescription(activity.getString(R.string.delete));
         delete.setTextColor(activity.getColor(R.color.text_tertiary));
         delete.setTextSize(18f);
         delete.setOnClickListener(new View.OnClickListener() {

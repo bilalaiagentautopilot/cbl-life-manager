@@ -65,7 +65,7 @@ public class Widgets extends AppWidgetProvider {
         views.setViewVisibility(R.id.widgetLocked, View.GONE);
         ArrayList<Event> todayEvents = new ArrayList<>();
         for (Event event : Store.loadEvents(context)) {
-            if (today.equals(event.date)) {
+            if (event.occursOn(today)) {
                 todayEvents.add(event);
             }
         }

@@ -45,6 +45,13 @@ public class SettingsActivity extends Activity {
     private TextView vaultRowSub;
     private TextView themeState;
     private TextView themeSub;
+    private TextView currencyState;
+    private View accountRow;
+    private TextView accountAvatar;
+    private TextView accountName;
+    private TextView accountEmail;
+    private TextView accountState;
+    private TextView signOutButton;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -69,11 +76,38 @@ public class SettingsActivity extends Activity {
         vaultRowSub = findViewById(R.id.vaultRowSub);
         themeState = findViewById(R.id.themeState);
         themeSub = findViewById(R.id.themeSub);
+        currencyState = findViewById(R.id.currencyState);
+        accountRow = findViewById(R.id.accountRow);
+        accountAvatar = findViewById(R.id.accountAvatar);
+        accountName = findViewById(R.id.accountName);
+        accountEmail = findViewById(R.id.accountEmail);
+        accountState = findViewById(R.id.accountState);
+        signOutButton = findViewById(R.id.signOutButton);
+        signOutButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                confirmSignOut();
+            }
+        });
+        findViewById(R.id.googleSignInButton).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, SignInActivity.class));
+            }
+        });
+        refreshAccount();
         refreshTheme();
+        refreshCurrency();
         findViewById(R.id.themeRow).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 pickTheme();
+            }
+        });
+        findViewById(R.id.currencyRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickCurrency();
             }
         });
         TextView about = findViewById(R.id.aboutText);
@@ -196,6 +230,45 @@ public class SettingsActivity extends Activity {
         super.onResume();
         refreshAlerts();
         refreshVault();
+        refreshAccount();
+    }
+
+    // ----------------------------------------------------------------------- account
+
+    /**
+     * Signing in only ever says which Google account this phone uses. Data stays local, so the
+     * signed-out copy has to make that clear rather than imply a missing sync.
+     */
+    private void refreshAccount() {
+        Account account = Store.loadAccount(this);
+        boolean signedIn = account != null;
+        accountRow.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        signOutButton.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        if (!signedIn) {
+            accountState.setText(Google.isConfigured()
+                    ? R.string.signin_signed_out : R.string.signin_unconfigured);
+            return;
+        }
+        accountAvatar.setText(account.initial());
+        accountAvatar.setContentDescription(getString(R.string.signin_account_avatar));
+        accountName.setText(account.name.isEmpty() ? account.email : account.name);
+        accountEmail.setText(account.email);
+        accountState.setText(getString(R.string.signin_signed_in, account.email));
+    }
+
+    private void confirmSignOut() {
+        Dialogs.confirm(this,
+                getString(R.string.signout_title),
+                getString(R.string.signout_body),
+                getString(R.string.signout_action), new Runnable() {
+                    @Override
+                    public void run() {
+                        Store.clearAccount(SettingsActivity.this);
+                        refreshAccount();
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.signin_signed_out, Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     /** ON/OFF read straight from the system, since a blocked app means no alerts at all. */
@@ -243,6 +316,26 @@ public class SettingsActivity extends Activity {
                         recreate();
                     }
                 })
+                .show();
+    }
+
+    private void refreshCurrency() {
+        currencyState.setText(Money.symbol(this));
+    }
+
+    private void pickCurrency() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.currency_pick_title)
+                .setSingleChoiceItems(Money.LABELS,
+                        Money.indexOf(Money.symbol(this)),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                Money.setSymbol(SettingsActivity.this, Money.SYMBOLS[which]);
+                                refreshCurrency();
+                                dialog.dismiss();
+                            }
+                        })
                 .show();
     }
 

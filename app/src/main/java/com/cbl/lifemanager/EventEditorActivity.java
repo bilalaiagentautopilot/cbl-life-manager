@@ -62,6 +62,8 @@ public class EventEditorActivity extends Activity {
     private TextView clearTime;
     private TextView reminderHint;
     private LinearLayout reminderChips;
+    private TextView repeatHint;
+    private LinearLayout repeatChips;
     private TextView addPhotoButton;
     private TextView addVoiceButton;
     private TextView voiceTimer;
@@ -81,10 +83,21 @@ public class EventEditorActivity extends Activity {
             R.string.event_editor_reminder_1440
     };
 
+    private final ArrayList<TextView> repeatChipViews = new ArrayList<>();
+    private final String[] repeatValues = {
+            Task.REPEAT_NONE, Task.REPEAT_DAILY, Task.REPEAT_WEEKLY,
+            Task.REPEAT_MONTHLY, Task.REPEAT_YEARLY
+    };
+    private final int[] repeatLabels = {
+            R.string.repeat_none, R.string.repeat_daily, R.string.repeat_weekly,
+            R.string.repeat_monthly, R.string.repeat_yearly
+    };
+
     private Event original;
     private String eventDate = "";
     private String eventTime = "";
     private int reminderOffset = -1;
+    private String repeatValue = Task.REPEAT_NONE;
     private NotificationRule rule = new NotificationRule();
     private final ArrayList<Attachment> attachments = new ArrayList<>();
     private final ArrayList<String> newFiles = new ArrayList<>();
@@ -137,6 +150,8 @@ public class EventEditorActivity extends Activity {
         clearTime = findViewById(R.id.clearEventTime);
         reminderHint = findViewById(R.id.reminderHint);
         reminderChips = findViewById(R.id.reminderChips);
+        repeatHint = findViewById(R.id.repeatHint);
+        repeatChips = findViewById(R.id.repeatChips);
         addPhotoButton = findViewById(R.id.addPhotoButton);
         addVoiceButton = findViewById(R.id.addVoiceButton);
         voiceTimer = findViewById(R.id.voiceTimer);
@@ -181,6 +196,7 @@ public class EventEditorActivity extends Activity {
             titleInput.setSelection(titleInput.getText().length());
             notesInput.setText(original.notes);
             reminderOffset = deriveReminderOffset(original);
+            repeatValue = Event.safeRepeat(original.repeat);
             rule = original.rule == null ? new NotificationRule() : original.rule.copy();
             if (original.attachments != null) {
                 attachments.addAll(original.attachments);
@@ -190,6 +206,7 @@ public class EventEditorActivity extends Activity {
         subtitle.setText(R.string.event_editor_title);
 
         buildReminderChips();
+        buildRepeatChips();
         bindListeners();
         updateDateUi();
         updateTimeUi();
@@ -332,7 +349,7 @@ public class EventEditorActivity extends Activity {
             return;
         }
         long start = startMillis();
-        long target = start - reminderOffset * 60000L;
+        long target = reminderRing(start);
         String when = Dates.dateTime(target);
         if (target <= System.currentTimeMillis()) {
             reminderHint.setText(getString(R.string.event_reminder_passed, when));
@@ -341,8 +358,80 @@ public class EventEditorActivity extends Activity {
         }
     }
 
+    private void buildRepeatChips() {
+        repeatChips.removeAllViews();
+        repeatChipViews.clear();
+        for (int i = 0; i < repeatValues.length; i++) {
+            final String value = repeatValues[i];
+            TextView chip = new TextView(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+            params.rightMargin = dp(6);
+            chip.setLayoutParams(params);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(12), 0, dp(12), 0);
+            chip.setText(repeatLabels[i]);
+            chip.setTextSize(12f);
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    repeatValue = value;
+                    updateRepeatUi();
+                }
+            });
+            repeatChipViews.add(chip);
+            repeatChips.addView(chip);
+        }
+        updateRepeatUi();
+    }
+
+    private void updateRepeatUi() {
+        for (int i = 0; i < repeatChipViews.size(); i++) {
+            TextView chip = repeatChipViews.get(i);
+            boolean selected = repeatValues[i].equals(repeatValue);
+            chip.setBackgroundResource(selected
+                    ? R.drawable.chip_selected
+                    : R.drawable.chip_unselected);
+            chip.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
+            chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+        }
+        if (Task.REPEAT_NONE.equals(repeatValue)) {
+            repeatHint.setText(R.string.event_repeat_none);
+            return;
+        }
+        Event shape = draft();
+        String next = shape.occurrenceOnOrAfter(Dates.today());
+        repeatHint.setText(getString(R.string.event_repeat_next, shape.repeatLabel(),
+                Dates.medium(next.isEmpty() ? eventDate : next)));
+        updateReminderUi();
+    }
+
+    /** A throwaway event carrying the editor's current values, used to derive repeats. */
+    private Event draft() {
+        Event event = new Event("draft", "", eventDate, eventTime);
+        event.repeat = repeatValue;
+        return event;
+    }
+
+    /**
+     * When the reminder will actually ring. A repeating event steps over the occurrences
+     * that have already gone by instead of reporting the first one as late.
+     */
+    private long reminderRing(long start) {
+        long target = start - reminderOffset * 60000L;
+        if (target > System.currentTimeMillis() || Task.REPEAT_NONE.equals(repeatValue)) {
+            return target;
+        }
+        Event shape = draft();
+        shape.reminderAt = target;
+        return shape.nextReminderAt();
+    }
+
     private void updateDateUi() {
         dateValue.setText(Dates.medium(eventDate));
+        updateRepeatUi();
     }
 
     private void updateTimeUi() {
@@ -483,6 +572,7 @@ public class EventEditorActivity extends Activity {
 
         TextView remove = new TextView(this);
         remove.setText("×");
+        remove.setContentDescription(getString(R.string.delete));
         remove.setTextColor(getColor(R.color.text_tertiary));
         remove.setTextSize(19f);
         remove.setGravity(Gravity.CENTER);
@@ -951,7 +1041,8 @@ public class EventEditorActivity extends Activity {
         pendingReminderPast = false;
         if (reminderOffset >= 0 && !TextUtils.isEmpty(eventTime)) {
             long target = startMillis() - reminderOffset * 60000L;
-            if (target > System.currentTimeMillis()) {
+            // A repeating event stores its first ring; scheduling is what steps it forward.
+            if (target > System.currentTimeMillis() || !Task.REPEAT_NONE.equals(repeatValue)) {
                 pendingReminderAt = target;
             } else {
                 pendingReminderPast = true;
@@ -975,6 +1066,7 @@ public class EventEditorActivity extends Activity {
         String id = original == null ? Store.newId() : original.id;
         Event event = new Event(id, title, eventDate, eventTime, "", "", pendingReminderAt);
         event.notes = notesInput.getText().toString().trim();
+        event.repeat = Event.safeRepeat(repeatValue);
         event.attachments = new ArrayList<>(attachments);
         event.rule = rule;
         event.syncLegacyPaths();
@@ -1005,7 +1097,7 @@ public class EventEditorActivity extends Activity {
         removedFiles.clear();
         newFiles.clear();
 
-        if (pendingReminderAt > System.currentTimeMillis()) {
+        if (pendingReminderAt > 0) {
             Reminders.ensureChannels(this);
             Reminders.schedule(this, event);
         }

@@ -33,6 +33,19 @@ final class Dates {
         return c;
     }
 
+    /** Milliseconds for a date key plus a "10:30 AM"-style time; 0 when either is unusable. */
+    static long millis(String key, String time) {
+        if (key == null || key.isEmpty() || time == null || time.trim().isEmpty()) {
+            return 0;
+        }
+        try {
+            return new SimpleDateFormat("yyyy-MM-dd h:mm a", Locale.ENGLISH)
+                    .parse(key + " " + time.trim()).getTime();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     static String full(String key) {
         return new SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.ENGLISH).format(parse(key));
     }

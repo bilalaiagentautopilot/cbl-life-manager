@@ -75,6 +75,10 @@ final class Ics {
                         .append(dayFormat.format(end.getTime())).append("\r\n");
             }
             out.append("SUMMARY:").append(escape(event.title)).append("\r\n");
+            String rrule = rruleFor(event);
+            if (!rrule.isEmpty()) {
+                out.append("RRULE:").append(rrule).append("\r\n");
+            }
 
             String description = descriptionFor(event);
             if (!description.isEmpty()) {
@@ -132,6 +136,7 @@ final class Ics {
         String summary = "";
         String description = "";
         String start = "";
+        String repeat = Task.REPEAT_NONE;
         for (String line : lines) {
             String upper = line.trim().toUpperCase(Locale.ENGLISH);
             if (upper.equals("BEGIN:VEVENT")) {
@@ -139,11 +144,12 @@ final class Ics {
                 summary = "";
                 description = "";
                 start = "";
+                repeat = Task.REPEAT_NONE;
                 continue;
             }
             if (upper.equals("END:VEVENT")) {
                 if (inEvent) {
-                    Event event = build(summary, description, start);
+                    Event event = build(summary, description, start, repeat);
                     if (event != null) {
                         events.add(event);
                     }
@@ -171,12 +177,14 @@ final class Ics {
                 description = unescape(value).trim();
             } else if (name.equals("DTSTART")) {
                 start = value.trim();
+            } else if (name.equals("RRULE")) {
+                repeat = repeatFrom(value);
             }
         }
         return events;
     }
 
-    private static Event build(String summary, String description, String start) {
+    private static Event build(String summary, String description, String start, String repeat) {
         String raw = start == null ? "" : start.trim();
         if (raw.isEmpty()) {
             return null;
@@ -214,10 +222,29 @@ final class Ics {
             title = "Imported event";
         }
         Event event = new Event(Store.newId(), title, dateKey, time);
+        event.repeat = Event.safeRepeat(repeat);
         if (description != null && !description.trim().isEmpty()) {
             event.notes = description.trim();
         }
         return event;
+    }
+
+    /** Only the four frequencies this app can show; anything else imports as no repeat. */
+    private static String repeatFrom(String rrule) {
+        String upper = rrule == null ? "" : rrule.toUpperCase(Locale.ENGLISH);
+        if (upper.contains("FREQ=DAILY")) {
+            return Task.REPEAT_DAILY;
+        }
+        if (upper.contains("FREQ=WEEKLY")) {
+            return Task.REPEAT_WEEKLY;
+        }
+        if (upper.contains("FREQ=MONTHLY")) {
+            return Task.REPEAT_MONTHLY;
+        }
+        if (upper.contains("FREQ=YEARLY")) {
+            return Task.REPEAT_YEARLY;
+        }
+        return Task.REPEAT_NONE;
     }
 
     private static String descriptionFor(Event event) {
@@ -295,6 +322,23 @@ final class Ics {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** Other calendars read this to repeat the event; the anchor date carries the weekday. */
+    private static String rruleFor(Event event) {
+        if (Task.REPEAT_DAILY.equals(event.repeat)) {
+            return "FREQ=DAILY";
+        }
+        if (Task.REPEAT_WEEKLY.equals(event.repeat)) {
+            return "FREQ=WEEKLY";
+        }
+        if (Task.REPEAT_MONTHLY.equals(event.repeat)) {
+            return "FREQ=MONTHLY";
+        }
+        if (Task.REPEAT_YEARLY.equals(event.repeat)) {
+            return "FREQ=YEARLY";
+        }
+        return "";
     }
 
     private static String escape(String value) {

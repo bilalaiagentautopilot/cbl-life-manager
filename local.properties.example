@@ -3,3 +3,9 @@
 keystorePath=C:\path\to\keystore.jks
 keystorePassword=change-me
 keyPassword=change-me
+
+# Optional. Google Cloud console -> Credentials -> OAuth client ID, type "Android".
+# The package name must be com.cbl.lifemanager and the SHA-1 must be the one apksigner prints.
+# Only the client ID goes here, never the client secret — the app signs in with PKCE.
+# Leave it out and the app stays fully offline; Settings just explains what is missing.
+googleClientId=

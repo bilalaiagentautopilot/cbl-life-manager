@@ -11,8 +11,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.os.Build;
+import android.text.TextUtils;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 
 final class Reminders {
     static final String CHANNEL_ID = "cbl_reminders";
@@ -20,12 +22,15 @@ final class Reminders {
     static final String CHANNEL_POPUP_SILENT = "cbl_notify_popup";
     static final String CHANNEL_SOUND = "cbl_notify_sound";
     static final String CHANNEL_STICKY = "cbl_notify_sticky";
+    static final String CHANNEL_TASKS = "cbl_task_reminders";
 
     static final String EXTRA_EVENT_ID = "event_id";
     static final String EXTRA_EVENT_TITLE = "event_title";
     static final String EXTRA_EVENT_DATE = "event_date";
+    static final String EXTRA_TASK_ID = "task_id";
 
     static final String ACTION_RULE_PREFIX = "com.cbl.lifemanager.RULE_";
+    static final String ACTION_TASK_PREFIX = "com.cbl.lifemanager.TASK_";
     static final String ACTION_SNOOZE_PREFIX = "com.cbl.lifemanager.SNOOZE_";
     static final String ACTION_SNOOZE_FIRE_PREFIX = "com.cbl.lifemanager.SNOOZE_FIRE_";
     static final String ACTION_DISMISS_STICKY_PREFIX =
@@ -93,14 +98,27 @@ final class Reminders {
             channel.enableVibration(false);
             manager.createNotificationChannel(channel);
         }
+        if (manager.getNotificationChannel(CHANNEL_TASKS) == null) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL_TASKS,
+                    "Task reminders", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Reminds you about tasks you gave a time to");
+            channel.setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, audio);
+            channel.enableVibration(true);
+            manager.createNotificationChannel(channel);
+        }
     }
 
     static void schedule(Context context, Event event) {
-        if (event.reminderAt <= System.currentTimeMillis()) {
+        long at = event.reminderAt;
+        // The stored time is only the first ring; a repeating event steps to its next one.
+        if (at <= System.currentTimeMillis()) {
+            at = event.nextReminderAt();
+        }
+        if (at <= System.currentTimeMillis()) {
             return;
         }
         PendingIntent pending = legacyPending(context, event);
-        setAlarm(context, event.reminderAt, pending);
+        setAlarm(context, at, pending);
     }
 
     static void cancel(Context context, Event event) {
@@ -113,12 +131,87 @@ final class Reminders {
         pending.cancel();
     }
 
+    static void scheduleTask(Context context, Task task) {
+        if (task == null) {
+            return;
+        }
+        long at = task.reminderAt();
+        if (at <= System.currentTimeMillis()) {
+            return;
+        }
+        setAlarm(context, at, taskPending(context, task));
+    }
+
+    static void cancelTask(Context context, Task task) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager == null || task == null) {
+            return;
+        }
+        PendingIntent pending = taskPending(context, task);
+        manager.cancel(pending);
+        pending.cancel();
+    }
+
+    /**
+     * Posted from the alarm, so a task deleted or ticked off in the meantime has to be
+     * checked against the store rather than trusted from the intent.
+     */
+    static void postTask(Context context, Task task) {
+        if (task == null || task.done || !canPost(context)) {
+            return;
+        }
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) {
+            return;
+        }
+        ensureChannels(context);
+        String body = TextUtils.isEmpty(task.date)
+                ? "You set a reminder for this task"
+                : (TextUtils.isEmpty(task.time)
+                        ? Dates.medium(task.date)
+                        : task.time + " · " + Dates.medium(task.date));
+        Intent open = new Intent(context, TasksActivity.class);
+        open.putExtra(TasksActivity.EXTRA_DATE, task.date);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent content = PendingIntent.getActivity(context,
+                requestCode(task.id) + 11, open, pendingFlags());
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL_TASKS)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(task.text)
+                .setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(task.text + "\n" + body))
+                .setAutoCancel(true)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .setContentIntent(content)
+                .setColor(context.getColor(R.color.primary))
+                .setCategory(Notification.CATEGORY_REMINDER);
+        manager.notify(taskNotificationId(task.id), builder.build());
+    }
+
+    static void dismissTask(Context context, String taskId) {
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.cancel(taskNotificationId(taskId));
+        }
+    }
+
     static void scheduleRule(Context context, Event event) {
         if (event == null || event.rule == null || !event.rule.enabled
                 || !event.rule.hasType()) {
             return;
         }
-        long next = event.rule.nextTrigger(event.date, System.currentTimeMillis());
+        long next = event.rule.nextTrigger(event.alertDate(), System.currentTimeMillis());
+        if (next <= 0 && event.isRepeating()) {
+            // Today's trigger has gone by, so measure from the next occurrence instead.
+            Calendar tomorrow = Dates.calendar(Dates.today());
+            tomorrow.add(Calendar.DAY_OF_MONTH, 1);
+            String later = event.occurrenceOnOrAfter(Dates.key(tomorrow.getTime()));
+            if (!later.isEmpty()) {
+                next = event.rule.nextTrigger(later, System.currentTimeMillis());
+            }
+        }
         if (next <= 0) {
             return;
         }
@@ -354,13 +447,17 @@ final class Reminders {
     static void rescheduleAll(Context context) {
         ensureChannels(context);
         ArrayList<Event> events = Store.loadEvents(context);
-        long now = System.currentTimeMillis();
         for (Event event : events) {
-            if (event.reminderAt > now) {
+            if (event.reminderAt > 0) {
                 schedule(context, event);
             }
             cancelRule(context, event);
             scheduleRule(context, event);
+        }
+        for (Task task : Store.loadTasks(context)) {
+            if (task.reminderMinutes >= 0) {
+                scheduleTask(context, task);
+            }
         }
     }
 
@@ -370,6 +467,22 @@ final class Reminders {
             cancelRule(context, event);
             clearEventNotifications(context, event.id);
         }
+        for (Task task : Store.loadTasks(context)) {
+            cancelTask(context, task);
+            dismissTask(context, task.id);
+        }
+    }
+
+    static Task findTask(Context context, String taskId) {
+        if (taskId == null) {
+            return null;
+        }
+        for (Task task : Store.loadTasks(context)) {
+            if (task.id.equals(taskId)) {
+                return task;
+            }
+        }
+        return null;
     }
 
     private static PendingIntent legacyPending(Context context, Event event) {
@@ -379,6 +492,14 @@ final class Reminders {
         intent.putExtra(EXTRA_EVENT_TITLE, event.title);
         intent.putExtra(EXTRA_EVENT_DATE, event.date);
         return PendingIntent.getBroadcast(context, requestCode(event.id), intent,
+                pendingFlags());
+    }
+
+    private static PendingIntent taskPending(Context context, Task task) {
+        Intent intent = new Intent(context, ReminderReceiver.class);
+        intent.setAction(ACTION_TASK_PREFIX + task.id);
+        intent.putExtra(EXTRA_TASK_ID, task.id);
+        return PendingIntent.getBroadcast(context, requestCode(task.id) + 12, intent,
                 pendingFlags());
     }
 
@@ -416,5 +537,9 @@ final class Reminders {
 
     static int stickyId(String eventId) {
         return 500000 + (requestCode(eventId) % 100000);
+    }
+
+    static int taskNotificationId(String taskId) {
+        return 700000 + (requestCode(taskId) % 100000);
     }
 }

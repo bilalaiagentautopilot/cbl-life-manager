@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
             }
         }
         for (Event event : events) {
-            if (selectedDate.equals(event.date)) {
+            if (event.occursOn(selectedDate)) {
                 eventCount++;
             }
         }
@@ -346,7 +346,9 @@ public class MainActivity extends Activity {
         TextView number = new TextView(this);
         number.setText(value);
         number.setSingleLine(true);
-        number.setTextColor(getColor(R.color.accent));
+        // Lime is the "there is activity here" colour, so an empty counter stays muted.
+        number.setTextColor(getColor(
+                value.startsWith("0") ? R.color.hero_text_dim : R.color.accent));
         number.setTextSize(14f);
         number.setTypeface(Typeface.DEFAULT_BOLD);
 
@@ -371,19 +373,24 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
 
+    /** Repeating events mark every day they land on, so a day is asked rather than looked up. */
+    private boolean hasEventOn(String key) {
+        for (Event event : events) {
+            if (event.occursOn(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void buildWeekStrip() {
         weekDaysRow.removeAllViews();
-        HashSet<String> eventDates = new HashSet<>();
-        for (Event event : events) {
-            eventDates.add(event.date);
-        }
-
         Calendar start = Dates.weekStart(selectedDate);
         for (int i = 0; i < 7; i++) {
             Calendar day = (Calendar) start.clone();
             day.add(Calendar.DAY_OF_MONTH, i);
             final String key = Dates.key(day.getTime());
-            boolean hasEvent = eventDates.contains(key);
+            boolean hasEvent = hasEventOn(key);
             boolean isToday = key.equals(Dates.today());
 
             final View cell = LayoutInflater.from(this).inflate(
@@ -421,7 +428,7 @@ public class MainActivity extends Activity {
 
         ArrayList<Event> dayEvents = new ArrayList<>();
         for (Event event : events) {
-            if (selectedDate.equals(event.date)) {
+            if (event.occursOn(selectedDate)) {
                 dayEvents.add(event);
             }
         }
@@ -660,10 +667,6 @@ public class MainActivity extends Activity {
         final Calendar base = Dates.calendar(selectedDate);
         final int[] year = {base.get(Calendar.YEAR)};
         final int[] month = {base.get(Calendar.MONTH)};
-        final HashSet<String> eventDates = new HashSet<>();
-        for (Event event : events) {
-            eventDates.add(event.date);
-        }
 
         content.findViewById(R.id.monthPrev).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -673,7 +676,7 @@ public class MainActivity extends Activity {
                     month[0] = 11;
                     year[0]--;
                 }
-                fillPopupMonth(title, grid, year[0], month[0], eventDates, dialog);
+                fillPopupMonth(title, grid, year[0], month[0], dialog);
             }
         });
         content.findViewById(R.id.monthNext).setOnClickListener(new View.OnClickListener() {
@@ -684,7 +687,7 @@ public class MainActivity extends Activity {
                     month[0] = 0;
                     year[0]++;
                 }
-                fillPopupMonth(title, grid, year[0], month[0], eventDates, dialog);
+                fillPopupMonth(title, grid, year[0], month[0], dialog);
             }
         });
         content.findViewById(R.id.monthToday).setOnClickListener(new View.OnClickListener() {
@@ -696,7 +699,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        fillPopupMonth(title, grid, year[0], month[0], eventDates, dialog);
+        fillPopupMonth(title, grid, year[0], month[0], dialog);
         dialog.show();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -721,7 +724,7 @@ public class MainActivity extends Activity {
     }
 
     private void fillPopupMonth(TextView title, LinearLayout grid, int year, int month,
-                                HashSet<String> eventDates, final AlertDialog dialog) {
+                                final AlertDialog dialog) {
         title.setText(Dates.monthYear(year, month));
         grid.removeAllViews();
         int days = Dates.daysInMonth(year, month);
@@ -744,7 +747,7 @@ public class MainActivity extends Activity {
             final String key = Dates.key(date.getTime());
             boolean isToday = key.equals(Dates.today());
             boolean isSelected = key.equals(selectedDate);
-            boolean hasEvent = eventDates.contains(key);
+            boolean hasEvent = hasEventOn(key);
 
             View cell = LayoutInflater.from(this).inflate(
                     R.layout.item_calendar_day, grid, false);
