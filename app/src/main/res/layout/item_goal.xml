@@ -11,6 +11,7 @@
     android:paddingBottom="3dp">
 
     <CheckBox
+        android:contentDescription="@string/check_done"
         android:id="@+id/goalCheck"
         android:layout_width="26dp"
         android:layout_height="26dp"
@@ -29,6 +30,7 @@
 
     <TextView
         android:id="@+id/goalDelete"
+        android:contentDescription="@string/delete"
         android:layout_width="24dp"
         android:layout_height="30dp"
         android:gravity="center"

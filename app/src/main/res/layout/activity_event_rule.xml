@@ -202,7 +202,7 @@
                                 android:gravity="center"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="20 / day"
+                                android:text="@string/rule_cap_20"
                                 android:textSize="@dimen/text_caption" />
 
                             <TextView
@@ -213,7 +213,7 @@
                                 android:gravity="center"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="50 / day"
+                                android:text="@string/rule_cap_50"
                                 android:textSize="@dimen/text_caption" />
 
                             <TextView
@@ -224,7 +224,7 @@
                                 android:gravity="center"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="Custom count"
+                                android:text="@string/rule_cap_custom"
                                 android:textSize="@dimen/text_caption" />
 
                             <TextView
@@ -235,7 +235,7 @@
                                 android:gravity="center"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="Every 15 min"
+                                android:text="@string/rule_every_15"
                                 android:textSize="@dimen/text_caption" />
 
                             <TextView
@@ -246,7 +246,7 @@
                                 android:gravity="center"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="Custom interval"
+                                android:text="@string/rule_interval_custom"
                                 android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </HorizontalScrollView>
@@ -510,7 +510,7 @@
                                 android:gravity="center"
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
-                                android:text="5 min"
+                                android:text="@string/rule_snooze_5"
                                 android:textSize="@dimen/text_caption" />
 
                             <TextView
@@ -521,7 +521,7 @@
                                 android:gravity="center"
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
-                                android:text="10 min"
+                                android:text="@string/rule_snooze_10"
                                 android:textSize="@dimen/text_caption" />
 
                             <TextView
@@ -532,7 +532,7 @@
                                 android:gravity="center"
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
-                                android:text="30 min"
+                                android:text="@string/rule_snooze_30"
                                 android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </HorizontalScrollView>
@@ -579,7 +579,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Quiet from"
+                                android:text="@string/rule_quiet_from"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="@dimen/text_caption" />
 
@@ -609,7 +609,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Quiet until"
+                                android:text="@string/rule_quiet_until"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="@dimen/text_caption" />
 
@@ -741,7 +741,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/event_rule_save"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

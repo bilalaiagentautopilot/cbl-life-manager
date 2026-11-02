@@ -266,9 +266,9 @@ final class CategoryDialogs {
         scroll.addView(content);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Categories")
+                .setTitle(R.string.categories_title)
                 .setView(scroll)
-                .setNegativeButton("Close", null)
+                .setNegativeButton(R.string.close, null)
                 .create();
         holder[0] = dialog;
         dialog.show();
@@ -288,7 +288,7 @@ final class CategoryDialogs {
                                       final Runnable after) {
         ArrayList<Category> categories = Store.loadCategories(activity);
         if (categories.size() <= 1) {
-            Toast.makeText(activity, "Kam az kam ek category rehni chahiye",
+            Toast.makeText(activity, R.string.categories_last,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -319,7 +319,8 @@ final class CategoryDialogs {
         }
         String[] names = targets.toArray(new String[0]);
         new AlertDialog.Builder(activity)
-                .setTitle("Move " + count + (count == 1 ? " task" : " tasks") + " to…")
+                .setTitle(activity.getResources().getQuantityString(R.plurals.categories_move,
+                        count, count))
                 .setItems(names, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {

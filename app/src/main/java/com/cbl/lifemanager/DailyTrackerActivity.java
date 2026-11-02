@@ -1,6 +1,7 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -25,8 +26,8 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
     private TextView trackerEmpty;
     private LinearLayout trackerCard;
     private TextView trackerToday;
-    private TextView routineModeButton;
     private View routineCard;
+    private RoutineModeSwitch routineModeSwitch;
     private ScrollView trackerScroll;
     private LinearLayout routinePanel;
     private TextView routinePanelTitle;
@@ -49,6 +50,11 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
     private boolean scrollPending = true;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_daily_tracker);
@@ -58,7 +64,6 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
         trackerEmpty = findViewById(R.id.trackerEmpty);
         trackerCard = findViewById(R.id.trackerCard);
         trackerToday = findViewById(R.id.trackerToday);
-        routineModeButton = findViewById(R.id.routineModeButton);
         routineCard = findViewById(R.id.routineCard);
         trackerScroll = findViewById(R.id.trackerScroll);
         routinePanel = findViewById(R.id.routinePanel);
@@ -156,23 +161,10 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
                 startActivity(intent);
             }
         });
-        routineModeButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                RoutineModeMenu.show(DailyTrackerActivity.this, routineModeButton,
-                        workType, selectedDate, scrollToHabits, modeListener);
-            }
-        });
+        routineModeSwitch = new RoutineModeSwitch(this, modeListener);
     }
 
-    private final Runnable scrollToHabits = new Runnable() {
-        @Override
-        public void run() {
-            trackerScroll.smoothScrollTo(0, 0);
-        }
-    };
-
-    private final RoutineModeMenu.Listener modeListener = new RoutineModeMenu.Listener() {
+    private final RoutineModeSwitch.Listener modeListener = new RoutineModeSwitch.Listener() {
         @Override
         public void onPick(String type) {
             workType = type;
@@ -185,6 +177,7 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
     @Override
     protected void onResume() {
         super.onResume();
+        Nav.refreshBadges(this);
         refresh();
     }
 
@@ -366,7 +359,7 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
                 LinearLayout.LayoutParams.MATCH_PARENT, habitGrid.rowHeight()));
 
         TextView serial = new TextView(this);
-        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(20),
+        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(14),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         serial.setGravity(Gravity.CENTER);
         serial.setText(String.valueOf(line + 1));
@@ -449,7 +442,7 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
 
     private void updateHabitProgress() {
         if (habits.isEmpty()) {
-            trackerProgress.setText("No habits yet");
+            trackerProgress.setText(R.string.common_no_habits);
             return;
         }
         int days = Dates.daysInMonth(year, month);
@@ -464,7 +457,7 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
             elapsed = days;
         }
         if (elapsed == 0) {
-            trackerProgress.setText("This month has not started yet");
+            trackerProgress.setText(R.string.tracker_month_not_started);
             return;
         }
         int checked = 0;
@@ -489,8 +482,7 @@ public class DailyTrackerActivity extends Activity implements TrackerGrid.Callba
     }
 
     private void updateRoutinePanel() {
-        routineModeButton.setText(RoutineModeMenu.label(this, workType, selectedDate));
-        routineModeButton.setContentDescription(getString(R.string.routine_mode_menu));
+        routineModeSwitch.show(workType);
 
         routinePanel.setVisibility(View.VISIBLE);
 

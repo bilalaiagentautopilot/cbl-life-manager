@@ -17,7 +17,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="CBL LIFE MANAGER"
+            android:text="@string/widget_brand"
             android:textColor="@color/primary"
             android:textSize="@dimen/text_micro"
             android:textStyle="bold" />
@@ -35,16 +35,26 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Nothing scheduled today. Enjoy your day."
+        android:text="@string/widget_empty"
         android:textColor="@color/text_tertiary"
         android:textSize="@dimen/text_body" />
+
+    <TextView
+        android:id="@+id/widgetLocked"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/widget_locked"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/text_body"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/widgetEventsHeader"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="TODAY'S EVENTS"
+        android:text="@string/widget_events_header"
         android:textColor="@color/text_secondary"
         android:textSize="@dimen/text_glyph"
         android:textStyle="bold"
@@ -88,7 +98,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="PENDING TASKS"
+        android:text="@string/widget_tasks_header"
         android:textColor="@color/text_secondary"
         android:textSize="@dimen/text_glyph"
         android:textStyle="bold"

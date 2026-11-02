@@ -51,7 +51,18 @@ public class Widgets extends AppWidgetProvider {
     }
 
     private static RemoteViews build(Context context) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today);
         String today = Dates.today();
+        views.setTextViewText(R.id.widgetDate, Dates.medium(today));
+        views.setOnClickPendingIntent(R.id.widgetRoot, openApp(context));
+        if (Vault.isLocked(context)) {
+            hide(views, R.id.widgetEmpty, R.id.widgetEventsHeader, R.id.widgetTasksHeader);
+            hide(views, R.id.widgetEvent1, R.id.widgetEvent2, R.id.widgetEvent3);
+            hide(views, R.id.widgetTask1, R.id.widgetTask2, R.id.widgetTask3);
+            views.setViewVisibility(R.id.widgetLocked, View.VISIBLE);
+            return views;
+        }
+        views.setViewVisibility(R.id.widgetLocked, View.GONE);
         ArrayList<Event> todayEvents = new ArrayList<>();
         for (Event event : Store.loadEvents(context)) {
             if (today.equals(event.date)) {
@@ -97,9 +108,6 @@ public class Widgets extends AppWidgetProvider {
             }
         }
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today);
-        views.setTextViewText(R.id.widgetDate, Dates.medium(today));
-
         int[] eventIds = {R.id.widgetEvent1, R.id.widgetEvent2, R.id.widgetEvent3};
         for (int i = 0; i < eventIds.length; i++) {
             if (i < todayEvents.size()) {
@@ -134,14 +142,23 @@ public class Widgets extends AppWidgetProvider {
         views.setViewVisibility(R.id.widgetEmpty,
                 todayEvents.isEmpty() && shownTasks.isEmpty() ? View.VISIBLE : View.GONE);
 
+        return views;
+    }
+
+    private static void hide(RemoteViews views, int... ids) {
+        for (int id : ids) {
+            views.setViewVisibility(id, View.GONE);
+        }
+    }
+
+    /** Tapping a locked widget still opens the app, where the PIN screen is already waiting. */
+    private static PendingIntent openApp(Context context) {
         Intent open = new Intent(context, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
-        views.setOnClickPendingIntent(R.id.widgetRoot,
-                PendingIntent.getActivity(context, 8801, open, flags));
-        return views;
+        return PendingIntent.getActivity(context, 8801, open, flags);
     }
 }

@@ -43,7 +43,7 @@ final class UndoBar {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         text.setLayoutParams(textParams);
         text.setText(message);
-        text.setTextColor(activity.getColor(R.color.white));
+        text.setTextColor(activity.getColor(R.color.on_inverse));
         text.setTextSize(12f);
         bar.addView(text);
 
@@ -52,7 +52,7 @@ final class UndoBar {
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(activity, 34)));
         action.setGravity(Gravity.CENTER);
         action.setPadding(dp(activity, 10), 0, dp(activity, 4), 0);
-        action.setText("UNDO");
+        action.setText(R.string.undo_action);
         action.setTextColor(activity.getColor(R.color.accent2));
         action.setTextSize(12f);
         action.setTypeface(null, android.graphics.Typeface.BOLD);

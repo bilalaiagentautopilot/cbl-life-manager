@@ -3,6 +3,7 @@ package com.cbl.lifemanager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -116,6 +117,11 @@ public class MySelfActivity extends Activity {
     private int view = VIEW_HUB;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_my_self);
@@ -161,6 +167,7 @@ public class MySelfActivity extends Activity {
 
         Nav.setup(this, Nav.TAB_SELF);
         Nav.setupProfile(this);
+        Nav.showSearch(this);
         findViewById(R.id.backButton).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -257,6 +264,7 @@ public class MySelfActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Nav.refreshBadges(this);
         fillForm();
         buildKhata();
         refreshHeader();
@@ -282,7 +290,7 @@ public class MySelfActivity extends Activity {
 
     private void styleSegment(TextView segment, boolean on) {
         segment.setBackgroundResource(on ? R.drawable.segment_on : 0);
-        segment.setTextColor(getColor(on ? R.color.white : R.color.text_secondary));
+        segment.setTextColor(getColor(on ? R.color.on_primary : R.color.text_secondary));
     }
 
     private void refreshHeader() {
@@ -918,6 +926,7 @@ public class MySelfActivity extends Activity {
                     counts.get(id), lastDate.get(id), entries,
                     dueEntry == null ? "" : dueEntry.due));
         }
+        Nav.refreshBadges(this);
     }
 
     private View personRow(final String person, long balance, int count, String latest,
@@ -1303,7 +1312,7 @@ public class MySelfActivity extends Activity {
         chip.setBackgroundResource(selected
                 ? R.drawable.chip_selected
                 : R.drawable.chip_unselected);
-        chip.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+        chip.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
         chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 

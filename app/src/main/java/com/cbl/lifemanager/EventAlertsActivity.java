@@ -1,6 +1,7 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -10,15 +11,21 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 
-public class EventNotificationsActivity extends Activity {
+public class EventAlertsActivity extends Activity {
     private LinearLayout alertsList;
     private TextView alertsEmpty;
     private TextView alertsCountLabel;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,7 +62,10 @@ public class EventNotificationsActivity extends Activity {
                                 intent.setData(Uri.parse("package:" + getPackageName()));
                             }
                             startActivity(intent);
-                        } catch (Exception ignored) {
+                        } catch (Exception failure) {
+                            Warn.log("EventAlertsActivity.appNotificationSettings", failure);
+                            Toast.makeText(EventAlertsActivity.this, R.string.event_alert_no_screen,
+                                           Toast.LENGTH_SHORT).show();
                         }
                     }
                 });
@@ -69,7 +79,10 @@ public class EventNotificationsActivity extends Activity {
                     Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
                     intent.setData(Uri.parse("package:" + getPackageName()));
                     startActivity(intent);
-                } catch (Exception ignored) {
+                } catch (Exception failure) {
+                    Warn.log("EventAlertsActivity.exactAlarmSettings", failure);
+                    Toast.makeText(EventAlertsActivity.this, R.string.event_alert_no_screen,
+                                   Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -79,7 +92,10 @@ public class EventNotificationsActivity extends Activity {
                 try {
                     startActivity(new Intent(
                             Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
-                } catch (Exception ignored) {
+                } catch (Exception failure) {
+                    Warn.log("EventAlertsActivity.batterySettings", failure);
+                    Toast.makeText(EventAlertsActivity.this, R.string.event_alert_no_screen,
+                                   Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -252,7 +268,7 @@ public class EventNotificationsActivity extends Activity {
         open.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(EventNotificationsActivity.this,
+                Intent intent = new Intent(EventAlertsActivity.this,
                         EventEditorActivity.class);
                 intent.putExtra(EventEditorActivity.EXTRA_EVENT_ID, event.id);
                 startActivity(intent);
@@ -271,8 +287,8 @@ public class EventNotificationsActivity extends Activity {
     }
 
     private void openRule(Event event) {
-        Intent intent = new Intent(this, EventNotificationActivity.class);
-        intent.putExtra(EventNotificationActivity.EXTRA_EVENT_ID, event.id);
+        Intent intent = new Intent(this, AlertRuleActivity.class);
+        intent.putExtra(AlertRuleActivity.EXTRA_EVENT_ID, event.id);
         startActivity(intent);
     }
 

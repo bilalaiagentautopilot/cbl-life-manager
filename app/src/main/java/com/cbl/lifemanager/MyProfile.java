@@ -45,7 +45,8 @@ public class MyProfile {
             json.put("doctorPhone", doctorPhone);
             json.put("emergencyName", emergencyName);
             json.put("emergencyPhone", emergencyPhone);
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("MyProfile.toJson", failure);
         }
         return json;
     }

@@ -1,5 +1,6 @@
 package com.cbl.lifemanager;
 
+import android.content.Context;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -27,6 +28,11 @@ public class HabitInsightsActivity extends Activity {
 
     private boolean monthMode = false;
     private ArrayList<Habit> habits = new ArrayList<>();
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -283,7 +289,7 @@ public class HabitInsightsActivity extends Activity {
         view.setBackgroundResource(selected
                 ? R.drawable.chip_selected
                 : R.drawable.chip_unselected);
-        view.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+        view.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
         view.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 

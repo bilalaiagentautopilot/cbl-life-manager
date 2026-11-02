@@ -24,6 +24,7 @@
         android:paddingTop="3dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/navHomeIcon"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -53,6 +54,7 @@
         android:paddingTop="3dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/navTrackerIcon"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -82,6 +84,7 @@
         android:paddingTop="3dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/navEventsIcon"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -111,6 +114,7 @@
         android:paddingTop="3dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/navTasksIcon"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -140,6 +144,7 @@
         android:paddingTop="3dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/navNotesIcon"
             android:layout_width="22dp"
             android:layout_height="22dp"
@@ -168,12 +173,28 @@
         android:orientation="vertical"
         android:paddingTop="3dp">
 
-        <ImageView
-            android:id="@+id/navSelfIcon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:src="@drawable/ic_profile"
-            android:tint="@color/nav_unselected" />
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:contentDescription="@null"
+                android:id="@+id/navSelfIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_profile"
+                android:tint="@color/nav_unselected" />
+
+            <View
+                android:id="@+id/navSelfDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-1dp"
+                android:layout_marginEnd="-3dp"
+                android:background="@drawable/nav_dot"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/navSelfLabel"

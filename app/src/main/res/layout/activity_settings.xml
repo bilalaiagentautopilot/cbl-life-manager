@@ -70,7 +70,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="@string/settings_save"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -93,9 +93,11 @@
                         android:textStyle="bold" />
 
                     <LinearLayout
+                        android:id="@+id/themeRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:background="?android:attr/selectableItemBackground"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -103,6 +105,7 @@
                             android:layout_width="36dp"
                             android:layout_height="36dp"
                             android:background="@drawable/profile_bg"
+                            android:contentDescription="@string/settings_appearance"
                             android:padding="9dp"
                             android:src="@drawable/ic_tracker"
                             android:tint="@color/primary" />
@@ -122,6 +125,7 @@
                                 android:textSize="14sp" />
 
                             <TextView
+                                android:id="@+id/themeSub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -131,6 +135,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/themeState"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/btn_soft"
@@ -138,7 +143,165 @@
                             android:paddingTop="5dp"
                             android:paddingEnd="10dp"
                             android:paddingBottom="5dp"
-                            android:text="ON"
+                            android:text="@string/theme_light"
+                            android:textColor="@color/primary"
+                            android:textSize="@dimen/text_micro"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/card_bg_v2"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.06"
+                        android:text="@string/settings_alerts"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_micro"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/alertsRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="44dp"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:contentDescription="@null"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/profile_bg"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_notification"
+                            android:tint="@color/primary" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_alerts_row"
+                                android:textColor="@color/text"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/alertsRowSub"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_alerts_row_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="@dimen/text_body" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/alertsState"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/btn_soft"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="@string/settings_alerts_on"
+                            android:textColor="@color/primary"
+                            android:textSize="@dimen/text_micro"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/card_bg_v2"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.06"
+                        android:text="@string/settings_security"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_micro"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/vaultRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="44dp"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:contentDescription="@null"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/profile_bg"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_lock"
+                            android:tint="@color/primary" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/vault_row"
+                                android:textColor="@color/text"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/vaultRowSub"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/vault_row_off_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="@dimen/text_body" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/vaultState"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/btn_soft"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="@string/vault_off"
                             android:textColor="@color/primary"
                             android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />

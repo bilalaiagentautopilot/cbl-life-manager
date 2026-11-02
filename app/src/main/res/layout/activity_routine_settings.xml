@@ -126,7 +126,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="@string/routine_add"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -137,7 +137,7 @@
                     android:layout_marginTop="12dp"
                     android:gravity="center"
                     android:lineSpacingExtra="2dp"
-                    android:text="Tap a routine to edit it. Use ↑ ↓ to reorder and × to delete."
+                    android:text="@string/routine_hint"
                     android:textColor="@color/text_tertiary"
                     android:textSize="@dimen/text_body" />
             </LinearLayout>

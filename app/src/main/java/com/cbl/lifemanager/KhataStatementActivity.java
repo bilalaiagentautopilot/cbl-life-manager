@@ -1,8 +1,7 @@
 package com.cbl.lifemanager;
 
+import android.content.Context;
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
@@ -13,10 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -37,6 +33,11 @@ public class KhataStatementActivity extends Activity {
     private int year;
     private int month;
     private final ArrayList<KhataEntry> monthEntries = new ArrayList<>();
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -232,42 +233,16 @@ public class KhataStatementActivity extends Activity {
             return;
         }
         String fileName = "khata-" + Dates.monthKey(year, month) + ".csv";
-        File dir = new File(getCacheDir(), "share");
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            Toast.makeText(this, R.string.khata_csv_failed, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        OutputStream out = null;
-        try {
-            out = new FileOutputStream(new File(dir, fileName));
-            out.write(toCsv().getBytes("UTF-8"));
-            out.flush();
-        } catch (Exception e) {
-            Toast.makeText(this, R.string.khata_csv_failed, Toast.LENGTH_SHORT).show();
-            return;
-        } finally {
-            if (out != null) {
-                try {
-                    out.close();
-                } catch (IOException ignored) {
-                }
-            }
-        }
-
-        Uri uri = Uri.parse("content://" + getPackageName() + ".files/" + fileName);
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/csv");
-        send.putExtra(Intent.EXTRA_STREAM, uri);
-        send.putExtra(Intent.EXTRA_SUBJECT,
-                getString(R.string.khata_statement) + " — " + Dates.monthYear(year, month));
-        send.setClipData(ClipData.newRawUri(fileName, uri));
-        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(send, getString(R.string.khata_share_csv)));
-        Toast.makeText(this, R.string.khata_csv_ready, Toast.LENGTH_SHORT).show();
+        Uri uri = Share.stage(this, fileName, toCsv().getBytes(StandardCharsets.UTF_8));
+        boolean sent = Share.send(this, uri, "text/csv",
+                getString(R.string.khata_statement) + " — " + Dates.monthYear(year, month),
+                getString(R.string.khata_share_csv));
+        Toast.makeText(this, sent ? R.string.khata_csv_ready : R.string.khata_csv_failed,
+                Toast.LENGTH_SHORT).show();
     }
 
     private String toCsv() {
-        StringBuilder csv = new StringBuilder("Date,Person,Type,Amount,Note\n");
+        StringBuilder csv = new StringBuilder("Date,Person,Type,Amount,Due,Note\n");
         long out = 0;
         long in = 0;
         for (KhataEntry entry : monthEntries) {
@@ -280,11 +255,12 @@ public class KhataStatementActivity extends Activity {
                     .append(escape(entry.person)).append(',')
                     .append(escape(entry.kindLabel())).append(',')
                     .append(entry.amount).append(',')
+                    .append(escape(entry.due)).append(',')
                     .append(escape(entry.note)).append('\n');
         }
         csv.append('\n');
-        csv.append("Total out,,,").append(out).append(",\n");
-        csv.append("Total in,,,").append(in).append(",\n");
+        csv.append("Total out,,,").append(out).append(",,\n");
+        csv.append("Total in,,,").append(in).append(",,\n");
         return csv.toString();
     }
 

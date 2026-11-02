@@ -94,7 +94,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="@string/events_add_big"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 

@@ -1,12 +1,17 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.TextUtils;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -14,7 +19,10 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 
@@ -32,6 +40,15 @@ public class SearchActivity extends Activity {
 
     private EditText searchInput;
     private LinearLayout searchResults;
+    /** What is in the box, as typed — used for chips and for underlining hits. */
+    private String typed = "";
+    /** {@link #typed} lowercased, i.e. what {@link #matches} compares against. */
+    private String currentQuery = "";
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,7 +85,8 @@ public class SearchActivity extends Activity {
 
             @Override
             public void afterTextChanged(Editable s) {
-                render(s.toString().trim().toLowerCase(Locale.ENGLISH));
+                typed = s.toString().trim();
+                render(typed.toLowerCase(Locale.ENGLISH));
             }
         });
 
@@ -78,9 +96,10 @@ public class SearchActivity extends Activity {
     }
 
     private void render(String query) {
+        currentQuery = query;
         searchResults.removeAllViews();
         if (query.isEmpty()) {
-            addHint(getString(R.string.search_start));
+            renderRecent();
             return;
         }
 
@@ -173,6 +192,36 @@ public class SearchActivity extends Activity {
                     startActivity(new Intent(SearchActivity.this, NotesActivity.class));
                 }
             });
+        }
+
+        header = false;
+        for (final File hit : documentHits(query)) {
+            if (!header) {
+                addHeader(R.string.search_group_documents);
+                header = true;
+            }
+            final boolean folder = hit.isDirectory();
+            File parent = hit.getParentFile();
+            String parentName = parent == null || rootDocs().equals(parent)
+                    ? "" : parent.getName();
+            final String openFolder = folder ? hit.getName() : parentName;
+            final String openFile = folder ? null : hit.getName();
+            addResult(hit.getName(), folder ? "Document folder"
+                            : parentName.isEmpty() ? "Document" : "Document · " + parentName,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Intent intent = new Intent(SearchActivity.this,
+                                    DocumentsActivity.class);
+                            if (!openFolder.isEmpty()) {
+                                intent.putExtra(DocumentsActivity.EXTRA_FOLDER, openFolder);
+                            }
+                            if (openFile != null) {
+                                intent.putExtra(DocumentsActivity.EXTRA_FILE, openFile);
+                            }
+                            startActivity(intent);
+                        }
+                    });
         }
 
         header = false;
@@ -319,6 +368,153 @@ public class SearchActivity extends Activity {
         return value != null && value.toLowerCase(Locale.ENGLISH).contains(query);
     }
 
+    private File rootDocs() {
+        return new File(getFilesDir(), "documents");
+    }
+
+    /** Document and folder names, including the files one folder deep. */
+    private ArrayList<File> documentHits(String query) {
+        ArrayList<File> hits = new ArrayList<>();
+        File[] children = rootDocs().listFiles();
+        if (children == null) {
+            return hits;
+        }
+        for (File child : children) {
+            if (matches(child.getName(), query)) {
+                hits.add(child);
+            }
+            if (!child.isDirectory()) {
+                continue;
+            }
+            File[] inner = child.listFiles();
+            if (inner != null) {
+                for (File file : inner) {
+                    if (!file.isDirectory() && matches(file.getName(), query)) {
+                        hits.add(file);
+                    }
+                }
+            }
+        }
+        Collections.sort(hits, new Comparator<File>() {
+            @Override
+            public int compare(File a, File b) {
+                return a.getName().compareToIgnoreCase(b.getName());
+            }
+        });
+        return hits;
+    }
+
+    /** Recent terms as chips, so a repeated search is one tap instead of a retype. */
+    private void renderRecent() {
+        final ArrayList<String> recent = Store.loadRecentSearches(this);
+        if (recent.isEmpty()) {
+            addHint(getString(R.string.search_start));
+            return;
+        }
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams headParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        headParams.topMargin = dp(10);
+        headParams.bottomMargin = dp(6);
+        head.setLayoutParams(headParams);
+
+        TextView label = new TextView(this);
+        label.setText(R.string.search_recent);
+        label.setTextColor(getColor(R.color.text_secondary));
+        label.setTextSize(11f);
+        label.setTypeface(null, Typeface.BOLD);
+        label.setLetterSpacing(0.08f);
+        label.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(label);
+
+        TextView clear = new TextView(this);
+        clear.setText(R.string.search_recent_clear);
+        clear.setTextColor(getColor(R.color.primary));
+        clear.setTextSize(11f);
+        clear.setTypeface(null, Typeface.BOLD);
+        clear.setPadding(dp(10), dp(8), dp(10), dp(8));
+        clear.setClickable(true);
+        clear.setFocusable(true);
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Store.clearRecentSearches(SearchActivity.this);
+                render("");
+            }
+        });
+        head.addView(clear);
+        searchResults.addView(head);
+
+        LinearLayout chips = null;
+        for (int i = 0; i < recent.size(); i++) {
+            if (i % 3 == 0) {
+                chips = new LinearLayout(this);
+                chips.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                params.bottomMargin = dp(8);
+                chips.setLayoutParams(params);
+                searchResults.addView(chips);
+            }
+            chips.addView(chip(recent.get(i)));
+        }
+        // Empty cells keep every chip a third of the row, so one recent does not stretch.
+        for (int i = recent.size() % 3; i > 0 && i < 3; i++) {
+            View spacer = new View(this);
+            spacer.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            chips.addView(spacer);
+        }
+    }
+
+    private TextView chip(final String term) {
+        TextView chip = new TextView(this);
+        chip.setText(term);
+        chip.setMaxLines(1);
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackgroundResource(R.drawable.btn_soft);
+        chip.setTextColor(getColor(R.color.primary));
+        chip.setTextSize(12.5f);
+        chip.setPadding(dp(10), 0, dp(10), 0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, dp(36), 1f);
+        params.rightMargin = dp(8);
+        chip.setLayoutParams(params);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                searchInput.setText(term);
+            }
+        });
+        return chip;
+    }
+
+    /** Bolds the part of a result that the query actually hit. */
+    private CharSequence mark(String value, String query) {
+        if (value == null || query.isEmpty()) {
+            return value;
+        }
+        int at = value.toLowerCase(Locale.ENGLISH).indexOf(query);
+        if (at < 0) {
+            return value;
+        }
+        int end = Math.min(at + query.length(), value.length());
+        SpannableString out = new SpannableString(value);
+        out.setSpan(new StyleSpan(Typeface.BOLD), at, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        out.setSpan(new ForegroundColorSpan(getColor(R.color.primary)),
+                at, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return out;
+    }
+
     private void addHeader(int resId) {
         TextView header = new TextView(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -335,8 +531,8 @@ public class SearchActivity extends Activity {
         searchResults.addView(header);
     }
 
-    private void addResult(String titleText, String subtitleText,
-                           View.OnClickListener click) {
+    private void addResult(final String titleText, final String subtitleText,
+                           final View.OnClickListener click) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setBackgroundResource(R.drawable.row_card_bg);
@@ -350,7 +546,7 @@ public class SearchActivity extends Activity {
         row.setFocusable(true);
 
         TextView title = new TextView(this);
-        title.setText(titleText);
+        title.setText(mark(titleText, currentQuery));
         title.setTextColor(getColor(R.color.text));
         title.setTextSize(13f);
         title.setMaxLines(2);
@@ -358,13 +554,19 @@ public class SearchActivity extends Activity {
         row.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText(subtitleText);
+        subtitle.setText(mark(subtitleText, currentQuery));
         subtitle.setTextColor(getColor(R.color.text_secondary));
         subtitle.setTextSize(13f);
         subtitle.setPadding(0, dp(2), 0, 0);
         row.addView(subtitle);
 
-        row.setOnClickListener(click);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Store.addRecentSearch(SearchActivity.this, typed);
+                click.onClick(v);
+            }
+        });
         searchResults.addView(row);
     }
 

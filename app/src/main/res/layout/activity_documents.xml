@@ -62,7 +62,7 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
                 android:text="@string/documents_add_file"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="@dimen/text_micro"
                 android:textStyle="bold" />
         </LinearLayout>

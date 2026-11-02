@@ -95,6 +95,17 @@ final class VaultLock {
         return true;
     }
 
+    /** Turning the vault off removes every trace of it, recovery question included. */
+    static void clear(Context context) {
+        prefs(context).edit()
+                .remove(KEY_SALT)
+                .remove(KEY_HASH)
+                .remove(KEY_QUESTION)
+                .remove(KEY_ANSWER_SALT)
+                .remove(KEY_ANSWER_HASH)
+                .apply();
+    }
+
     private static String normalizeAnswer(String answer) {
         return answer == null ? "" : answer.trim().toLowerCase(Locale.ENGLISH);
     }

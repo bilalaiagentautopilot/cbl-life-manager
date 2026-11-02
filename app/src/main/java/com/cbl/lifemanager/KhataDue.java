@@ -56,6 +56,36 @@ final class KhataDue {
         if (!Reminders.canPost(context)) {
             return;
         }
+        ArrayList<String> lines = dueLines(context);
+        if (lines.isEmpty()) {
+            return;
+        }
+
+        Reminders.ensureChannel(context);
+        Intent open = new Intent(context, MySelfActivity.class)
+                .putExtra(MySelfActivity.EXTRA_VIEW, MySelfActivity.VIEW_KHATA_NAME);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Notification.Builder builder = new Notification.Builder(context, Reminders.CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.khata_due_title))
+                .setContentText(context.getString(R.string.khata_due_body, lines.size()))
+                .setStyle(new Notification.BigTextStyle().bigText(TextUtils.join("\n", lines)))
+                .setContentIntent(PendingIntent.getActivity(context, ALARM_CODE, open,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+                .setAutoCancel(true);
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.notify(NOTIFICATION_ID, builder.build());
+        }
+    }
+
+    /** How many people owe or are owed with a due date that has arrived. */
+    static int overdueCount(Context context) {
+        return dueLines(context).size();
+    }
+
+    private static ArrayList<String> dueLines(Context context) {
         LinkedHashMap<String, Long> balances = new LinkedHashMap<>();
         LinkedHashMap<String, String> names = new LinkedHashMap<>();
         LinkedHashMap<String, KhataEntry> lastDue = new LinkedHashMap<>();
@@ -88,27 +118,7 @@ final class KhataDue {
                     + "Rs " + String.format(Locale.ENGLISH, "%,d", Math.abs(amount))
                     + " · due " + Dates.shortDate(due.due));
         }
-        if (lines.isEmpty()) {
-            return;
-        }
-
-        Reminders.ensureChannel(context);
-        Intent open = new Intent(context, MySelfActivity.class)
-                .putExtra(MySelfActivity.EXTRA_VIEW, MySelfActivity.VIEW_KHATA_NAME);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        Notification.Builder builder = new Notification.Builder(context, Reminders.CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.khata_due_title))
-                .setContentText(context.getString(R.string.khata_due_body, lines.size()))
-                .setStyle(new Notification.BigTextStyle().bigText(TextUtils.join("\n", lines)))
-                .setContentIntent(PendingIntent.getActivity(context, ALARM_CODE, open,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
-                .setAutoCancel(true);
-        NotificationManager manager =
-                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager != null) {
-            manager.notify(NOTIFICATION_ID, builder.build());
-        }
+        return lines;
     }
 
     private static PendingIntent pending(Context context) {

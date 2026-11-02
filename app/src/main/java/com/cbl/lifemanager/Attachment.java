@@ -54,7 +54,8 @@ public class Attachment {
             item.put("name", name);
             item.put("mime", mime);
             item.put("size", size);
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Attachment.toJson", failure);
         }
         return item;
     }

@@ -22,6 +22,7 @@
 
     <TextView
         android:id="@+id/noteDelete"
+        android:contentDescription="@string/delete"
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:layout_marginStart="6dp"

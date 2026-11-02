@@ -67,6 +67,11 @@ final class Dialogs {
         final TextView medium = view.findViewById(R.id.priorityMedium);
         final TextView low = view.findViewById(R.id.priorityLow);
         final TextView none = view.findViewById(R.id.priorityNone);
+        final TextView repeatNone = view.findViewById(R.id.repeatNone);
+        final TextView repeatDaily = view.findViewById(R.id.repeatDaily);
+        final TextView repeatWeekly = view.findViewById(R.id.repeatWeekly);
+        final TextView repeatMonthly = view.findViewById(R.id.repeatMonthly);
+        final TextView repeatYearly = view.findViewById(R.id.repeatYearly);
 
         final ArrayList<Category> categories = Store.loadCategories(activity);
         if (categories.isEmpty()) {
@@ -86,6 +91,7 @@ final class Dialogs {
         }
         final String[] chosenPriority = {existing != null ? existing.priority : ""};
         final String[] chosenDate = {existing != null ? existing.date : ""};
+        final String[] chosenRepeat = {existing != null ? existing.repeat : Task.REPEAT_NONE};
 
         if (existing != null) {
             input.setText(existing.text);
@@ -95,6 +101,8 @@ final class Dialogs {
         bindCategory(activity, categoryView, categoryIcon, categories, chosenCategory[0]);
         refreshDateLabel(activity, dateView, clearDate, chosenDate[0]);
         applyPriorityChips(activity, high, medium, low, none, chosenPriority[0]);
+        applyRepeatChips(activity, repeatNone, repeatDaily, repeatWeekly, repeatMonthly,
+                repeatYearly, chosenRepeat[0]);
 
         view.findViewById(R.id.dialogCategoryRow).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -162,6 +170,30 @@ final class Dialogs {
         low.setOnClickListener(priorityClick);
         none.setOnClickListener(priorityClick);
 
+        View.OnClickListener repeatClick = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (v.getId() == R.id.repeatDaily) {
+                    chosenRepeat[0] = Task.REPEAT_DAILY;
+                } else if (v.getId() == R.id.repeatWeekly) {
+                    chosenRepeat[0] = Task.REPEAT_WEEKLY;
+                } else if (v.getId() == R.id.repeatMonthly) {
+                    chosenRepeat[0] = Task.REPEAT_MONTHLY;
+                } else if (v.getId() == R.id.repeatYearly) {
+                    chosenRepeat[0] = Task.REPEAT_YEARLY;
+                } else {
+                    chosenRepeat[0] = Task.REPEAT_NONE;
+                }
+                applyRepeatChips(activity, repeatNone, repeatDaily, repeatWeekly, repeatMonthly,
+                        repeatYearly, chosenRepeat[0]);
+            }
+        };
+        repeatNone.setOnClickListener(repeatClick);
+        repeatDaily.setOnClickListener(repeatClick);
+        repeatWeekly.setOnClickListener(repeatClick);
+        repeatMonthly.setOnClickListener(repeatClick);
+        repeatYearly.setOnClickListener(repeatClick);
+
         String title = existing == null ? "Add task" : "Edit task";
         String positive = existing == null ? "Add" : "Save";
 
@@ -177,7 +209,7 @@ final class Dialogs {
                 ArrayList<Task> tasks = Store.loadTasks(activity);
                 if (existing == null) {
                     tasks.add(0, new Task(Store.newId(), text, chosenCategory[0],
-                            chosenDate[0], false, time, chosenPriority[0]));
+                            chosenDate[0], false, time, chosenPriority[0], chosenRepeat[0]));
                 } else {
                     for (Task task : tasks) {
                         if (task.id.equals(existing.id)) {
@@ -186,6 +218,7 @@ final class Dialogs {
                             task.date = chosenDate[0];
                             task.time = time;
                             task.priority = chosenPriority[0];
+                            task.repeat = chosenRepeat[0];
                         }
                     }
                 }
@@ -314,9 +347,9 @@ final class Dialogs {
     private static void styleDayChips(Activity activity, TextView allView,
                                       TextView[] dayViews, int days) {
         boolean all = days == WorkItem.ALL_DAYS;
-        stylePriority(activity, allView, all);
+        styleChip(activity, allView, all);
         for (int i = 0; i < dayViews.length; i++) {
-            stylePriority(activity, dayViews[i], (days & (1 << i)) != 0);
+            styleChip(activity, dayViews[i], (days & (1 << i)) != 0);
         }
     }
 
@@ -459,17 +492,27 @@ final class Dialogs {
 
     private static void applyPriorityChips(Activity activity, TextView high, TextView medium,
                                            TextView low, TextView none, String priority) {
-        stylePriority(activity, high, Task.PRIORITY_HIGH.equals(priority));
-        stylePriority(activity, medium, Task.PRIORITY_MEDIUM.equals(priority));
-        stylePriority(activity, low, Task.PRIORITY_LOW.equals(priority));
-        stylePriority(activity, none, priority == null || priority.isEmpty());
+        styleChip(activity, high, Task.PRIORITY_HIGH.equals(priority));
+        styleChip(activity, medium, Task.PRIORITY_MEDIUM.equals(priority));
+        styleChip(activity, low, Task.PRIORITY_LOW.equals(priority));
+        styleChip(activity, none, priority == null || priority.isEmpty());
     }
 
-    private static void stylePriority(Activity activity, TextView chip, boolean selected) {
+    private static void applyRepeatChips(Activity activity, TextView none, TextView daily,
+                                         TextView weekly, TextView monthly, TextView yearly,
+                                         String repeat) {
+        styleChip(activity, none, Task.REPEAT_NONE.equals(repeat));
+        styleChip(activity, daily, Task.REPEAT_DAILY.equals(repeat));
+        styleChip(activity, weekly, Task.REPEAT_WEEKLY.equals(repeat));
+        styleChip(activity, monthly, Task.REPEAT_MONTHLY.equals(repeat));
+        styleChip(activity, yearly, Task.REPEAT_YEARLY.equals(repeat));
+    }
+
+    private static void styleChip(Activity activity, TextView chip, boolean selected) {
         chip.setBackgroundResource(selected
                 ? R.drawable.chip_selected
                 : R.drawable.chip_unselected);
-        chip.setTextColor(activity.getColor(selected ? R.color.white : R.color.primary));
+        chip.setTextColor(activity.getColor(selected ? R.color.on_primary : R.color.primary));
         chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 

@@ -31,7 +31,8 @@ final class Categories {
     static int colorInt(String color, int fallback) {
         try {
             return android.graphics.Color.parseColor(color);
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("Categories.colorInt", failure);
             return fallback;
         }
     }

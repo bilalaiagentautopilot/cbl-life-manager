@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -109,7 +110,8 @@ public class EventEditorActivity extends Activity {
                 return;
             }
             long elapsed = System.currentTimeMillis() - recordStart;
-            voiceTimer.setText("Recording… " + formatDuration(elapsed) + " / 2:00");
+            voiceTimer.setText(getString(R.string.event_recording_timer,
+                    formatDuration(elapsed), formatDuration(MAX_VOICE_MS)));
             if (elapsed >= MAX_VOICE_MS) {
                 stopRecording(true);
             } else {
@@ -117,6 +119,11 @@ public class EventEditorActivity extends Activity {
             }
         }
     };
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -312,7 +319,7 @@ public class EventEditorActivity extends Activity {
             chip.setBackgroundResource(selected
                     ? R.drawable.chip_selected
                     : R.drawable.chip_unselected);
-            chip.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+            chip.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
             chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
         }
 
@@ -321,16 +328,16 @@ public class EventEditorActivity extends Activity {
             return;
         }
         if (reminderOffset < 0) {
-            reminderHint.setText("Reminder off");
+            reminderHint.setText(R.string.event_reminder_off);
             return;
         }
         long start = startMillis();
         long target = start - reminderOffset * 60000L;
         String when = Dates.dateTime(target);
         if (target <= System.currentTimeMillis()) {
-            reminderHint.setText("Reminder time already passed: " + when);
+            reminderHint.setText(getString(R.string.event_reminder_passed, when));
         } else {
-            reminderHint.setText("Reminder: " + when);
+            reminderHint.setText(getString(R.string.event_reminder_at, when));
         }
     }
 
@@ -350,19 +357,19 @@ public class EventEditorActivity extends Activity {
             rule = new NotificationRule();
         }
         if (rule.enabled) {
-            notificationStatus.setText("On · " + rule.typesLabel());
+            notificationStatus.setText(getString(R.string.event_alerts_on, rule.typesLabel()));
             StringBuilder detail = new StringBuilder(rule.summary());
             long next = rule.nextTrigger(eventDate, System.currentTimeMillis());
             if (next > 0) {
-                detail.append("\nNext: ").append(Dates.dateTime(next));
+                detail.append('\n').append(getString(R.string.event_alerts_next,
+                        Dates.dateTime(next)));
             } else {
-                detail.append("\nNo upcoming alert in the next year.");
+                detail.append('\n').append(getString(R.string.event_alerts_no_upcoming));
             }
             notificationDetail.setText(detail.toString());
         } else {
-            notificationStatus.setText("Off");
-            notificationDetail.setText("No repeated alerts. Turn on a rule for popups, "
-                    + "alarms or a sticky alert.");
+            notificationStatus.setText(R.string.common_off);
+            notificationDetail.setText(R.string.event_alerts_off_detail);
         }
     }
 
@@ -371,14 +378,14 @@ public class EventEditorActivity extends Activity {
             stopRecording(false);
         }
         stopPlayback();
-        Intent intent = new Intent(this, EventNotificationActivity.class);
+        Intent intent = new Intent(this, AlertRuleActivity.class);
         String title = titleInput.getText().toString().trim();
-        intent.putExtra(EventNotificationActivity.EXTRA_EVENT_TITLE,
+        intent.putExtra(AlertRuleActivity.EXTRA_EVENT_TITLE,
                 title.isEmpty() ? "Event" : title);
-        intent.putExtra(EventNotificationActivity.EXTRA_EVENT_DATE, eventDate);
-        intent.putExtra(EventNotificationActivity.EXTRA_EVENT_TIME, eventTime);
-        intent.putExtra(EventNotificationActivity.EXTRA_RULE_JSON, rule.toJson().toString());
-        intent.putExtra(EventNotificationActivity.EXTRA_RETURN_ONLY, true);
+        intent.putExtra(AlertRuleActivity.EXTRA_EVENT_DATE, eventDate);
+        intent.putExtra(AlertRuleActivity.EXTRA_EVENT_TIME, eventTime);
+        intent.putExtra(AlertRuleActivity.EXTRA_RULE_JSON, rule.toJson().toString());
+        intent.putExtra(AlertRuleActivity.EXTRA_RETURN_ONLY, true);
         startActivityForResult(intent, REQ_RULE);
     }
 
@@ -545,11 +552,12 @@ public class EventEditorActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_RULE) {
             if (resultCode == RESULT_OK && data != null) {
-                String json = data.getStringExtra(EventNotificationActivity.RESULT_RULE_JSON);
+                String json = data.getStringExtra(AlertRuleActivity.RESULT_RULE_JSON);
                 if (!TextUtils.isEmpty(json)) {
                     try {
                         rule = NotificationRule.fromJson(new JSONObject(json));
-                    } catch (Exception ignored) {
+                    } catch (Exception failure) {
+                        Warn.log("EventEditorActivity.onActivityResult", failure);
                     }
                 }
             }
@@ -609,7 +617,8 @@ public class EventEditorActivity extends Activity {
                     return cursor.getString(index);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("EventEditorActivity.queryDisplayName", failure);
         } finally {
             if (cursor != null) {
                 cursor.close();
@@ -669,24 +678,26 @@ public class EventEditorActivity extends Activity {
             if (tooBigMessage != 0) {
                 Toast.makeText(this, tooBigMessage, Toast.LENGTH_SHORT).show();
             } else {
-                Toast.makeText(this, "File 10 MB se bari hai", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.event_file_too_big, Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
             Toast.makeText(this, tooBigMessage != 0
                     ? getString(R.string.event_editor_image_failed)
-                    : "File add nahi hui", Toast.LENGTH_SHORT).show();
+                    : getString(R.string.event_file_add_failed), Toast.LENGTH_SHORT).show();
         } finally {
             try {
                 if (output != null) {
                     output.close();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.copyToAttachment", failure);
             }
             try {
                 if (input != null) {
                     input.close();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.copyToAttachment", failure);
             }
         }
         Store.deleteAttachment(out.getAbsolutePath());
@@ -733,11 +744,12 @@ public class EventEditorActivity extends Activity {
         } catch (Exception e) {
             try {
                 recorder.release();
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.beginRecording", failure);
             }
             recorder = null;
             Store.deleteAttachment(out.getAbsolutePath());
-            Toast.makeText(this, "Recording start nahi ho saki", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.event_record_start_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         recording = true;
@@ -765,7 +777,8 @@ public class EventEditorActivity extends Activity {
             if (recorder != null) {
                 try {
                     recorder.release();
-                } catch (Exception ignored) {
+                } catch (Exception failure) {
+                    Warn.log("EventEditorActivity.stopRecording", failure);
                 }
             }
             recorder = null;
@@ -816,7 +829,7 @@ public class EventEditorActivity extends Activity {
             updateAttachmentsUi();
         } catch (Exception e) {
             stopPlayback();
-            Toast.makeText(this, "Voice note play nahi ho saka", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.event_voice_play_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -824,11 +837,13 @@ public class EventEditorActivity extends Activity {
         if (player != null) {
             try {
                 player.stop();
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.stopPlayback", failure);
             }
             try {
                 player.release();
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.stopPlayback", failure);
             }
             player = null;
         }
@@ -862,7 +877,8 @@ public class EventEditorActivity extends Activity {
             try {
                 current.setTime(new SimpleDateFormat("h:mm a", Locale.ENGLISH)
                         .parse(eventTime));
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.pickTime", failure);
             }
         }
         new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
@@ -1097,11 +1113,13 @@ public class EventEditorActivity extends Activity {
             if (!TextUtils.isEmpty(value)) {
                 return formatDuration(Long.parseLong(value));
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("EventEditorActivity.voiceDurationLabel", failure);
         } finally {
             try {
                 retriever.release();
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("EventEditorActivity.voiceDurationLabel", failure);
             }
         }
         return "";

@@ -43,6 +43,7 @@
             android:paddingBottom="10dp">
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/dialogCategoryIcon"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
@@ -59,6 +60,7 @@
                 android:textSize="13sp" />
 
             <ImageView
+                android:contentDescription="@string/dialog_choose_category"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_down"
@@ -103,6 +105,71 @@
                 android:textColor="@color/primary"
                 android:textSize="@dimen/text_caption"
                 android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/dialog_repeat"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_caption"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/repeatNone"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/repeat_none"
+                android:textSize="@dimen/text_caption" />
+
+            <TextView
+                android:id="@+id/repeatDaily"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/repeat_daily"
+                android:textSize="@dimen/text_caption" />
+
+            <TextView
+                android:id="@+id/repeatWeekly"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/repeat_weekly"
+                android:textSize="@dimen/text_caption" />
+
+            <TextView
+                android:id="@+id/repeatMonthly"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/repeat_monthly"
+                android:textSize="@dimen/text_caption" />
+
+            <TextView
+                android:id="@+id/repeatYearly"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/repeat_yearly"
+                android:textSize="@dimen/text_caption" />
         </LinearLayout>
 
         <EditText

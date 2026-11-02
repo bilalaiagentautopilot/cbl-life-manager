@@ -65,7 +65,8 @@ final class Rows {
 
         boolean hasDate = task.date != null && !task.date.isEmpty();
         boolean hasTime = task.time != null && !task.time.isEmpty();
-        if (hasDate || hasTime) {
+        String repeatLabel = task.repeatLabel();
+        if (hasDate || hasTime || !repeatLabel.isEmpty()) {
             StringBuilder label = new StringBuilder();
             if (hasDate) {
                 label.append(Dates.today().equals(task.date)
@@ -77,6 +78,12 @@ final class Rows {
                     label.append(" · ");
                 }
                 label.append(task.time);
+            }
+            if (!repeatLabel.isEmpty()) {
+                if (label.length() > 0) {
+                    label.append(" · ");
+                }
+                label.append("Repeats " + repeatLabel.toLowerCase());
             }
             date.setVisibility(View.VISIBLE);
             date.setText(label.toString());
@@ -107,7 +114,14 @@ final class Rows {
                 ArrayList<Task> tasks = Store.loadTasks(activity);
                 for (Task item : tasks) {
                     if (item.id.equals(task.id)) {
-                        item.done = !item.done;
+                        if (item.isRepeating() && !item.done) {
+                            item.date = item.nextDate();
+                            Toast.makeText(activity, activity.getString(
+                                            R.string.task_repeat_next, Dates.shortDate(item.date)),
+                                    Toast.LENGTH_SHORT).show();
+                        } else {
+                            item.done = !item.done;
+                        }
                     }
                 }
                 Store.saveTasks(activity, tasks);
@@ -412,8 +426,8 @@ final class Rows {
         view.findViewById(R.id.eventAlertButton).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(activity, EventNotificationActivity.class);
-                intent.putExtra(EventNotificationActivity.EXTRA_EVENT_ID, event.id);
+                Intent intent = new Intent(activity, AlertRuleActivity.class);
+                intent.putExtra(AlertRuleActivity.EXTRA_EVENT_ID, event.id);
                 activity.startActivity(intent);
             }
         });
@@ -518,11 +532,13 @@ final class Rows {
                 if (player.isPlaying()) {
                     player.stop();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("Rows.stopEventAudio", failure);
             }
             try {
                 player.release();
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                Warn.log("Rows.stopEventAudio", failure);
             }
         }
         if (button != null) {

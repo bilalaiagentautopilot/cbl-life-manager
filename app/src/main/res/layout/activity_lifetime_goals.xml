@@ -109,7 +109,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:gravity="center"
-                    android:text="Driving, swimming, new skills — anything you want in life"
+                    android:text="@string/lifetime_hint"
                     android:textColor="@color/text_tertiary"
                     android:textSize="@dimen/text_body" />
             </LinearLayout>

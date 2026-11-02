@@ -1,6 +1,7 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -30,7 +31,7 @@ public class TasksActivity extends Activity {
     private TextView tasksEmpty;
     private TextView modeTasks;
     private TextView modeRoutine;
-    private TextView routineModeButton;
+    private RoutineModeSwitch routineModeSwitch;
     private LinearLayout tasksSection;
     private LinearLayout workSection;
     private LinearLayout routinePanel;
@@ -52,6 +53,11 @@ public class TasksActivity extends Activity {
     private ArrayList<Task> tasks = new ArrayList<>();
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_tasks);
@@ -66,7 +72,6 @@ public class TasksActivity extends Activity {
         tasksEmpty = findViewById(R.id.tasksEmpty);
         modeTasks = findViewById(R.id.modeTasks);
         modeRoutine = findViewById(R.id.modeRoutine);
-        routineModeButton = findViewById(R.id.routineModeButton);
         tasksSection = findViewById(R.id.tasksSection);
         workSection = findViewById(R.id.workSection);
         routinePanel = findViewById(R.id.routinePanel);
@@ -184,19 +189,13 @@ public class TasksActivity extends Activity {
                 refresh();
             }
         });
-        routineModeButton.setOnClickListener(new View.OnClickListener() {
+        routineModeSwitch = new RoutineModeSwitch(this, new RoutineModeSwitch.Listener() {
             @Override
-            public void onClick(View v) {
-                RoutineModeMenu.show(TasksActivity.this, routineModeButton,
-                        workType, selectedDate, null, new RoutineModeMenu.Listener() {
-                            @Override
-                            public void onPick(String type) {
-                                routineMode = true;
-                                workType = type;
-                                scrollPending = true;
-                                refresh();
-                            }
-                        });
+            public void onPick(String type) {
+                routineMode = true;
+                workType = type;
+                scrollPending = true;
+                refresh();
             }
         });
     }
@@ -204,6 +203,7 @@ public class TasksActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Nav.refreshBadges(this);
         refresh();
     }
 
@@ -272,8 +272,7 @@ public class TasksActivity extends Activity {
         tasks = Store.loadTasks(this);
         styleMode(modeTasks, !routineMode);
         styleMode(modeRoutine, routineMode);
-        routineModeButton.setText(RoutineModeMenu.label(this, workType, selectedDate));
-        routineModeButton.setContentDescription(getString(R.string.routine_mode_menu));
+        routineModeSwitch.show(workType);
 
         tasksSection.setVisibility(routineMode ? View.GONE : View.VISIBLE);
         workSection.setVisibility(routineMode ? View.VISIBLE : View.GONE);
@@ -326,14 +325,14 @@ public class TasksActivity extends Activity {
             icon.setLayoutParams(iconParams);
             icon.setImageResource(Categories.iconRes(category.icon));
             icon.setColorFilter(selected
-                    ? getColor(R.color.white)
+                    ? getColor(R.color.on_primary)
                     : Categories.colorInt(category.color, getColor(R.color.primary)));
             chip.addView(icon);
 
             TextView label = new TextView(this);
             label.setText(category.name);
             label.setTextSize(12f);
-            label.setTextColor(getColor(selected ? R.color.white : R.color.text));
+            label.setTextColor(getColor(selected ? R.color.on_primary : R.color.text));
             label.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
             chip.addView(label);
 
@@ -349,7 +348,7 @@ public class TasksActivity extends Activity {
         }
 
         TextView manage = new TextView(this);
-        manage.setText("Manage");
+        manage.setText(R.string.tasks_manage);
         manage.setTextSize(12f);
         manage.setGravity(Gravity.CENTER);
         manage.setTypeface(null, Typeface.BOLD);
@@ -403,10 +402,10 @@ public class TasksActivity extends Activity {
         }
         taskPageTitle.setText(selectedCategory);
         if (pending.isEmpty() && completed.isEmpty()) {
-            taskPageCount.setText("Nothing here yet");
+            taskPageCount.setText(R.string.tasks_page_empty);
         } else {
-            taskPageCount.setText(pending.size() + " pending \u00b7 "
-                    + completed.size() + " done");
+            taskPageCount.setText(getString(R.string.tasks_page_counts,
+                    pending.size(), completed.size()));
         }
 
         taskList.removeAllViews();
@@ -484,7 +483,7 @@ public class TasksActivity extends Activity {
         view.setBackgroundResource(selected
                 ? R.drawable.chip_selected
                 : R.drawable.chip_unselected);
-        view.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+        view.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
         view.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 

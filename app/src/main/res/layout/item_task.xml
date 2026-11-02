@@ -20,6 +20,7 @@
         android:textStyle="bold" />
 
     <CheckBox
+        android:contentDescription="@string/check_done"
         android:id="@+id/taskCheck"
         android:layout_width="34dp"
         android:layout_height="34dp"
@@ -83,6 +84,7 @@
 
     <TextView
         android:id="@+id/taskDelete"
+        android:contentDescription="@string/delete"
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:gravity="center"

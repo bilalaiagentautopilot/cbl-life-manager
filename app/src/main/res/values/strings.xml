@@ -17,6 +17,13 @@
     <string name="add">Add</string>
 
     <string name="home_eyebrow">CBL LIFE MANAGER</string>
+    <string name="home_greeting">Assalam-o-Alaikum</string>
+    <string name="home_greeting_name">Assalam-o-Alaikum, %1$s</string>
+    <string name="home_ring_percent">%1$d%%</string>
+    <string name="home_ring_none">–</string>
+    <string name="home_ring_today">today</string>
+    <string name="home_ring_done_of">%1$d of %2$d done today</string>
+    <string name="home_stat_count">%1$d/%2$d</string>
     <string name="home_events_tasks">Events &amp; tasks</string>
     <string name="home_view_calendar">Calendar</string>
     <string name="home_see_all">See all</string>
@@ -45,6 +52,74 @@
     <string name="insights_up_to_today">Only days up to today are counted.</string>
     <string name="insights_habit_stats">%1$d done · %2$d not done · %3$d%%</string>
     <string name="insights_rate_value">%1$d%%</string>
+
+    <string name="report_title">Monthly Report</string>
+    <string name="report_subtitle">One month of habits, routines, tasks, events and khata</string>
+    <string name="report_open">Monthly report</string>
+    <string name="report_open_sub">Everything you tracked, month by month</string>
+    <string name="report_completion">COMPLETION</string>
+    <string name="report_tasks">Tasks</string>
+    <string name="report_events">Events</string>
+    <string name="report_khata">Khata</string>
+    <string name="report_share">Share report</string>
+    <string name="report_empty">Nothing tracked in this month yet.</string>
+    <string name="report_days_future">This month has not started yet.</string>
+    <plurals name="report_days_full">
+        <item quantity="one">%1$d day in the month</item>
+        <item quantity="other">%1$d days in the month</item>
+    </plurals>
+    <plurals name="report_days_up_to">
+        <item quantity="one">%1$d of %2$d day counted</item>
+        <item quantity="other">%1$d of %2$d days counted</item>
+    </plurals>
+    <plurals name="report_meter">
+        <item quantity="one">%1$d done of %2$d check</item>
+        <item quantity="other">%1$d done of %2$d checks</item>
+    </plurals>
+    <plurals name="report_streak_badge">
+        <item quantity="one">Best streak · %1$d day</item>
+        <item quantity="other">Best streak · %1$d days</item>
+    </plurals>
+    <plurals name="report_streak_row">
+        <item quantity="one">best streak %1$d day</item>
+        <item quantity="other">best streak %1$d days</item>
+    </plurals>
+    <string name="report_meter_none">Nothing to check in this month yet.</string>
+    <string name="report_trend_up">%1$d%% better than last month</string>
+    <string name="report_trend_down">%1$d%% below last month</string>
+    <string name="report_trend_even">Same as last month</string>
+    <string name="report_trend_none">Nothing was tracked last month.</string>
+    <string name="report_section_habits">HABITS</string>
+    <string name="report_section_routines">ROUTINES</string>
+    <string name="report_section_tasks">TASKS</string>
+    <string name="report_section_events">EVENTS</string>
+    <string name="report_section_khata">KHATA</string>
+    <string name="report_row_percent">%1$d%%</string>
+    <plurals name="report_row_days">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
+    <plurals name="report_row_weeks">
+        <item quantity="one">%1$d of %2$d week</item>
+        <item quantity="other">%1$d of %2$d weeks</item>
+    </plurals>
+    <string name="report_row_months">%1$d of %2$d month</string>
+    <string name="report_habits_none">No habits yet — add them in the Tracker.</string>
+    <string name="report_routines_none">No routines yet — add them on Home.</string>
+    <string name="report_routines_unscheduled">No routine fell on these days.</string>
+    <string name="report_tasks_summary">%1$d done · %2$d open · %3$d overdue</string>
+    <string name="report_tasks_due">%1$d due in this month</string>
+    <string name="report_tasks_value">%1$d/%2$d</string>
+    <string name="report_task_open">Open</string>
+    <string name="report_tasks_none">No task was due in this month.</string>
+    <string name="report_events_none">No events in this month.</string>
+    <string name="report_khata_none">No khata entries in this month.</string>
+    <plurals name="report_khata_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="report_shared_ready">Report ready — pick where to send it</string>
+    <string name="report_shared_failed">The report could not be created</string>
 
     <string name="events_title">Events</string>
     <string name="events_subtitle">Your calendar at a glance</string>
@@ -80,6 +155,8 @@
 
     <string name="home_habits">Habits</string>
     <string name="home_habits_open">Open tracker ›</string>
+    <string name="home_backup_status">Last backup on this phone: %1$s</string>
+    <string name="home_backup_none">No backup kept on this phone yet</string>
     <string name="home_habits_empty">No habits yet. Tap to add your first one.</string>
     <string name="home_habits_summary_today">%1$d of %2$d done today</string>
     <string name="home_habits_summary">%1$d of %2$d done · %3$s</string>
@@ -101,15 +178,10 @@
     <string name="routine_move_down">Move down</string>
     <string name="routine_delete">Delete this routine?</string>
     <string name="routine_repeat_on">REPEAT ON</string>
-    <string name="routine_pick_day">Kam az kam ek din chunein</string>
+    <string name="routine_pick_day">Choose at least one day</string>
     <string name="routine_settings">Routine settings</string>
     <string name="routine_today">Today</string>
     <string name="routine_daily_chip">Daily · %1$s</string>
-    <string name="routine_tasks_weekday">%1$s Tasks</string>
-    <string name="routine_tasks_weekly">Weekly Tasks</string>
-    <string name="routine_tasks_monthly">Monthly Tasks</string>
-    <string name="routine_tasks_habits">Habits this month</string>
-    <string name="routine_mode_menu">Choose routine type</string>
     <string name="routine_daily_empty">No daily routines yet.\nTap + Add routine to create one.</string>
     <string name="routine_weekly_empty">No weekly routines yet.\nTap + Add routine to create one.</string>
     <string name="routine_monthly_empty">No monthly routines yet.\nTap + Add routine to create one.</string>
@@ -137,8 +209,15 @@
     <string name="settings_name_hint">e.g. Bilal</string>
     <string name="settings_save">Save name</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme">Light theme</string>
+    <string name="settings_theme">Dark mode</string>
     <string name="settings_theme_sub">A clean, bright look — always on</string>
+    <string name="theme_light">LIGHT</string>
+    <string name="theme_dark">DARK</string>
+    <string name="theme_system">SYSTEM</string>
+    <string name="theme_pick_title">Choose the look</string>
+    <string name="theme_sub_light">Bright surfaces, deep teal accents</string>
+    <string name="theme_sub_dark">Dark surfaces, easy on the eyes at night</string>
+    <string name="theme_sub_system">Follows the system setting</string>
     <string name="settings_data">Data</string>
     <string name="settings_clear">Clear all data</string>
     <string name="settings_clear_sub">Deletes tasks, notes, events, goals and habits from this phone.</string>
@@ -177,7 +256,16 @@
     <string name="settings_snapshot_restore_message">This snapshot will replace everything on this phone. Your current data is snapshotted first, so you can come back.</string>
     <string name="settings_snapshot_restored">Snapshot restored</string>
     <string name="settings_snapshot_restore_failed">Snapshot restore nahi hua</string>
-    <string name="settings_snapshot_size">%1$s KB on this phone</string>
+    <string name="settings_snapshot_size">%1$s KB</string>
+    <string name="settings_snapshot_share">Share</string>
+    <string name="settings_snapshot_share_subject">CBL snapshot — %1$s</string>
+    <string name="settings_snapshot_share_failed">No app here can take this file</string>
+    <string name="settings_alerts">Alerts</string>
+    <string name="settings_alerts_row">Notifications</string>
+    <string name="settings_alerts_row_sub">Event reminders and the daily khata digest</string>
+    <string name="settings_alerts_blocked">Turned off in Android settings — tap to fix</string>
+    <string name="settings_alerts_on">ON</string>
+    <string name="settings_alerts_off">OFF</string>
 
     <string name="dialog_task_hint">What needs to be done?</string>
     <string name="dialog_no_date">No due date</string>
@@ -196,6 +284,13 @@
     <string name="priority_medium">Medium</string>
     <string name="priority_low">Low</string>
     <string name="priority_none">None</string>
+    <string name="dialog_repeat">Repeat</string>
+    <string name="repeat_none">None</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="repeat_yearly">Yearly</string>
+    <string name="task_repeat_next">Repeats on %1$s</string>
 
     <string name="delete_task">Delete this task?</string>
     <string name="delete_note">Delete this note?</string>
@@ -283,7 +378,6 @@
     <string name="documents_rename">Rename</string>
     <string name="documents_move">Move to…</string>
     <string name="documents_move_none">No folder</string>
-    <string name="documents_no_viewer">Is file ko kholne wali koi app nahi mili</string>
     <string name="documents_unfiled">Unfiled</string>
 
     <string name="khata_receive">You will get</string>
@@ -369,11 +463,14 @@
     <string name="search_subtitle">Find anything, anywhere</string>
     <string name="search_hint">Search everything…</string>
     <string name="search_start">Search tasks, routines, events, notes, habits, goals and your own details — all from here.</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_recent_clear">Clear</string>
     <string name="search_no_results">No results for “%1$s”</string>
     <string name="search_group_tasks">TASKS</string>
     <string name="search_group_work">ROUTINES</string>
     <string name="search_group_events">EVENTS</string>
     <string name="search_group_notes">NOTES</string>
+    <string name="search_group_documents">DOCUMENTS</string>
     <string name="search_group_khata">KHATA</string>
     <string name="search_group_habits">HABITS</string>
     <string name="search_group_lifetime">LIFETIME GOALS</string>
@@ -394,6 +491,7 @@
     <string name="event_alert_system_settings">System notification settings</string>
     <string name="event_alert_exact_settings">Exact alarm settings</string>
     <string name="event_alert_battery_settings">Battery settings</string>
+    <string name="event_alert_no_screen">This settings screen is not available on this device</string>
     <string name="event_alert_hub_note">Doze, exact-alarm permission and aggressive battery saving can delay alerts. Sticky alerts stay visible until dismissed.</string>
     <string name="event_preview_alert">Alert settings</string>
     <string name="event_preview_missing">File missing</string>
@@ -401,8 +499,8 @@
     <string name="event_preview_voice">Voice note</string>
     <string name="event_preview_photo">Photo</string>
 
-    <string name="event_rule_title">Event Alerts</string>
-    <string name="event_rule_subtitle">Per-event notification rule</string>
+    <string name="event_rule_title">Alert rule</string>
+    <string name="event_rule_subtitle">Notifications for this event only</string>
     <string name="event_rule_enable">Turn on alert rule</string>
     <string name="event_rule_enable_sub">Repeats, alert types and active hours for this event only.</string>
     <string name="event_rule_types">ALERT TYPES</string>
@@ -456,4 +554,142 @@
     <string name="quick_note">Add note</string>
     <string name="quick_work">Add daily routine</string>
     <string name="quick_work_short">Routine</string>
+
+    <!-- Vault: PIN gate over the whole app -->
+    <string name="settings_security">SECURITY</string>
+    <string name="vault_row">Vault</string>
+    <string name="vault_row_off_sub">Ask for a PIN when the app opens</string>
+    <string name="vault_row_on_sub">Locked by PIN · re-locks after %1$s</string>
+    <string name="vault_off">OFF</string>
+    <string name="vault_on">ON</string>
+    <string name="vault_lock_immediately">leaving the app</string>
+    <string name="vault_lock_after_one">1 minute away</string>
+    <string name="vault_lock_after_five">5 minutes away</string>
+    <string name="vault_lock_on_restart">only restarting the app</string>
+    <string name="vault_setup_title">Set up the vault</string>
+    <string name="vault_setup_sub">The PIN stays on this phone. If you forget it, only the recovery answer can reset it, so keep both somewhere safe.</string>
+    <string name="vault_pin_hint">4 to 8 digit PIN</string>
+    <string name="vault_pin_confirm_hint">Re-enter the same PIN</string>
+    <string name="vault_answer_hint">Recovery answer</string>
+    <string name="vault_turn_on">Turn on</string>
+    <string name="vault_save">Save</string>
+    <string name="vault_pin_mismatch">The two PINs did not match</string>
+    <string name="vault_pin_too_short">Use at least 4 digits</string>
+    <string name="vault_question_needed">Write a recovery question and answer</string>
+    <string name="vault_enabled">Vault is on</string>
+    <string name="vault_locked_title">Vault locked</string>
+    <string name="vault_locked_sub">Enter your PIN to open CBL Life Manager</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_forgot">Forgot PIN?</string>
+    <string name="vault_enter_pin">Enter your PIN</string>
+    <string name="vault_wrong_pin">Wrong PIN</string>
+    <string name="vault_wait">Too many tries. Wait %1$d seconds.</string>
+    <string name="vault_no_recovery">No recovery answer was set, so this PIN cannot be reset here.</string>
+    <string name="vault_wrong_answer">That is not the recovery answer</string>
+    <string name="vault_next">Next</string>
+    <string name="vault_new_pin_title">Choose a new PIN</string>
+    <string name="vault_new_pin_sub">The old PIN stops working right away.</string>
+    <string name="vault_new_pin_hint">New 4 to 8 digit PIN</string>
+    <string name="vault_menu_title">Vault is on</string>
+    <string name="vault_menu_change">Change PIN</string>
+    <string name="vault_menu_timeout">Auto-lock: %1$s</string>
+    <string name="vault_menu_lock_now">Lock now</string>
+    <string name="vault_menu_off">Turn vault off</string>
+    <string name="vault_timeout_title">Lock the app after</string>
+    <string name="vault_change_title">Change the PIN</string>
+    <string name="vault_current_hint">Current PIN</string>
+    <string name="vault_off_title">Turn the vault off?</string>
+    <string name="vault_off_sub">Your data stays on this phone either way; the vault only decides whether the app asks for a PIN.</string>
+    <string name="vault_disabled">Vault is off</string>
+    <string name="vault_pin_changed">PIN changed</string>
+    <string name="vault_wrong_current">That is not your current PIN</string>
+    <string name="vault_question_custom">Write my own question</string>
+    <string name="vault_question_custom_hint">Your own question</string>
+
+    <string-array name="vault_questions">
+        <item>What was your childhood nickname?</item>
+        <item>What is the name of your first school?</item>
+        <item>What city were you born in?</item>
+        <item>What is your favourite teacher\'s name?</item>
+        <item>What was the name of your first pet?</item>
+        <item>What is your mother\'s maiden name?</item>
+    </string-array>
+
+    <!-- Labels that used to live in the Java sources. -->
+    <string name="common_off">Off</string>
+    <string name="attach_images">Photos</string>
+    <string name="attach_voice">Voice notes</string>
+    <string name="attach_files">Files</string>
+    <string name="check_done">Done</string>
+    <string name="event_attachments_header">ATTACHMENTS</string>
+    <string name="event_add_photo">+ Photo</string>
+    <string name="event_add_voice">+ Voice</string>
+    <string name="event_add_file">+ File</string>
+    <string name="event_attachments_empty">No attachments yet. Photos, voice notes and files will show on the event card.</string>
+    <string name="event_attachments_limit">Photos max 2 MB · voice max 2 min · files max 10 MB</string>
+    <string name="event_notes_header">NOTES</string>
+    <string name="event_rule_header">ALERT RULE</string>
+    <string name="event_rule_edit">Edit alert rule</string>
+    <string name="rule_cap_20">20 / day</string>
+    <string name="rule_cap_50">50 / day</string>
+    <string name="rule_cap_custom">Custom count</string>
+    <string name="rule_every_15">Every 15 min</string>
+    <string name="rule_interval_custom">Custom interval</string>
+    <string name="rule_snooze_5">5 min</string>
+    <string name="rule_snooze_10">10 min</string>
+    <string name="rule_snooze_30">30 min</string>
+    <string name="rule_quiet_from">Quiet from</string>
+    <string name="rule_quiet_until">Quiet until</string>
+    <string name="lifetime_hint">Driving, swimming, new skills — anything you want in life</string>
+    <string name="routine_hint">Tap a routine to edit it. Use ↑ ↓ to reorder and × to delete.</string>
+    <string name="widget_brand">CBL LIFE MANAGER</string>
+    <string name="widget_empty">Nothing scheduled today. Enjoy your day.</string>
+    <string name="widget_locked">Locked · open the app with your PIN to see today</string>
+    <string name="widget_events_header">TODAY\'S EVENTS</string>
+    <string name="widget_tasks_header">PENDING TASKS</string>
+    <string name="common_no_habits">No habits yet</string>
+    <string name="tracker_month_not_started">This month has not started yet</string>
+    <string name="lifetime_nothing">Nothing yet</string>
+    <string name="notes_none">No notes</string>
+    <string name="tasks_manage">Manage</string>
+    <string name="tasks_page_empty">Nothing here yet</string>
+    <string name="tasks_page_counts">%1$d pending · %2$d done</string>
+    <string name="undo_action">UNDO</string>
+    <string name="quick_add_title">Quick add</string>
+    <string name="type_task">Task</string>
+    <string name="type_event">Event</string>
+    <string name="type_habit">Habit</string>
+    <string name="type_note">Note</string>
+    <string name="home_no_work_yet">No %1$s yet</string>
+    <string name="home_work_counts">%1$d of %2$d done %3$s</string>
+    <string name="home_work_empty">Add your %1$s and tick it off from here.</string>
+    <string name="home_label_daily">daily routine</string>
+    <string name="home_label_weekly">weekly routine</string>
+    <string name="home_label_monthly">monthly routine</string>
+    <string name="lifetime_counts">%1$d of %2$d done</string>
+    <string name="routine_repeats_on">Repeats on %1$s</string>
+    <string name="settings_default_name">Friend</string>
+    <string name="categories_title">Categories</string>
+    <string name="categories_last">At least one category must stay</string>
+    <string name="attachments_no_viewer">No app found to open this file</string>
+    <string name="event_recording_timer">Recording… %1$s / %2$s</string>
+    <string name="event_reminder_off">Reminder off</string>
+    <string name="event_reminder_passed">Reminder time already passed: %1$s</string>
+    <string name="event_reminder_at">Reminder: %1$s</string>
+    <string name="event_alerts_on">On · %1$s</string>
+    <string name="event_alerts_next">Next: %1$s</string>
+    <string name="event_alerts_no_upcoming">No upcoming alert in the next year.</string>
+    <string name="event_alerts_off_detail">No repeated alerts. Turn on a rule for popups, alarms or a sticky alert.</string>
+    <string name="event_file_too_big">File is larger than 10 MB</string>
+    <string name="event_file_add_failed">Could not add the file</string>
+    <string name="event_record_start_failed">Could not start recording</string>
+    <string name="event_voice_play_failed">Could not play the voice note</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="categories_move">
+        <item quantity="one">Move %1$d task to…</item>
+        <item quantity="other">Move %1$d tasks to…</item>
+    </plurals>
 </resources>

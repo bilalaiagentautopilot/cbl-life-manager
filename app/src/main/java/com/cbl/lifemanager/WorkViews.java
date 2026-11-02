@@ -342,7 +342,7 @@ final class WorkViews {
         box.setGravity(Gravity.CENTER);
         box.setTextSize(10f);
         box.setText(checked ? main + "\n✓" : main + "\n" + sub);
-        box.setTextColor(activity.getColor(checked ? R.color.white : R.color.text_secondary));
+        box.setTextColor(activity.getColor(checked ? R.color.on_primary : R.color.text_secondary));
         box.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);
         box.setBackgroundResource(checked
                 ? R.drawable.check_cell_checked
@@ -385,7 +385,7 @@ final class WorkViews {
         box.setBackgroundResource(checked
                 ? R.drawable.check_cell_checked
                 : R.drawable.check_cell_unchecked);
-        box.setTextColor(activity.getColor(checked ? R.color.white : R.color.text_secondary));
+        box.setTextColor(activity.getColor(checked ? R.color.on_primary : R.color.text_secondary));
         box.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);
     }
 

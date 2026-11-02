@@ -1,6 +1,7 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -42,6 +43,11 @@ public class CalendarActivity extends Activity {
     private String selectedDate;
     private boolean allEventsOpen = false;
     private ArrayList<Event> events = new ArrayList<>();
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -103,7 +109,7 @@ public class CalendarActivity extends Activity {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(CalendarActivity.this,
-                        EventNotificationsActivity.class));
+                        EventAlertsActivity.class));
             }
         });
         allEventsButton.setOnClickListener(new View.OnClickListener() {
@@ -160,6 +166,7 @@ public class CalendarActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Nav.refreshBadges(this);
         refresh();
     }
 

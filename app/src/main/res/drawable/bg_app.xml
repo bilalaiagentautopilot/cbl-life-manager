@@ -4,6 +4,6 @@
         android:angle="270"
         android:centerColor="@color/bg"
         android:endColor="@color/bg"
-        android:startColor="#EAF3F1"
+        android:startColor="@color/bg_top"
         android:type="linear" />
 </shape>

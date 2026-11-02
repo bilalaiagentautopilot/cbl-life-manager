@@ -1,5 +1,6 @@
 package com.cbl.lifemanager;
 
+import android.content.Context;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
@@ -12,6 +13,11 @@ public class NotesActivity extends Activity {
     private LinearLayout notesList;
     private TextView notesEmpty;
     private TextView notesCount;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,6 +52,7 @@ public class NotesActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Nav.refreshBadges(this);
         refresh();
     }
 
@@ -53,11 +60,10 @@ public class NotesActivity extends Activity {
         ArrayList<Note> notes = Store.loadNotes(this);
 
         if (notes.isEmpty()) {
-            notesCount.setText("No notes");
-        } else if (notes.size() == 1) {
-            notesCount.setText("1 note");
+            notesCount.setText(R.string.notes_none);
         } else {
-            notesCount.setText(notes.size() + " notes");
+            notesCount.setText(getResources().getQuantityString(R.plurals.notes_count,
+                    notes.size(), notes.size()));
         }
 
         notesList.removeAllViews();

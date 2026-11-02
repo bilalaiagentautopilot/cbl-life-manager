@@ -252,7 +252,7 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
                 LinearLayout.LayoutParams.MATCH_PARENT, grid.rowHeight()));
 
         TextView serial = new TextView(activity);
-        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(20),
+        serial.setLayoutParams(new LinearLayout.LayoutParams(dp(14),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         serial.setGravity(Gravity.CENTER);
         serial.setText(String.valueOf(line + 1));

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:padding="24dp">
+
+    <!-- Top-anchored on purpose: a vertically centred card slides under the soft keyboard
+         as soon as the error line appears, and Unlock becomes untappable. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginTop="72dp"
+        android:background="@drawable/card_bg_v2"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <ImageView
+            android:contentDescription="@null"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/profile_bg"
+            android:padding="13dp"
+            android:src="@drawable/ic_lock"
+            android:tint="@color/primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/vault_locked_title"
+            android:textColor="@color/text"
+            android:textSize="@dimen/text_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="@string/vault_locked_sub"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_body" />
+
+        <EditText
+            android:id="@+id/vaultPin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/input_bg_v2"
+            android:hint="@string/vault_pin_hint"
+            android:imeOptions="actionDone"
+            android:importantForAutofill="no"
+            android:inputType="numberPassword"
+            android:letterSpacing="0.3"
+            android:maxLength="8"
+            android:minHeight="48dp"
+            android:paddingStart="14dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp"
+            android:textColor="@color/text"
+            android:textColorHint="@color/text_tertiary"
+            android:textSize="@dimen/text_field" />
+
+        <TextView
+            android:id="@+id/vaultStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="20dp"
+            android:textColor="@color/danger"
+            android:textSize="@dimen/text_caption"
+            android:visibility="invisible" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/vaultForgot"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:gravity="center_vertical"
+                android:text="@string/vault_forgot"
+                android:textColor="@color/primary"
+                android:textSize="@dimen/text_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/vaultUnlock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/btn_primary"
+                android:gravity="center"
+                android:minHeight="44dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="@string/vault_unlock"
+                android:textColor="@color/on_primary"
+                android:textSize="@dimen/text_body"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

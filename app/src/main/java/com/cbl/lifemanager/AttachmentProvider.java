@@ -95,7 +95,8 @@ public class AttachmentProvider extends ContentProvider {
                     .equals(dir.getCanonicalPath())) {
                 return null;
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("AttachmentProvider.childOf", failure);
             return null;
         }
         return file.exists() ? file : null;

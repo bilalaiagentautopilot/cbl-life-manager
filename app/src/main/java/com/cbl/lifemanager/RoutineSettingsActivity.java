@@ -2,6 +2,7 @@ package com.cbl.lifemanager;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -26,6 +27,11 @@ public class RoutineSettingsActivity extends Activity {
     private TextView routineEmpty;
 
     private int selectedDay;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,7 +117,7 @@ public class RoutineSettingsActivity extends Activity {
             tab.setBackgroundResource(selected
                     ? R.drawable.chip_selected
                     : R.drawable.chip_unselected);
-            tab.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+            tab.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
             tab.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
             tab.setClickable(true);
             tab.setFocusable(true);
@@ -194,7 +200,7 @@ public class RoutineSettingsActivity extends Activity {
         textWrap.addView(text);
 
         TextView meta = new TextView(this);
-        meta.setText("Repeats on " + item.daysLabel());
+        meta.setText(getString(R.string.routine_repeats_on, item.daysLabel()));
         meta.setTextColor(getColor(R.color.primary));
         meta.setTextSize(11f);
         meta.setPadding(0, dp(2), 0, 0);

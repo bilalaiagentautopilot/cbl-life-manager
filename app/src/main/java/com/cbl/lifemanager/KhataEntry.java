@@ -87,7 +87,8 @@ public class KhataEntry {
             json.put("note", note);
             json.put("due", due == null ? "" : due);
             json.put("createdAt", createdAt);
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("KhataEntry.toJson", failure);
         }
         return json;
     }

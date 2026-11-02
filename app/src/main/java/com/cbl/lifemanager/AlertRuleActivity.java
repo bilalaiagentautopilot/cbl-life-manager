@@ -3,6 +3,7 @@ package com.cbl.lifemanager;
 import android.Manifest;
 import android.app.Activity;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
@@ -24,7 +25,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 
-public class EventNotificationActivity extends Activity {
+public class AlertRuleActivity extends Activity {
     public static final String EXTRA_EVENT_ID = "extra_event_id";
     public static final String EXTRA_EVENT_TITLE = "extra_event_title";
     public static final String EXTRA_EVENT_DATE = "extra_event_date";
@@ -80,6 +81,11 @@ public class EventNotificationActivity extends Activity {
     private TextView ruleNextLabel;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_event_rule);
@@ -120,7 +126,8 @@ public class EventNotificationActivity extends Activity {
             if (!TextUtils.isEmpty(json)) {
                 try {
                     rule = NotificationRule.fromJson(new JSONObject(json));
-                } catch (Exception ignored) {
+                } catch (Exception failure) {
+                    Warn.log("AlertRuleActivity.onCreate", failure);
                 }
             }
         }
@@ -495,7 +502,7 @@ public class EventNotificationActivity extends Activity {
         chip.setBackgroundResource(selected
                 ? R.drawable.chip_selected
                 : R.drawable.chip_unselected);
-        chip.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+        chip.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
         chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 
@@ -668,7 +675,9 @@ public class EventNotificationActivity extends Activity {
                 intent.setData(Uri.parse("package:" + getPackageName()));
             }
             startActivity(intent);
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("AlertRuleActivity.openNotificationSettings", failure);
+            Toast.makeText(this, R.string.event_alert_no_screen, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -680,7 +689,9 @@ public class EventNotificationActivity extends Activity {
             Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
             intent.setData(Uri.parse("package:" + getPackageName()));
             startActivity(intent);
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("AlertRuleActivity.openExactAlarmSettings", failure);
+            Toast.makeText(this, R.string.event_alert_no_screen, Toast.LENGTH_SHORT).show();
         }
     }
 

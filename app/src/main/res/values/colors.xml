@@ -1,29 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Brand core: dark teal for ink and filled controls, lime reserved for the
+         few things that should draw the eye (progress, counts, the add button). -->
+    <color name="primary">#063231</color>
+    <color name="primary_dark">#042423</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="accent">#CBFF54</color>
+    <color name="accent_soft">#F4FFD6</color>
+    <color name="on_accent">#063231</color>
+
     <!-- Legacy keys kept so older drawables keep compiling -->
-    <color name="card_stroke">#E4EBE9</color>
-    <color name="input">#F1F5F4</color>
-    <color name="accent2">#5EEAD4</color>
-    <color name="text">#14201F</color>
+    <color name="card_stroke">#DFE9E6</color>
+    <color name="input">#F1F2EE</color>
+    <color name="accent2">#CBFF54</color>
+    <color name="text">#333333</color>
     <color name="success">#1E9160</color>
     <color name="danger">#D14343</color>
-    <color name="icon_bg">#10201E</color>
+    <color name="icon_bg">#063231</color>
 
-    <!-- Light UI palette: deep teal accent on warm grey surfaces -->
-    <color name="bg">#F7F9F9</color>
+    <!-- Light UI palette: warm off-white surfaces under a mint top wash -->
+    <color name="bg">#F5F5F2</color>
+    <color name="bg_top">#CFE9E6</color>
     <color name="surface">#FFFFFF</color>
-    <color name="primary">#0F766E</color>
-    <color name="primary_dark">#115E59</color>
-    <color name="primary_soft">#CCE9E5</color>
-    <color name="primary_soft_2">#EFF7F5</color>
-    <color name="primary_12">#1F0F766E</color>
-    <color name="primary_18">#2E0F766E</color>
-    <color name="text_secondary">#5C6D6A</color>
-    <color name="text_tertiary">#94A3A0</color>
-    <color name="divider">#E4EBE9</color>
-    <color name="chip_bg">#F1F5F4</color>
+    <color name="primary_soft">#CFE9E6</color>
+    <color name="primary_soft_2">#EDF6F4</color>
+    <color name="primary_12">#1F063231</color>
+    <color name="primary_18">#2E063231</color>
+    <color name="text_secondary">#64726E</color>
+    <color name="text_tertiary">#94A29D</color>
+    <color name="divider">#DFE9E6</color>
+    <color name="chip_bg">#F0F1EC</color>
     <color name="danger_soft">#FBEAEA</color>
     <color name="white">#FFFFFF</color>
     <color name="transparent">#00000000</color>
-    <color name="nav_unselected">#97A6A3</color>
+    <color name="nav_unselected">#8B9B96</color>
+
+    <!-- Undo bar: dark in both themes, so its labels can stay fixed. -->
+    <color name="inverse_surface">#F2063231</color>
+    <color name="on_inverse">#FFFFFF</color>
+    <color name="ripple_on_primary">#33FFFFFF</color>
+    <color name="ripple_on_accent">#33063231</color>
+
+    <!-- Home hero: a deep teal banner with white text, so it needs its own pair of
+         tones that stay dark enough in night mode to hold a white label. -->
+    <color name="hero_start">#063231</color>
+    <color name="hero_end">#12514C</color>
+    <color name="hero_glass">#22FFFFFF</color>
+    <color name="hero_track">#33FFFFFF</color>
+    <color name="hero_text_dim">#D2E4E1</color>
+
+    <!-- Tints that only appear as a background, so dark mode can flip them without
+         touching the meaning of success, danger or the priority badges. -->
+    <color name="badge_high_bg">#FDECEC</color>
+    <color name="badge_medium_bg">#FEF3C7</color>
+    <color name="badge_low_bg">#F1F8DC</color>
+    <color name="habit_done_bg">#F1F8DC</color>
+    <color name="sunday_col">#F1F0EA</color>
 </resources>

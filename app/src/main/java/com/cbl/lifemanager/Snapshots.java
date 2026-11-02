@@ -99,7 +99,16 @@ final class Snapshots {
     static String label(File file) {
         String name = file.getName()
                 .substring(PREFIX.length(), file.getName().length() - SUFFIX.length());
-        return name.length() > 10 ? name.substring(0, 10) + " " + name.substring(11) : name;
+        if (name.length() != 10 && name.length() != 17) {
+            return name;
+        }
+        return Dates.shortDate(name.substring(0, 10)) + " · " + Dates.time(file.lastModified());
+    }
+
+    /** Newest snapshot as a one-line label, or "" when the phone keeps none. */
+    static String newestLabel(Context context) {
+        List<File> files = list(context);
+        return files.isEmpty() ? "" : label(files.get(0));
     }
 
     static String sizeInKb(File file) {

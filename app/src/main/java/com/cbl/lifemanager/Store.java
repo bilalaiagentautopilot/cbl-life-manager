@@ -28,6 +28,7 @@ final class Store {
     private static final String KEY_CATEGORIES = "categories_v3";
     private static final String KEY_WORK = "work_items_v3";
     private static final String KEY_PROFILE_NAME = "profile_name";
+    private static final String KEY_SEARCH_RECENT = "search_recent";
     private static final String KEY_MY_PROFILE = "myself_profile_v1";
     private static final String KEY_KHATA = "khata_v1";
     private static final String KEY_MIGRATED = "migrated_v2";
@@ -88,8 +89,10 @@ final class Store {
             if (normalizeCategoryColors(array)) {
                 p.edit().putString(KEY_CATEGORIES, array.toString()).commit();
             }
-        } catch (JSONException ignored) {
-        } catch (RuntimeException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.migrateV6", failure);
+        } catch (RuntimeException failure) {
+            Warn.log("Store.migrateV6", failure);
         }
         p.edit().putBoolean(KEY_MIGRATED_V6, true).commit();
     }
@@ -104,7 +107,8 @@ final class Store {
                     item.put("color", Categories.defaultColor(i));
                     changed = true;
                 }
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.normalizeCategoryColors", failure);
             }
         }
         return changed;
@@ -154,8 +158,10 @@ final class Store {
             if (changed) {
                 p.edit().putString(KEY_WORK, array.toString()).commit();
             }
-        } catch (JSONException ignored) {
-        } catch (RuntimeException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.migrateV5", failure);
+        } catch (RuntimeException failure) {
+            Warn.log("Store.migrateV5", failure);
         }
         p.edit().putBoolean(KEY_MIGRATED_V5, true).commit();
     }
@@ -200,7 +206,8 @@ final class Store {
             if (changed) {
                 p.edit().putString(KEY_WORK, array.toString()).commit();
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.migrateV4", failure);
         }
         p.edit().putBoolean(KEY_MIGRATED_V4, true).commit();
     }
@@ -219,7 +226,8 @@ final class Store {
                 converted.put("date", "");
                 out.put(converted);
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.migrateTasks", failure);
         }
         return out;
     }
@@ -235,7 +243,8 @@ final class Store {
                 converted.put("text", item.optString("text", ""));
                 out.put(converted);
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.migrateNotes", failure);
         }
         return out;
     }
@@ -263,7 +272,8 @@ final class Store {
                     names.add(name);
                 }
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.buildCategories", failure);
         }
         JSONArray out = new JSONArray();
         int index = 0;
@@ -273,7 +283,8 @@ final class Store {
                 item.put("name", name);
                 item.put("color", Categories.defaultColor(index));
                 item.put("icon", Categories.defaultIcon(index));
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.buildCategories", failure);
             }
             out.put(item);
             index++;
@@ -309,7 +320,8 @@ final class Store {
                 item.put("checks", checks);
                 out.put(item);
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.copyGoals", failure);
         }
     }
 
@@ -327,9 +339,11 @@ final class Store {
                         item.optString("date", ""),
                         item.optBoolean("done", false),
                         item.optString("time", ""),
-                        item.optString("priority", "")));
+                        item.optString("priority", ""),
+                        item.optString("repeat", "")));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadTasks", failure);
         }
         return tasks;
     }
@@ -346,7 +360,9 @@ final class Store {
                 item.put("date", task.date);
                 item.put("time", task.time);
                 item.put("priority", task.priority);
-            } catch (JSONException ignored) {
+                item.put("repeat", task.repeat);
+            } catch (JSONException failure) {
+                Warn.log("Store.saveTasks", failure);
             }
             array.put(item);
         }
@@ -366,7 +382,8 @@ final class Store {
                         item.optString("color", Categories.defaultColor(i)),
                         item.optString("icon", Categories.defaultIcon(i))));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadCategories", failure);
         }
         if (categories.isEmpty()) {
             for (int i = 0; i < Categories.DEFAULT_NAMES.length; i++) {
@@ -385,7 +402,8 @@ final class Store {
                 item.put("name", category.name);
                 item.put("color", category.color);
                 item.put("icon", category.icon);
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.saveCategories", failure);
             }
             array.put(item);
         }
@@ -457,7 +475,8 @@ final class Store {
                 JSONObject item = array.getJSONObject(i);
                 notes.add(new Note(item.optString("id", newId()), item.optString("text", "")));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadNotes", failure);
         }
         return notes;
     }
@@ -469,7 +488,8 @@ final class Store {
             try {
                 item.put("id", note.id);
                 item.put("text", note.text);
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.saveNotes", failure);
             }
             array.put(item);
         }
@@ -515,7 +535,8 @@ final class Store {
                 event.rule = NotificationRule.fromJson(item.optJSONObject("rule"));
                 events.add(event);
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadEvents", failure);
         }
         return events;
     }
@@ -525,7 +546,8 @@ final class Store {
         for (Event event : events) {
             try {
                 array.put(eventJson(event));
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.saveEvents", failure);
             }
         }
         prefs(context).edit().putString(KEY_EVENTS, array.toString()).apply();
@@ -582,7 +604,8 @@ final class Store {
                         checks,
                         days));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadWorkItems", failure);
         }
         return items;
     }
@@ -601,7 +624,8 @@ final class Store {
                     checks.put(key, true);
                 }
                 item.put("checks", checks);
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.saveWorkItems", failure);
             }
             array.put(item);
         }
@@ -620,7 +644,8 @@ final class Store {
                         item.optString("text", ""),
                         item.optBoolean("done", false)));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadGoals", failure);
         }
         return goals;
     }
@@ -633,7 +658,8 @@ final class Store {
                 item.put("id", goal.id);
                 item.put("text", goal.text);
                 item.put("done", goal.done);
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.saveGoals", failure);
             }
             array.put(item);
         }
@@ -653,7 +679,8 @@ final class Store {
                 JSONObject item = array.getJSONObject(i);
                 habits.add(new Habit(item.optString("id", newId()), item.optString("name", "")));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadHabits", failure);
         }
         return habits;
     }
@@ -665,7 +692,8 @@ final class Store {
             try {
                 item.put("id", habit.id);
                 item.put("name", habit.name);
-            } catch (JSONException ignored) {
+            } catch (JSONException failure) {
+                Warn.log("Store.saveHabits", failure);
             }
             array.put(item);
         }
@@ -704,7 +732,8 @@ final class Store {
                 }
                 result.put(habitId, set);
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.saveHabits", failure);
         }
         return result;
     }
@@ -754,7 +783,8 @@ final class Store {
             }
             month.put(habitId, newDays);
             prefs(context).edit().putString(storeKey, root.toString()).apply();
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.setMonthDay", failure);
         }
     }
 
@@ -782,7 +812,8 @@ final class Store {
                 }
             }
             prefs(context).edit().putString(storeKey, root.toString()).apply();
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.removeHabitFromStore", failure);
         }
     }
 
@@ -798,7 +829,8 @@ final class Store {
                     earliest = monthKey;
                 }
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.earliestHabitCheckMonth", failure);
         }
         return earliest == null ? Dates.today().substring(0, 7) : earliest;
     }
@@ -821,8 +853,49 @@ final class Store {
         prefs(context).edit().putString(KEY_HABIT_MISSED, json).apply();
     }
 
+    /** Newest first, capped so the search screen never becomes a list to scroll. */
+    static ArrayList<String> loadRecentSearches(Context context) {
+        ArrayList<String> out = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(
+                    prefs(context).getString(KEY_SEARCH_RECENT, "[]"));
+            for (int i = 0; i < array.length(); i++) {
+                String term = array.optString(i, "").trim();
+                if (!term.isEmpty()) {
+                    out.add(term);
+                }
+            }
+        } catch (JSONException e) {
+            return new ArrayList<>();
+        }
+        return out;
+    }
+
+    static void addRecentSearch(Context context, String query) {
+        String term = query == null ? "" : query.trim();
+        if (term.isEmpty()) {
+            return;
+        }
+        ArrayList<String> terms = loadRecentSearches(context);
+        terms.remove(term);
+        terms.add(0, term);
+        while (terms.size() > 5) {
+            terms.remove(terms.size() - 1);
+        }
+        JSONArray array = new JSONArray();
+        for (String t : terms) {
+            array.put(t);
+        }
+        prefs(context).edit().putString(KEY_SEARCH_RECENT, array.toString()).apply();
+    }
+
+    static void clearRecentSearches(Context context) {
+        prefs(context).edit().remove(KEY_SEARCH_RECENT).apply();
+    }
+
     static String getProfileName(Context context) {
-        return prefs(context).getString(KEY_PROFILE_NAME, "Friend");
+        return prefs(context).getString(KEY_PROFILE_NAME,
+                context.getString(R.string.settings_default_name));
     }
 
     static void setProfileName(Context context, String name) {
@@ -849,7 +922,8 @@ final class Store {
             for (int i = 0; i < array.length(); i++) {
                 entries.add(KhataEntry.fromJson(array.getJSONObject(i)));
             }
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.loadKhata", failure);
         }
         return entries;
     }
@@ -879,7 +953,8 @@ final class Store {
             if (file.exists()) {
                 file.delete();
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("Store.deleteAttachment", failure);
         }
     }
 
@@ -937,6 +1012,7 @@ final class Store {
                 item.put("date", task.date);
                 item.put("time", task.time);
                 item.put("priority", task.priority);
+                item.put("repeat", task.repeat);
                 tasks.put(item);
             }
             root.put("tasks", tasks);
@@ -1003,7 +1079,8 @@ final class Store {
                 khata.put(entry.toJson());
             }
             root.put("khata", khata);
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("Store.exportJson", failure);
         }
         try {
             return root.toString(2);
@@ -1060,7 +1137,8 @@ final class Store {
         putObject(editor, root, "habitChecks", KEY_HABIT_CHECKS);
         putObject(editor, root, "habitMissed", KEY_HABIT_MISSED);
         putObject(editor, root, "myProfile", KEY_MY_PROFILE);
-        editor.putString(KEY_PROFILE_NAME, root.optString("profileName", "Friend"));
+        editor.putString(KEY_PROFILE_NAME, root.optString("profileName",
+                context.getString(R.string.settings_default_name)));
         // A backup is already in the current shape, so no migration may run over it.
         editor.putBoolean(KEY_MIGRATED, true);
         editor.putBoolean(KEY_MIGRATED_V3, true);

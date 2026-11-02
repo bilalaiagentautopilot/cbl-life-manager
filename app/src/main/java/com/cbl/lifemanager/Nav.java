@@ -61,6 +61,25 @@ final class Nav {
                 });
             }
         }
+
+        refreshBadges(activity);
+    }
+
+    /** A red dot on My Self while any khata person has a due date that has arrived. */
+    static void refreshBadges(Activity activity) {
+        View dot = activity.findViewById(R.id.navSelfDot);
+        if (dot == null) {
+            return;
+        }
+        dot.setVisibility(KhataDue.overdueCount(activity) > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** The shared back bar keeps search hidden until a screen asks for it. */
+    static void showSearch(Activity activity) {
+        View search = activity.findViewById(R.id.searchButton);
+        if (search != null) {
+            search.setVisibility(View.VISIBLE);
+        }
     }
 
     static void setupProfile(final Activity activity) {

@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -26,7 +27,16 @@ final class TrackerGrid {
 
     private static final int ROW_HEIGHT_DP = 46;
     private static final int HEADER_HEIGHT_DP = 46;
-    private static final int NAME_COLUMN_DP = 136;
+
+    /** A name cell narrower than this turns into an ellipsis on every row. */
+    private static final int MIN_NAME_COLUMN_DP = 84;
+    private static final int MAX_NAME_COLUMN_DP = 136;
+    /** Below this a cell is hard to hit with a thumb; above it the month looks sparse. */
+    private static final int MIN_DAY_DP = 26;
+    private static final int MAX_DAY_DP = 46;
+    /** Screen and card padding the grid never gets to use, until it is measured. */
+    private static final int ESTIMATED_CHROME_DP = 48;
+    private static final int DAYS_VISIBLE = 7;
 
     static final class Column {
         final String key;
@@ -50,12 +60,10 @@ final class TrackerGrid {
         void toggle(int line, Column column);
 
         /** Long-press on a name cell: fill or clear the whole row. */
-        default void toggleRow(int line) {
-        }
+        void toggleRow(int line);
 
         /** Long-press on a day header: fill or clear the whole column. */
-        default void toggleColumn(Column column) {
-        }
+        void toggleColumn(Column column);
 
         View nameCell(int line);
 
@@ -72,7 +80,9 @@ final class TrackerGrid {
     private final HorizontalScrollView scroller;
     private final Callbacks callbacks;
     private final ArrayList<Column> columns = new ArrayList<>();
-    private final int dayWidth;
+    private int nameWidth;
+    private int dayWidth;
+    private int fittedRowWidth;
 
     private int lineCount;
     private String selectedKey = "";
@@ -80,12 +90,14 @@ final class TrackerGrid {
     TrackerGrid(Activity activity, LinearLayout names, LinearLayout headerRow,
                 LinearLayout rows, HorizontalScrollView scroller, Callbacks callbacks) {
         this.activity = activity;
-        this.dayWidth = computeDayWidth();
         this.names = names;
         this.headerRow = headerRow;
         this.rows = rows;
         this.scroller = scroller;
         this.callbacks = callbacks;
+        this.fittedRowWidth = activity.getResources().getDisplayMetrics().widthPixels
+                - dp(ESTIMATED_CHROME_DP);
+        fit(fittedRowWidth);
     }
 
     /** One column per day of the month, padded so the last row stays aligned. */
@@ -143,7 +155,7 @@ final class TrackerGrid {
     }
 
     int nameColumnWidth() {
-        return dp(NAME_COLUMN_DP);
+        return nameWidth;
     }
 
     int headerHeight() {
@@ -155,6 +167,8 @@ final class TrackerGrid {
     }
 
     void render(boolean jumpToSelection) {
+        refitToMeasuredWidth();
+        applyNameColumnWidth();
         buildHeader();
         buildRows();
         if (jumpToSelection) {
@@ -358,7 +372,7 @@ final class TrackerGrid {
         if (state == STATE_DONE) {
             box.setBackgroundResource(R.drawable.check_cell_checked);
             box.setText("\u2713");
-            box.setTextColor(activity.getColor(R.color.white));
+            box.setTextColor(activity.getColor(R.color.on_primary));
             return;
         }
         if (state == STATE_MISSED) {
@@ -375,7 +389,7 @@ final class TrackerGrid {
         }
         box.setBackgroundResource(R.drawable.check_cell_unchecked);
         box.setText("");
-        box.setTextColor(activity.getColor(R.color.white));
+        box.setTextColor(activity.getColor(R.color.on_primary));
     }
 
     private void applyState(TextView box, int state) {
@@ -401,19 +415,50 @@ final class TrackerGrid {
         return view;
     }
 
-    private int computeDayWidth() {
-        float density = activity.getResources().getDisplayMetrics().density;
-        int screenDp = Math.round(activity.getResources().getDisplayMetrics().widthPixels
-                / density);
-        int available = screenDp - 40 - NAME_COLUMN_DP;
-        int width = available / 7;
-        if (width < 32) {
-            width = 32;
+    /**
+     * Seven columns have to be visible without a horizontal scroll, so the day cells
+     * and the frozen name column split whatever width the card actually offers.
+     */
+    private void fit(int rowWidth) {
+        int name = Math.round(rowWidth * 0.38f);
+        name = Math.max(dp(MIN_NAME_COLUMN_DP), Math.min(dp(MAX_NAME_COLUMN_DP), name));
+        int day = (rowWidth - name) / DAYS_VISIBLE;
+        day = Math.max(dp(MIN_DAY_DP), Math.min(dp(MAX_DAY_DP), day));
+        name = Math.max(dp(MIN_NAME_COLUMN_DP), Math.min(dp(MAX_NAME_COLUMN_DP),
+                rowWidth - day * DAYS_VISIBLE));
+        nameWidth = name;
+        dayWidth = day;
+    }
+
+    /** The XML ships a fixed 136dp column; this is what actually decides its width. */
+    private void applyNameColumnWidth() {
+        View holder = (View) names.getParent();
+        ViewGroup.LayoutParams params = holder.getLayoutParams();
+        if (params.width != nameWidth) {
+            params.width = nameWidth;
+            holder.setLayoutParams(params);
         }
-        if (width > 46) {
-            width = 46;
-        }
-        return Math.round(width * density);
+    }
+
+    /**
+     * The constructor only knows the screen width. Once the row has been measured,
+     * redo the split with the real number so no card gets a sixth-and-a-half column.
+     */
+    private void refitToMeasuredWidth() {
+        scroller.post(new Runnable() {
+            @Override
+            public void run() {
+                int measured = names.getWidth() + scroller.getWidth();
+                if (measured <= 0 || measured == fittedRowWidth) {
+                    return;
+                }
+                fittedRowWidth = measured;
+                fit(measured);
+                applyNameColumnWidth();
+                buildHeader();
+                buildRows();
+            }
+        });
     }
 
     private int dp(int value) {

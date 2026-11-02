@@ -140,6 +140,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:contentDescription="@null"
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:src="@drawable/ic_notification"
@@ -191,7 +192,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.08"
-                        android:text="ATTACHMENTS"
+                        android:text="@string/event_attachments_header"
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
@@ -211,7 +212,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="+ Photo"
+                            android:text="@string/event_add_photo"
                             android:textColor="@color/primary"
                             android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
@@ -226,7 +227,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="+ Voice"
+                            android:text="@string/event_add_voice"
                             android:textColor="@color/primary"
                             android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
@@ -241,7 +242,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="+ File"
+                            android:text="@string/event_add_file"
                             android:textColor="@color/primary"
                             android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
@@ -269,7 +270,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="No attachments yet. Photos, voice notes and files will show on the event card."
+                        android:text="@string/event_attachments_empty"
                         android:textColor="@color/text_tertiary"
                         android:textSize="@dimen/text_body" />
 
@@ -277,7 +278,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Photos max 2 MB · voice max 2 min · files max 10 MB"
+                        android:text="@string/event_attachments_limit"
                         android:textColor="@color/text_tertiary"
                         android:textSize="@dimen/text_body" />
                 </LinearLayout>
@@ -294,7 +295,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.08"
-                        android:text="NOTES"
+                        android:text="@string/event_notes_header"
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_micro"
                         android:textStyle="bold" />
@@ -330,6 +331,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:contentDescription="@null"
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:src="@drawable/ic_notification"
@@ -341,7 +343,7 @@
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:letterSpacing="0.08"
-                            android:text="ALERT RULE"
+                            android:text="@string/event_rule_header"
                             android:textColor="@color/text_secondary"
                             android:textSize="@dimen/text_micro"
                             android:textStyle="bold" />
@@ -375,7 +377,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:text="Edit alert rule"
+                        android:text="@string/event_rule_edit"
                         android:textColor="@color/primary"
                         android:textSize="@dimen/text_caption"
                         android:textStyle="bold" />
@@ -391,7 +393,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/event_editor_save"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
 

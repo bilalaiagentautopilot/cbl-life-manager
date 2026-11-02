@@ -278,7 +278,8 @@ final class Ics {
             calendar.setTime(ampm.parse(text));
             return new int[]{calendar.get(Calendar.HOUR_OF_DAY),
                     calendar.get(Calendar.MINUTE)};
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("Ics.parseHourMinute", failure);
         }
         String[] parts = text.split(":");
         if (parts.length < 2) {

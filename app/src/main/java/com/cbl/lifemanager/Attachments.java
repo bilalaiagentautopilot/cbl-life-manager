@@ -51,7 +51,7 @@ final class Attachments {
         try {
             activity.startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(activity, "Is file ko kholnay wali app nahi mili",
+            Toast.makeText(activity, R.string.attachments_no_viewer,
                     Toast.LENGTH_SHORT).show();
         }
     }

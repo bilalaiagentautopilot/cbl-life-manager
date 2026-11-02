@@ -2,6 +2,7 @@ package com.cbl.lifemanager;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -36,12 +37,20 @@ import java.util.Locale;
  * picker's permission expiring. The folder on disk is the only source of truth.
  */
 public class DocumentsActivity extends Activity {
+    public static final String EXTRA_FOLDER = "extra_folder";
+    public static final String EXTRA_FILE = "extra_file";
+
     private static final int REQ_ADD = 501;
     private static final long MAX_BYTES = 60L * 1024L * 1024L;
 
     private LinearLayout docsList;
     private TextView folderPath;
     private String currentFolder = "";
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,7 +83,17 @@ public class DocumentsActivity extends Activity {
             }
         });
 
+        String folder = getIntent().getStringExtra(EXTRA_FOLDER);
+        currentFolder = folder == null ? "" : folder;
         render();
+
+        String wanted = getIntent().getStringExtra(EXTRA_FILE);
+        if (wanted != null) {
+            File file = new File(currentDir(), wanted);
+            if (file.isFile()) {
+                open(file);
+            }
+        }
     }
 
     @Override
@@ -138,6 +157,9 @@ public class DocumentsActivity extends Activity {
                 shown++;
             }
         }
+        if (currentFolder.isEmpty() && !folders.isEmpty() && !files.isEmpty()) {
+            docsList.addView(sectionLabel(getString(R.string.documents_unfiled)));
+        }
         for (File file : files) {
             docsList.addView(fileRow(file));
             shown++;
@@ -155,6 +177,23 @@ public class DocumentsActivity extends Activity {
             hint.setPadding(dp(10), dp(30), dp(10), dp(10));
             docsList.addView(hint);
         }
+    }
+
+    private TextView sectionLabel(String text) {
+        TextView header = new TextView(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(18);
+        params.bottomMargin = dp(2);
+        params.leftMargin = dp(4);
+        header.setLayoutParams(params);
+        header.setText(text);
+        header.setTextColor(getColor(R.color.primary));
+        header.setTextSize(11f);
+        header.setTypeface(null, Typeface.BOLD);
+        header.setLetterSpacing(0.08f);
+        return header;
     }
 
     private void sortFolders(ArrayList<File> folders) {
@@ -449,7 +488,8 @@ public class DocumentsActivity extends Activity {
                     return name;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Warn.log("DocumentsActivity.displayName", failure);
         } finally {
             if (cursor != null) {
                 cursor.close();
@@ -493,7 +533,7 @@ public class DocumentsActivity extends Activity {
         try {
             startActivity(view);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, R.string.documents_no_viewer, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.attachments_no_viewer, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -623,7 +663,8 @@ public class DocumentsActivity extends Activity {
         if (stream != null) {
             try {
                 stream.close();
-            } catch (IOException ignored) {
+            } catch (IOException failure) {
+                Warn.log("DocumentsActivity.close", failure);
             }
         }
     }

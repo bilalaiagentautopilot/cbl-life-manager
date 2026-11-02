@@ -2,6 +2,7 @@ package com.cbl.lifemanager;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
@@ -29,6 +30,8 @@ public class MainActivity extends Activity {
     private TextView homeDate;
     private TextView homeGreeting;
     private TextView homeMonthLabel;
+    private ProgressRing heroRing;
+    private LinearLayout heroStats;
     private LinearLayout weekDaysRow;
     private LinearLayout selectedDetails;
     private LinearLayout workList;
@@ -40,12 +43,18 @@ public class MainActivity extends Activity {
     private LinearLayout habitMiniRow;
     private TextView habitMiniSummary;
     private TextView habitMiniEmpty;
+    private TextView backupStatus;
 
     private String selectedDate;
     private String workMode = WorkItem.DAILY;
     private ArrayList<Task> tasks = new ArrayList<>();
     private ArrayList<Event> events = new ArrayList<>();
     private ArrayList<WorkItem> workItems = new ArrayList<>();
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +65,8 @@ public class MainActivity extends Activity {
         homeDate = findViewById(R.id.homeDate);
         homeGreeting = findViewById(R.id.homeGreeting);
         homeMonthLabel = findViewById(R.id.homeMonthLabel);
+        heroRing = findViewById(R.id.heroRing);
+        heroStats = findViewById(R.id.heroStats);
         weekDaysRow = findViewById(R.id.weekDaysRow);
         selectedDetails = findViewById(R.id.selectedDetails);
         workList = findViewById(R.id.workList);
@@ -87,6 +98,12 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, LifetimeGoalsActivity.class));
+            }
+        });
+        findViewById(R.id.reportBanner).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, MonthlyReportActivity.class));
             }
         });
         findViewById(R.id.quickAddButton).setOnClickListener(new View.OnClickListener() {
@@ -124,9 +141,22 @@ public class MainActivity extends Activity {
                 startActivity(intent);
             }
         });
+        findViewById(R.id.qaTask).setOnClickListener(quickAdd("task"));
+        findViewById(R.id.qaEvent).setOnClickListener(quickAdd("event"));
+        findViewById(R.id.qaRoutine).setOnClickListener(quickAdd("work"));
+        findViewById(R.id.qaNote).setOnClickListener(quickAdd("note"));
+
         workModeDaily.setOnClickListener(modeClick(WorkItem.DAILY));
         workModeWeekly.setOnClickListener(modeClick(WorkItem.WEEKLY));
         workModeMonthly.setOnClickListener(modeClick(WorkItem.MONTHLY));
+
+        backupStatus = findViewById(R.id.backupStatus);
+        findViewById(R.id.backupRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
 
         handleQuickAdd(getIntent());
     }
@@ -134,6 +164,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Nav.refreshBadges(this);
+        String newest = Snapshots.newestLabel(this);
+        backupStatus.setText(newest.isEmpty()
+                ? getString(R.string.home_backup_none)
+                : getString(R.string.home_backup_status, newest));
         if (selectedDate == null || selectedDate.isEmpty()) {
             selectedDate = Dates.today();
         }
@@ -161,17 +196,30 @@ public class MainActivity extends Activity {
             return;
         }
         intent.removeExtra(EXTRA_QUICK_ADD);
-        if ("task".equals(action)) {
+        openQuickAdd(action);
+    }
+
+    private View.OnClickListener quickAdd(final String kind) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openQuickAdd(kind);
+            }
+        };
+    }
+
+    private void openQuickAdd(String kind) {
+        if ("task".equals(kind)) {
             ArrayList<Category> categories = Store.loadCategories(this);
             String category = categories.isEmpty() ? Categories.HOME : categories.get(0).name;
             Dialogs.task(this, category, refreshAfter());
-        } else if ("event".equals(action)) {
+        } else if ("event".equals(kind)) {
             Intent editor = new Intent(this, EventEditorActivity.class);
             editor.putExtra(EventEditorActivity.EXTRA_DATE, selectedDate);
             startActivity(editor);
-        } else if ("note".equals(action)) {
+        } else if ("note".equals(kind)) {
             Dialogs.note(this, null, refreshAfter());
-        } else if ("work".equals(action)) {
+        } else if ("work".equals(kind)) {
             Dialogs.work(this, workMode, null, selectedDate, refreshAfter());
         }
     }
@@ -212,8 +260,8 @@ public class MainActivity extends Activity {
 
         String name = Store.getProfileName(this);
         homeGreeting.setText(TextUtils.isEmpty(name)
-                ? "Assalam-o-Alaikum"
-                : "Assalam-o-Alaikum, " + name);
+                ? getString(R.string.home_greeting)
+                : getString(R.string.home_greeting_name, name));
         homeDate.setText(Dates.display(selectedDate));
 
         Calendar chosen = Dates.calendar(selectedDate);
@@ -222,8 +270,105 @@ public class MainActivity extends Activity {
 
         buildWeekStrip();
         buildSelectedDate();
-        buildHabitMini();
+        int[] habitStats = buildHabitMini();
         buildWork();
+        buildHero(habitStats[0], habitStats[1]);
+    }
+
+    /**
+     * The hero counts everything the user can actually tick off on the chosen day:
+     * habits, the routines that fall on it and the tasks due on it.
+     */
+    private void buildHero(int habitDone, int habitTotal) {
+        String period = WorkViews.currentPeriodKey(WorkItem.DAILY, selectedDate);
+        int routineDone = 0;
+        int routineTotal = 0;
+        for (WorkItem item : workItems) {
+            if (!WorkItem.DAILY.equals(item.type) || !item.occursOn(selectedDate)) {
+                continue;
+            }
+            routineTotal++;
+            if (item.isChecked(period)) {
+                routineDone++;
+            }
+        }
+
+        int taskDone = 0;
+        int taskTotal = 0;
+        int eventCount = 0;
+        for (Task task : tasks) {
+            if (selectedDate.equals(task.date)) {
+                taskTotal++;
+                if (task.done) {
+                    taskDone++;
+                }
+            }
+        }
+        for (Event event : events) {
+            if (selectedDate.equals(event.date)) {
+                eventCount++;
+            }
+        }
+
+        int done = habitDone + routineDone + taskDone;
+        int total = habitTotal + routineTotal + taskTotal;
+        if (total == 0) {
+            heroRing.setProgress(0f, getString(R.string.home_ring_none), "");
+            heroRing.setContentDescription(getString(R.string.home_no_selected));
+        } else {
+            heroRing.setProgress((float) done / total,
+                    getString(R.string.home_ring_percent, Math.round(100f * done / total)),
+                    getString(R.string.home_ring_today));
+            heroRing.setContentDescription(getString(R.string.home_ring_done_of, done, total));
+        }
+
+        heroStats.removeAllViews();
+        addStat(R.string.home_habits, getString(R.string.home_stat_count, habitDone, habitTotal));
+        addStat(R.string.home_work,
+                getString(R.string.home_stat_count, routineDone, routineTotal));
+        addStat(R.string.nav_tasks, getString(R.string.home_stat_count, taskDone, taskTotal));
+        addStat(R.string.nav_events, String.valueOf(eventCount));
+    }
+
+    private void addStat(int labelRes, String value) {
+        LinearLayout chip = new LinearLayout(this);
+        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackgroundResource(R.drawable.hero_chip_bg);
+        chip.setPadding(dp(4), dp(6), dp(4), dp(7));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        if (heroStats.getChildCount() > 0) {
+            params.leftMargin = dp(7);
+        }
+        chip.setLayoutParams(params);
+
+        TextView number = new TextView(this);
+        number.setText(value);
+        number.setSingleLine(true);
+        number.setTextColor(getColor(R.color.accent));
+        number.setTextSize(14f);
+        number.setTypeface(Typeface.DEFAULT_BOLD);
+
+        TextView label = new TextView(this);
+        label.setText(labelRes);
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setTextColor(getColor(R.color.hero_text_dim));
+        label.setTextSize(9.5f);
+
+        chip.addView(number, wrapParams());
+        chip.addView(label, wrapParams());
+        heroStats.addView(chip);
+    }
+
+    /**
+     * LinearLayout stretches children to the full width unless told otherwise, which
+     * would push every hero stat back to the left edge of its chip.
+     */
+    private LinearLayout.LayoutParams wrapParams() {
+        return new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
 
     private void buildWeekStrip() {
@@ -318,7 +463,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void buildHabitMini() {
+    private int[] buildHabitMini() {
         habitMiniRow.removeAllViews();
         ArrayList<Habit> habits = Store.loadHabits(this);
         boolean empty = habits.isEmpty();
@@ -326,7 +471,7 @@ public class MainActivity extends Activity {
         habitMiniSummary.setVisibility(empty ? View.GONE : View.VISIBLE);
         habitMiniRow.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
-            return;
+            return new int[]{0, 0};
         }
 
         String monthKey = selectedDate.substring(0, 7);
@@ -382,6 +527,7 @@ public class MainActivity extends Activity {
             summary += getString(R.string.home_habits_missed, missedCount);
         }
         habitMiniSummary.setText(summary);
+        return new int[]{done, habits.size()};
     }
 
     private String stateText(boolean done, boolean missed) {
@@ -424,10 +570,10 @@ public class MainActivity extends Activity {
             }
         }
         if (items.isEmpty()) {
-            workProgress.setText("No " + labelFor(workMode) + " yet");
+            workProgress.setText(getString(R.string.home_no_work_yet, labelFor(workMode)));
         } else {
-            workProgress.setText(done + " of " + items.size() + " done "
-                    + WorkViews.periodText(workMode, selectedDate));
+            workProgress.setText(getString(R.string.home_work_counts, done, items.size(),
+                    WorkViews.periodText(workMode, selectedDate)));
         }
 
         workList.removeAllViews();
@@ -437,26 +583,25 @@ public class MainActivity extends Activity {
         }
         workEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         if (items.isEmpty()) {
-            workEmpty.setText("Add your " + labelFor(workMode)
-                    + " and tick it off from here.");
+            workEmpty.setText(getString(R.string.home_work_empty, labelFor(workMode)));
         }
     }
 
     private String labelFor(String type) {
         if (WorkItem.DAILY.equals(type)) {
-            return "daily routine";
+            return getString(R.string.home_label_daily);
         }
         if (WorkItem.WEEKLY.equals(type)) {
-            return "weekly routine";
+            return getString(R.string.home_label_weekly);
         }
-        return "monthly routine";
+        return getString(R.string.home_label_monthly);
     }
 
     private void StyleMode(TextView view, boolean selected) {
         view.setBackgroundResource(selected
                 ? R.drawable.chip_selected
                 : R.drawable.chip_unselected);
-        view.setTextColor(getColor(selected ? R.color.white : R.color.primary));
+        view.setTextColor(getColor(selected ? R.color.on_primary : R.color.primary));
         view.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 
@@ -468,9 +613,11 @@ public class MainActivity extends Activity {
     }
 
     private void showQuickAdd() {
-        String[] options = {"Task", "Event", WorkItem.typeLabel(workMode), "Habit", "Note"};
+        String[] options = {getString(R.string.type_task), getString(R.string.type_event),
+                WorkItem.typeLabel(workMode), getString(R.string.type_habit),
+                getString(R.string.type_note)};
         new AlertDialog.Builder(this)
-                .setTitle("Quick add")
+                .setTitle(R.string.quick_add_title)
                 .setItems(options, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {

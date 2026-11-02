@@ -9,7 +9,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:allowBackup="true"
+        android:name=".CblApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -54,12 +57,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".EventNotificationsActivity"
+            android:name=".EventAlertsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
 
         <activity
-            android:name=".EventNotificationActivity"
+            android:name=".AlertRuleActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
@@ -91,6 +94,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".MonthlyReportActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".DocumentsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
@@ -109,6 +117,13 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".UnlockActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 

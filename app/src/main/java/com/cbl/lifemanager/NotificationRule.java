@@ -257,7 +257,8 @@ public class NotificationRule {
             item.put("quietEnd", quietEnd);
             item.put("customTitle", customTitle);
             item.put("customMessage", customMessage);
-        } catch (JSONException ignored) {
+        } catch (JSONException failure) {
+            Warn.log("NotificationRule.toJson", failure);
         }
         return item;
     }

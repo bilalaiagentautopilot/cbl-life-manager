@@ -13,4 +13,17 @@
         <item name="android:colorControlActivated">@color/primary</item>
         <item name="android:colorControlHighlight">@color/primary_12</item>
     </style>
+
+    <!-- One of the four add-buttons under the Home hero. -->
+    <style name="QuickTile">
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/tile_bg</item>
+        <item name="android:minHeight">76dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:outlineProvider">background</item>
+    </style>
 </resources>

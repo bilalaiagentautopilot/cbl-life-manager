@@ -1,5 +1,6 @@
 package com.cbl.lifemanager;
 
+import android.content.Context;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
@@ -12,6 +13,11 @@ public class LifetimeGoalsActivity extends Activity {
     private LinearLayout lifetimeList;
     private TextView lifetimeEmpty;
     private TextView lifetimeCount;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(Theme.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,11 +70,9 @@ public class LifetimeGoalsActivity extends Activity {
             }
         }
         if (goals.isEmpty()) {
-            lifetimeCount.setText("Nothing yet");
-        } else if (goals.size() == 1) {
-            lifetimeCount.setText(done + " of 1 done");
+            lifetimeCount.setText(R.string.lifetime_nothing);
         } else {
-            lifetimeCount.setText(done + " of " + goals.size() + " done");
+            lifetimeCount.setText(getString(R.string.lifetime_counts, done, goals.size()));
         }
 
         lifetimeList.removeAllViews();

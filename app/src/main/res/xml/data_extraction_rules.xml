@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  allowBackup="false" already keeps the app out of cloud backup and device-to-device
+  transfer; this spells the same rule out for Android 12+ so nothing is restored into a
+  vault-protected install from outside it. Backups are the user's own exported JSON.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude
+            domain="root"
+            path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude
+            domain="root"
+            path="." />
+    </device-transfer>
+</data-extraction-rules>
