@@ -710,6 +710,7 @@ body {
   align-items: center;
   gap: 12px;
   width: 100%;
+  min-width: 0;
   padding: 12px;
   border-radius: 14px;
   border: 1px solid var(--line);
@@ -717,6 +718,23 @@ body {
   font-size: 14px;
   font-weight: 600;
   text-align: left;
+}
+
+/* Long labels inside a quick-grid must shrink, not push the grid wider. */
+.quickrow > .row-main {
+  min-width: 0;
+}
+
+.quickrow .row-title {
+  overflow-wrap: anywhere;
+}
+
+.quick-grid {
+  min-width: 0;
+}
+
+.quick-grid > * {
+  min-width: 0;
 }
 
 /* Tracker grid: the habit name stays pinned while the month scrolls. */
