@@ -19,3 +19,19 @@ export function visibleDocs(state: AppState, opened: Record<string, boolean>): D
   const locked = lockedFolderIds(state, opened)
   return state.docs.filter((doc) => !isLockedDoc(doc, locked))
 }
+
+/** Files in one folder, or null when the folder is locked shut (count hidden). */
+export function visibleFolderCount(
+  state: AppState,
+  opened: Record<string, boolean>,
+  folderId: string,
+): number | null {
+  if (!folderId) return visibleDocs(state, opened).length
+  if (lockedFolderIds(state, opened).has(folderId)) return null
+  return state.docs.filter((doc) => doc.folderId === folderId).length
+}
+
+/** Total files the user may see. Locked folder files are not counted. */
+export function visibleDocCount(state: AppState, opened: Record<string, boolean>): number {
+  return visibleDocs(state, opened).length
+}

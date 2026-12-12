@@ -12,6 +12,7 @@ import { ProfileForm, ExpiryEditor, RescueEditor, LetterEditor } from '../compon
 import { VoiceMemoSheet, QrSheet, OcrSheet } from '../components/self/sheets'
 import { EXPIRY_KINDS, RESCUE_KINDS, blankExpiry, blankLetter, blankRescue, dayOf } from '../components/self/helpers'
 import { FileManager } from '../components/FileManager'
+import { visibleDocCount } from '../lib/folderLock'
 import Notes from './Notes'
 import Khata from './Khata'
 
@@ -100,7 +101,7 @@ const SECOND_LIFE_CARDS = [
 
 
 export default function Self() {
-  const { state, update, toast } = useStore()
+  const { state, update, toast, openedFolders } = useStore()
   const navigate = useNavigate()
   const [tab, setTab] = useState<Tab>('profile')
   const [profileDraft, setProfileDraft] = useState<Profile>(state.profile)
@@ -133,7 +134,7 @@ export default function Self() {
     .filter(Boolean)
     .join(' · ')
   const moduleCount = (key: string) => {
-    if (key === 'docs') return `${state.docs.length} Docs`
+    if (key === 'docs') return `${visibleDocCount(state, openedFolders)} Docs`
     if (key === 'notes') return `${state.notes.length} Notes`
     if (key === 'entries') return `${state.khata.length} Entries`
     if (key === 'alerts') return `${state.expiry.length} Alerts`

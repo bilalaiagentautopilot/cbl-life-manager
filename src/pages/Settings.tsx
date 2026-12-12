@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon'
 import { Segmented, Sheet, Switch } from '../components/ui'
 import { askConfirm } from '../components/Confirm'
 import { useStore } from '../lib/store'
+import { visibleDocCount } from '../lib/folderLock'
 import { clearDatabase, requestPersistence, storageInfo } from '../lib/db'
 import { downloadBackup, importBackupText } from '../lib/backup'
 import {
@@ -54,7 +55,7 @@ interface InstallPrompt extends Event {
 const CURRENCIES = ['PKR', 'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR', 'TRY', 'CAD', 'AUD']
 
 export default function Settings() {
-  const { state, update, replace, toast } = useStore()
+  const { state, update, replace, toast, openedFolders } = useStore()
   const navigate = useNavigate()
   const [user, setUser] = useState<CloudUser | null>(null)
   const [token, setToken] = useState('')
@@ -325,7 +326,7 @@ export default function Settings() {
     state.events.length,
     state.work.length,
     state.khata.length,
-    state.docs.length,
+    visibleDocCount(state, openedFolders),
   ].reduce((sum, value) => sum + value, 0)
 
   return (
@@ -992,7 +993,7 @@ export default function Settings() {
           nothing is sent anywhere unless you sign in and choose to sync.
         </p>
         <p className="tiny">
-          {counts} items on this device · {state.docs.length} files
+          {counts} items on this device · {visibleDocCount(state, openedFolders)} files
         </p>
         <a
           className="btn btn-soft btn-block btn-sm"

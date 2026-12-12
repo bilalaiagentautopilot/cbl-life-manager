@@ -4,7 +4,7 @@ import { Empty, Sheet } from '../components/ui'
 import { askConfirm } from '../components/Confirm'
 import { useStore } from '../lib/store'
 import { getFile, putFile, requestPersistence, storageInfo } from '../lib/db'
-import { lockedFolderIds, visibleDocs } from '../lib/folderLock'
+import { lockedFolderIds, visibleDocs, visibleFolderCount } from '../lib/folderLock'
 import { formatBytes, newId, searchMatch } from '../lib/util'
 import { pushTrash } from '../lib/trash'
 import { downloadFolderZip, ocrImage, ocrReady } from '../lib/files'
@@ -75,8 +75,9 @@ export default function Documents() {
     )
     .sort((a, b) => compareDocs(a, b, sort))
 
-  const countIn = (id: string) => state.docs.filter((doc) => doc.folderId === id).length
-  const lockedCount = Array.from(locked).reduce((sum, id) => sum + countIn(id), 0)
+  // Locked folders show no number anywhere. Only visible files are counted.
+  const countIn = (id: string) => visibleFolderCount(state, openedFolders, id)
+  const hasLockedFolder = locked.size > 0
 
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return
@@ -361,7 +362,7 @@ export default function Documents() {
               }
             }}
           >
-            {entry.name}{entry.pinHash ? '' : ` · ${countIn(entry.id)}`}
+            {entry.name}{locked.has(entry.id) ? '' : ` · ${countIn(entry.id)}`}
             {entry.pinHash ? ' 🔒' : ''}
           </button>
         ))}
@@ -417,7 +418,7 @@ export default function Documents() {
         ) : null}
       </div>
 
-      {folder === 'all' && lockedCount > 0 ? (
+      {folder === 'all' && hasLockedFolder ? (
         <p className="tiny">Files in locked folders are hidden. Open a locked folder with its PIN to see them.</p>
       ) : null}
 
@@ -591,7 +592,9 @@ export default function Documents() {
                   <div className="row-main">
                     <p className="row-title">{entry.name}</p>
                     <p className="row-sub">
-                      {countIn(entry.id)} {countIn(entry.id) === 1 ? 'file' : 'files'}
+                      {locked.has(entry.id)
+                        ? 'Locked — files hidden'
+                        : `${countIn(entry.id)} ${countIn(entry.id) === 1 ? 'file' : 'files'}`}
                     </p>
                   </div>
                   <button
@@ -646,7 +649,9 @@ export default function Documents() {
               <div className="row-main">
                 <p className="row-title">{entry.name}</p>
                 <p className="row-sub">
-                  {countIn(entry.id)} {countIn(entry.id) === 1 ? 'file' : 'files'}
+                  {locked.has(entry.id)
+                    ? 'Locked folder'
+                    : `${countIn(entry.id)} ${countIn(entry.id) === 1 ? 'file' : 'files'}`}
                 </p>
               </div>
               <Icon name="chevron" size={16} />

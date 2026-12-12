@@ -233,12 +233,19 @@ body {
   border: 1px solid var(--line);
   padding: 14px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .row {
   border-radius: 14px;
   padding: 10px 12px;
   box-shadow: none;
+  min-width: 0;
+}
+
+.card > .section-head,
+.card > .list {
+  min-width: 0;
 }
 
 .screen {
