@@ -1,0 +1,1076 @@
+/* ---------------------------------------------------------------------------
+   Values copied from the APK: res/values/colors.xml, values-night/colors.xml,
+   dimens.xml and the drawable shapes (radii, strokes). Loaded after styles.css
+   so a screen in the browser uses the same tokens as the phone app.
+--------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+  --bg: #f5f5f2;
+  --bg-shell: #ecfdf9;
+  --bg-top: #cfe9e6;
+  --surface: #ffffff;
+  --surface-2: #edf6f4;
+  --ink: #333333;
+  --ink-2: #64726e;
+  --ink-3: #94a29d;
+  --line: #dfe9e6;
+  --line-strong: #c9dbd6;
+  --accent: #cbff54;
+  --accent-ink: #063231;
+  --teal: #0d7a75;
+  --teal-soft: #cfe9e6;
+  --danger: #d14343;
+  --danger-soft: #fbeaea;
+  --waiting: #b26a00;
+  --waiting-soft: #fef3c7;
+  --ok: #1e9160;
+  --ok-soft: #f1f8dc;
+  --chip: #f0f1ec;
+  --primary: #063231;
+  --primary-dark: #042423;
+  --on-primary: #ffffff;
+  --primary-soft: #cfe9e6;
+  --primary-soft-2: #edf6f4;
+  --primary-12: rgba(6, 50, 49, 0.12);
+  --primary-18: rgba(6, 50, 49, 0.18);
+  --nav-unselected: #8b9b96;
+  --hero-start: #063231;
+  --hero-end: #12514c;
+  --hero-text-dim: #d2e4e1;
+  --inverse: #063231;
+  --on-inverse: #ffffff;
+  --shadow: 0 3px 10px rgba(6, 50, 49, 0.07);
+  --shadow-sm: 0 1px 2px rgba(6, 50, 49, 0.05);
+  --nav-bg: #ffffff;
+  --radius: 22px;
+  --radius-sm: 12px;
+  --nav-h: 66px;
+  --sunday: #f1f0ea;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #041c1b;
+  --bg-shell: #021110;
+  --bg-top: #063231;
+  --surface: #0a2e2c;
+  --surface-2: #0e302d;
+  --ink: #e9f3f1;
+  --ink-2: #a6c3bd;
+  --ink-3: #74928c;
+  --line: #17413d;
+  --line-strong: #245049;
+  --accent: #cbff54;
+  --accent-ink: #063231;
+  --teal: #6fe3d6;
+  --teal-soft: #17413d;
+  --danger: #ef6b6b;
+  --danger-soft: #3a2020;
+  --waiting: #e0a44a;
+  --waiting-soft: #3a3118;
+  --ok: #4cc38a;
+  --ok-soft: #2a3a14;
+  --chip: #123835;
+  --primary: #cfe9e6;
+  --primary-dark: #a9d8d2;
+  --on-primary: #063231;
+  --primary-soft: #17413d;
+  --primary-soft-2: #0e302d;
+  --primary-12: rgba(207, 233, 230, 0.18);
+  --primary-18: rgba(207, 233, 230, 0.25);
+  --nav-unselected: #6f8b86;
+  --hero-start: #0a3b38;
+  --hero-end: #14605a;
+  --hero-text-dim: #d2e4e1;
+  --inverse: #124f4b;
+  --on-inverse: #ffffff;
+  --shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --nav-bg: #0a2e2c;
+}
+
+body {
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg-shell);
+}
+
+.app {
+  background: linear-gradient(180deg, var(--bg-top) 0, var(--bg) 380px), var(--bg);
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 14px);
+}
+
+/* ---------- header ---------- */
+
+.topbar {
+  min-height: 0;
+  padding: calc(var(--safe-t) + 12px) 16px 6px 20px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  align-items: flex-start;
+}
+
+.topbar-title {
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+  padding-top: 4px;
+}
+
+.topbar-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+  margin-top: 1px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  margin-left: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex: 0 0 auto;
+}
+
+.icon-btn:hover {
+  background: var(--primary-soft);
+  filter: brightness(0.97);
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  border-radius: 26px;
+  padding: 14px 16px 14px;
+  background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+  box-shadow: none;
+}
+
+.hero::after {
+  display: none;
+}
+
+.hero-top {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hero-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--hero-text-dim);
+}
+
+.hero-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.hero-date {
+  margin-top: 2px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
+
+.hero-name {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--hero-text-dim);
+}
+
+.hero-stats {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hero-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 0;
+}
+
+.hero-stat b {
+  font-size: 13px;
+  color: #fff;
+}
+
+.hero-stat span {
+  font-size: 10.5px;
+  color: var(--hero-text-dim);
+}
+
+/* ---------- cards ---------- */
+
+.card {
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.row {
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+
+.screen {
+  gap: 12px;
+  padding: 8px 20px 26px;
+}
+
+.section-title {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+/* ---------- controls ---------- */
+
+.btn {
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+[data-theme='dark'] .btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-soft {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: transparent;
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-sm {
+  min-height: 36px;
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+
+.input,
+.textarea,
+.select {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  font-size: 14px;
+}
+
+.segmented {
+  gap: 2px;
+  padding: 3px;
+  height: 38px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.segmented button {
+  height: 32px;
+  border-radius: 17px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.segmented button.on {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+
+.badge {
+  border-radius: 6px;
+}
+
+.chip {
+  height: 34px;
+  border-radius: 18px;
+  font-size: 12px;
+}
+
+.chip.on {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+[data-theme='dark'] .chip.on {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.fab {
+  width: 54px;
+  height: 54px;
+  right: max(18px, calc(50% - 262px));
+  bottom: calc(var(--nav-h) + var(--safe-b) + 16px);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 20px rgba(6, 50, 49, 0.24);
+}
+
+/* ---------- bottom nav: 66dp, 22dp icons, 11sp labels ---------- */
+
+.bottomnav {
+  min-height: var(--nav-h);
+  padding: 5px 2px calc(4px + var(--safe-b));
+  background: var(--nav-bg);
+  border-top: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.navitem {
+  gap: 3px;
+  height: 56px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--nav-unselected);
+}
+
+.navitem.on {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+[data-theme='dark'] .navitem.on {
+  color: var(--primary);
+}
+
+.navitem.on::before {
+  display: none;
+}
+
+.nav-dot {
+  top: 7px;
+  right: calc(50% - 17px);
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* ---------- home: the APK's eight category cards ---------- */
+
+.catgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.catcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  height: 72px;
+  padding: 6px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+
+.catcard.on {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.caticon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: var(--primary-12);
+  color: var(--primary);
+}
+
+.catcard b {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.catcard i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+
+/* inline panel under the cards, like categoryContentPanel */
+.panel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accenthead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.accenthead::before {
+  content: '';
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+
+.panel-action {
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* week strip */
+.weekstrip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.daycell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 0 2px;
+  border-radius: 12px;
+}
+
+.daycell .dow {
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.daycell .num {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.daycell.today .num {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.daycell.on .num {
+  box-shadow: none;
+}
+
+.daycell.on .num {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.daycell .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+/* habit pills on the Home card */
+.habitpills {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.habitpills::-webkit-scrollbar {
+  display: none;
+}
+
+.habitpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.habitpill.on {
+  background: var(--ok-soft);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.habitpill.missed {
+  background: var(--danger-soft);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* soft banner rows (monthly report, lifetime goals) */
+.bannerrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--primary-soft);
+  background: linear-gradient(90deg, var(--primary-soft), var(--primary-soft-2));
+  color: var(--ink);
+  text-align: left;
+}
+
+.bannerrow b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.bannerrow span {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.bannerrow .chev {
+  color: var(--primary);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.backuprow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: left;
+}
+
+/* ---------- tracker month grid ---------- */
+
+.tracker-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+
+.tracker-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.habitrow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.habitcells {
+  display: flex;
+  gap: 4px;
+}
+
+.habitcell {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 11px;
+  color: transparent;
+  flex: 0 0 auto;
+}
+
+.habitcell.done {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.habitcell.missed {
+  background: var(--danger-soft);
+  border-color: transparent;
+  color: var(--danger);
+}
+
+.habitcell.today {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.habitcell.future {
+  opacity: 0.45;
+}
+
+/* embedded page bodies (My Self segments) */
+.embed .screen {
+  padding: 0;
+  animation: none;
+}
+
+/* quick-add sheet list */
+.quickrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Tracker grid: the habit name stays pinned while the month scrolls. */
+
+.trackrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hname {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 104px;
+  min-width: 104px;
+  padding-right: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dnum {
+  width: 24px;
+  min-width: 24px;
+  text-align: center;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.embed-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Calendar "black day" and the vault lock screen. */
+.cal-day.blackday {
+  background: #101b1a;
+  color: #f4f7f5;
+  border-color: #101b1a;
+}
+[data-theme='dark'] .cal-day.blackday {
+  background: #000;
+  border-color: #2b3a38;
+}
+.vault-screen .card {
+  margin-top: 4px;
+}
+
+/* "Call Me" incoming-call screen and the My Self quick tools. */
+.callme {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px;
+  text-align: center;
+  color: #f3fbf8;
+  background: radial-gradient(120% 90% at 50% 0%, #0b4a44 0%, #061f1d 55%, #02100f 100%);
+}
+.callme-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  margin: 14px 0 6px;
+}
+.callme-name {
+  font-size: 24px;
+  font-weight: 700;
+}
+.callme-sub {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.callme-actions {
+  display: flex;
+  gap: 44px;
+  margin-top: 34px;
+}
+.callme-btn {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: none;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+.callme-btn.decline {
+  background: #c0392b;
+}
+.callme-btn.answer {
+  background: #1f9d55;
+}
+
+/* Incoming call: matching APK layout (timer, mute, speaker, End Call) */
+.callme-timer {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.callme-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+.callme-actions .callme-btn {
+  margin-top: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.callme-btn.soft {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.callme-btn.soft.on {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------------------------------------------------------------------------
+   One visual rhythm, one type scale, one meaning per colour.
+   Three radii only: 24 for big surfaces, 18 for rows and cards, 12 for
+   controls. Six type steps: 12, 13, 15, 17, 21, 25.
+--------------------------------------------------------------------------- */
+
+:root {
+  --r-lg: 24px;
+  --r-md: 18px;
+  --r-sm: 12px;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --t-1: 12px;
+  --t-2: 13px;
+  --t-3: 15px;
+  --t-4: 17px;
+  --t-5: 21px;
+  --t-6: 25px;
+}
+
+body {
+  font-size: var(--t-3);
+}
+
+.hero,
+.card,
+.panel,
+.bannerrow,
+.catcard {
+  border-radius: var(--r-lg);
+}
+
+.row,
+.quick,
+.stat,
+.doc-card,
+.habitrow,
+.quickrow,
+.hero-stat,
+.weekstrip .daycell {
+  border-radius: var(--r-md);
+}
+
+.tile,
+.btn,
+.btn-sm,
+.input,
+.textarea,
+.select,
+.segmented,
+.mark,
+.empty-icon,
+.caticon,
+.panel-action,
+.icon-btn {
+  border-radius: var(--r-sm);
+}
+
+.sheet {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.screen {
+  /* Room for the floating + button, so it never sits on the last row. */
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 92px);
+}
+
+.topbar-title {
+  font-size: var(--t-6);
+}
+
+.hero-date {
+  font-size: var(--t-6);
+}
+
+.hero-name {
+  font-size: var(--t-2);
+}
+
+.section-title {
+  font-size: var(--t-1);
+}
+
+.row-title {
+  font-size: var(--t-3);
+}
+
+.row-sub,
+.tiny {
+  font-size: var(--t-1);
+}
+
+.empty b {
+  font-size: var(--t-3);
+}
+
+/* Lime means "act", teal means "information". The bar is information. */
+.progress > span {
+  background: var(--teal);
+}
+
+/* ===========================================================================
+   Print: report, statement and one event print as one clean page.
+   =========================================================================== */
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  :root {
+    --bg: #fff;
+    --bg-shell: #fff;
+    --surface: #fff;
+    --ink: #000;
+    --ink-2: #333;
+    --ink-3: #555;
+    --line: #bbb;
+    --line-strong: #888;
+    --chip: #eee;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11.5pt;
+  }
+
+  .sidebar,
+  .bottomnav,
+  .topbar,
+  .fab,
+  .toasts,
+  .offline-bar,
+  .skip-link,
+  .hero-actions,
+  .no-print,
+  button.bannerrow,
+  .panel-action {
+    display: none !important;
+  }
+
+  .app {
+    max-width: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .screen {
+    padding: 0 !important;
+    gap: 10px !important;
+    max-width: none !important;
+    animation: none !important;
+  }
+
+  .hero {
+    color: #000 !important;
+    background: #fff !important;
+    border: 1px solid #000;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 10px !important;
+  }
+
+  .hero-stats,
+  .ring {
+    display: none !important;
+  }
+
+  .card,
+  .row,
+  .stat {
+    background: #fff !important;
+    border: 1px solid #bbb !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  a {
+    text-decoration: none;
+    color: #000;
+  }
+
+  .print-title {
+    font-size: 18pt;
+    font-weight: 700;
+    margin-bottom: 2mm;
+  }
+
+  .print-meta {
+    font-size: 9pt;
+    color: #444;
+    margin-bottom: 6mm;
+  }
+
+  table.print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+
+  table.print-table th {
+    text-align: left;
+    border-bottom: 1.5px solid #000;
+    padding: 2mm 2mm;
+  }
+
+  table.print-table td {
+    border-bottom: 1px solid #ccc;
+    padding: 1.8mm 2mm;
+  }
+}

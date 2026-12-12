@@ -1,0 +1,425 @@
+/* ---------------------------------------------------------------------------
+   Two shells, one app.
+   Phones keep the APK shell: header on top, fixed bottom bar, full-height pages.
+   Wide screens (900px and up) get a website shell: left side menu, page title
+   area, wider content, centred dialogs, no bottom bar.
+--------------------------------------------------------------------------- */
+
+.sidebar {
+  display: none;
+}
+
+/* Home has its own hero card on a phone, so it needs no header there. */
+.topbar-home {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  body {
+    background: var(--bg-shell);
+  }
+
+  /* ---------- page ---------- */
+
+  .app {
+    max-width: 1220px;
+    padding: 0 28px 56px 300px;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* ---------- side menu ---------- */
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: max(0px, calc(50% - 610px));
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: 272px;
+    height: 100dvh;
+    padding: 20px 14px 14px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 16px;
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    flex: 0 0 auto;
+  }
+
+  .brand-text b {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .brand-text span {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  .side-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    margin-bottom: 6px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--chip);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .side-search:hover {
+    background: var(--primary-soft);
+    color: var(--ink);
+  }
+
+  /* The menu scrolls, the brand and the footer stay put. */
+  .side-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0 -6px;
+    padding: 0 6px;
+    scrollbar-width: thin;
+  }
+
+  .side-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .side-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+
+  .side-group {
+    margin-top: 6px;
+  }
+
+  .side-label {
+    padding: 12px 12px 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .sideitem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 12px;
+    margin-bottom: 2px;
+    border-radius: 12px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .sideitem:hover {
+    background: var(--primary-soft);
+    color: var(--ink);
+  }
+
+  .sideitem.on {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .sideitem .nav-dot {
+    position: static;
+    margin-left: auto;
+    box-shadow: none;
+  }
+
+  .side-foot {
+    margin-top: 10px;
+    padding: 12px 12px 4px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+
+  /* ---------- title bar and content ---------- */
+
+  .topbar-home {
+    display: flex;
+  }
+
+  /* Solid title-bar background: no 1 px gap shows while the page scrolls. */
+  .topbar {
+    top: -1px;
+    min-height: 0;
+    padding: 18px 0 8px;
+    background: var(--bg-shell);
+    align-items: center;
+  }
+
+  .topbar-title {
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 0;
+  }
+
+  .topbar-sub {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .topbar .icon-btn {
+    margin-left: 0;
+  }
+
+  main {
+    min-height: 55dvh;
+  }
+
+  .screen {
+    max-width: 880px;
+    padding: 14px 0 40px;
+    gap: 16px;
+    animation: none;
+  }
+
+  .section-title {
+    font-size: 12px;
+  }
+
+  /* The title bar already has search and profile, so the hero needs no repeat. */
+  .hero-actions {
+    display: none;
+  }
+
+  /* The wide screens use lists and grids instead of a phone column. */
+  .catgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .card:hover {
+    border-color: var(--line-strong);
+  }
+
+  /* Rows lift on hover, like the phone's tap. */
+  .row,
+  .quick,
+  .doc-card,
+  .catcard {
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .row:hover,
+  .quick:hover,
+  .doc-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ---------- floating button and bottom bar ---------- */
+
+  .bottomnav {
+    display: none;
+  }
+
+  .fab {
+    right: max(28px, calc(50% - 582px));
+    bottom: 28px;
+  }
+
+  /* ---------- dialogs: centre them like a website modal ---------- */
+
+  .sheet {
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    max-width: 540px;
+    max-height: 84dvh;
+    border-radius: 22px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
+    animation: fade-in 0.16s ease;
+  }
+
+  .sheet-grip {
+    display: none;
+  }
+
+  .sheet-foot {
+    padding-bottom: 16px;
+  }
+
+  .toasts {
+    bottom: 28px;
+  }
+}
+
+/* Five board columns fit side by side on a wide screen. */
+@media (min-width: 1200px) {
+  .board {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  /* Documents get a real grid instead of the two phone columns. */
+  .doc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc-thumb {
+    height: 72px;
+  }
+
+  /* Lists can use the room on a wide screen. */
+  .screen .list {
+    gap: 6px;
+  }
+
+  .screen .row {
+    padding: 10px 14px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Desktop tables (900px and up only). Phones keep the card rows.
+   The mobile row lists hide here; the real <table> shows.
+--------------------------------------------------------------------------- */
+
+.desktop-table-card,
+.report-habits-table,
+.report-routines-table {
+  display: none;
+}
+
+/* Phone-only Report rows; their desktop form is the table below. */
+.report-mobile-habits {
+  display: grid;
+  gap: 4px;
+}
+
+.report-mobile-routines {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .data-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--chip);
+    white-space: nowrap;
+  }
+
+  .data-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .data-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .data-table tfoot td {
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 0;
+    background: var(--chip);
+  }
+
+  .data-table-clickable tbody tr {
+    cursor: pointer;
+  }
+
+  .data-table-clickable tbody tr:hover td {
+    background: var(--primary-soft);
+  }
+
+  .cell-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+  }
+
+  .cell-note {
+    color: var(--ink-2);
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Phone lists out, tables in — only on wide screens. */
+  .khata-people-mobile,
+  .statement-mobile,
+  .report-mobile-habits,
+  .report-mobile-routines {
+    display: none;
+  }
+
+  .desktop-table-card {
+    display: block;
+  }
+
+  .report-habits-table,
+  .report-routines-table {
+    display: table;
+  }
+}

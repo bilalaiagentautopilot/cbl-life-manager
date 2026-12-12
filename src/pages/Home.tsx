@@ -1,0 +1,1196 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Icon, type IconName } from '../components/Icon'
+import { Check, Ring, Sheet } from '../components/ui'
+import { useStore } from '../lib/store'
+import {
+  addDays,
+  daysBetween,
+  fullDate,
+  hijriDate,
+  minutesOf,
+  monthLabel,
+  nextRepeatDate,
+  occursOn,
+  parseDay,
+  relDay,
+  timeLabel,
+  todayKey,
+} from '../lib/dates'
+import { activeStreak, bestDay, dayScores, habitStreak } from '../lib/streaks'
+import { permissionState, requestNotificationPermission } from '../lib/notifications'
+import { newId, remove, upsert } from '../lib/util'
+import { cycleMark, markOf, setMark, toggleDone, type Mark } from '../lib/marks'
+import { formatMoney } from '../lib/util'
+import { listSnapshots, snapshotLabel } from '../lib/snapshots'
+import { addCall, callLabel, listCalls, removeCall, type ScheduledCall } from '../lib/calls'
+import type { Habit, KhataEntry, Note, Task, WorkItem } from '../types'
+
+interface TodayRow {
+  key: string
+  mins: number
+  title: string
+  sub: string
+  icon: IconName
+  done: boolean
+  onToggle?: () => void
+  to?: string
+}
+
+type PanelKey =
+  | 'task'
+  | 'habit'
+  | 'routine'
+  | 'event'
+  | 'expiry'
+  | 'khata'
+  | 'note'
+  | 'call'
+
+const CARD_ROUTES: Record<PanelKey, string> = {
+  task: '/tasks',
+  habit: '/tracker',
+  routine: '/routines',
+  event: '/events',
+  expiry: '/self',
+  khata: '/khata',
+  note: '/notes',
+  call: '/settings',
+}
+
+function scheduled(item: WorkItem, key: string): boolean {
+  if (item.type !== 'daily') return true
+  return (item.days & (1 << ((parseDay(key).getDay() + 6) % 7))) !== 0
+}
+
+export default function Home() {
+  const { state, update, toast } = useStore()
+  const navigate = useNavigate()
+  const today = todayKey()
+
+  const [selected, setSelected] = useState(today)
+  const [panel, setPanel] = useState<PanelKey | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [workMode, setWorkMode] = useState<'daily' | 'weekly' | 'monthly'>('daily')
+  const [calls, setCalls] = useState<ScheduledCall[]>(() => listCalls())
+  const [callOpen, setCallOpen] = useState(false)
+  const [callName, setCallName] = useState('')
+  const [callSub, setCallSub] = useState('CBL Life Manager reminder')
+  const [callWhen, setCallWhen] = useState(() => {
+    const date = new Date(Date.now() + 10 * 60000)
+    return {
+      date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+        date.getDate(),
+      ).padStart(2, '0')}`,
+      time: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+    }
+  })
+
+  useEffect(() => {
+    const refresh = () => setCalls(listCalls())
+    window.addEventListener('cbl-calls-change', refresh)
+    return () => window.removeEventListener('cbl-calls-change', refresh)
+  }, [])
+
+  const dueToday = state.tasks.filter((task) => task.date === today)
+  const doneToday = dueToday.filter((task) => task.done).length
+  const habits = state.habits
+  const habitDone = habits.filter((habit) => habit.checks[today]).length
+  const routinesToday = state.work.filter((item) => scheduled(item, today))
+  const routinesDone = routinesToday.filter((item) => item.checks[today]).length
+  const eventsToday = state.events.filter((event) => occursOn(event.date, event.repeat, today))
+
+  const [capture, setCapture] = useState('')
+  const [perm, setPerm] = useState(() => permissionState())
+  const [firstRunHidden, setFirstRunHidden] = useState(() => {
+    try {
+      return localStorage.getItem('cbl_first_run_done') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const hijri = hijriDate()
+  const dayOfMonth = parseDay(today).getDate()
+  const daysInMonth = new Date(parseDay(today).getFullYear(), parseDay(today).getMonth() + 1, 0).getDate()
+  const openTasks = dueToday.filter((task) => !task.done).length
+  const scores = dayScores(state)
+  const topDay = bestDay(scores)
+  const bestHabitStreak = habits.reduce((best, habit) => Math.max(best, habitStreak(habit.checks)), 0)
+  const streakDays = activeStreak(state)
+  const firstRun =
+    !firstRunHidden && state.tasks.length === 0 && state.habits.length === 0 && state.work.length === 0
+  const ringLabel = dueToday.length
+    ? 'tasks'
+    : routinesToday.length
+      ? 'routines'
+      : habits.length
+        ? 'habits'
+        : 'today'
+
+  const progress = dueToday.length
+    ? doneToday / dueToday.length
+    : routinesToday.length
+      ? routinesDone / routinesToday.length
+      : habits.length
+        ? habitDone / habits.length
+        : 0
+
+  const weekStart = addDays(today, -((parseDay(today).getDay() + 6) % 7))
+  const weekDays = useMemo(
+    () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
+    [weekStart],
+  )
+  const dayEvents = state.events
+    .filter((event) => occursOn(event.date, event.repeat, selected))
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'))
+  const dayTasks = state.tasks.filter((task) => task.date === selected)
+
+  const expiring = state.expiry
+    .filter((item) => {
+      const away = daysBetween(today, item.date)
+      return away >= 0 && away <= 30
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))
+
+  const khataBalance = state.khata.reduce(
+    (sum, entry) => sum + (entry.kind === 'gave' || entry.kind === 'paid' ? entry.amount : -entry.amount),
+    0,
+  )
+  const khataDue = state.khata.filter((entry) => entry.due && entry.due <= today).length
+  const openLetter = state.letters.some((letter) => letter.openAt <= Date.now())
+  const lastSnapshot = listSnapshots()[0]
+
+  const cards: { key: PanelKey; label: string; value: string; icon: IconName }[] = [
+    { key: 'task', label: 'Task', value: `${doneToday}/${dueToday.length}`, icon: 'tasks' },
+    {
+      key: 'habit',
+      label: 'Habit',
+      value: `${habitDone}/${habits.length}`,
+      icon: 'tracker',
+    },
+    {
+      key: 'routine',
+      label: 'Routine',
+      value: `${routinesDone}/${routinesToday.length}`,
+      icon: 'repeat',
+    },
+    { key: 'event', label: 'Event', value: String(eventsToday.length), icon: 'events' },
+    { key: 'expiry', label: 'Expiry', value: String(expiring.length), icon: 'notification' },
+    {
+      key: 'khata',
+      label: 'Khata',
+      value: formatMoney(khataBalance, state.settings.currency, state.settings.currencyPosition),
+      icon: 'currency',
+    },
+    { key: 'note', label: 'Note', value: String(state.notes.length), icon: 'note' },
+    { key: 'call', label: 'Call Me', value: String(calls.length), icon: 'call' },
+  ]
+
+  const workItems = state.work.filter((item) => item.type === workMode)
+
+  const toggleTask = (task: Task) => {
+    const before = { done: task.done, date: task.date }
+    update((draft) => {
+      const target = draft.tasks.find((item) => item.id === task.id)
+      if (!target) return
+      if (target.done) {
+        target.done = false
+      } else if (target.repeat) {
+        // Same rule as the Tasks screen: a repeat moves on instead of closing.
+        target.date = nextRepeatDate(target.date, target.repeat)
+        target.done = false
+      } else {
+        target.done = true
+      }
+      target.updatedAt = Date.now()
+    })
+    toast(
+      before.done ? 'Task reopened' : task.repeat ? 'Done — moved to the next one' : 'Task done',
+      {
+        label: 'Undo',
+        run: () =>
+          update((draft) => {
+            const target = draft.tasks.find((item) => item.id === task.id)
+            if (!target) return
+            target.done = before.done
+            target.date = before.date
+            target.updatedAt = Date.now()
+          }),
+      },
+    )
+  }
+
+  const cycleHabit = (habit: Habit) => {
+    const before = markOf(habit, today)
+    const next: Mark = before === 'none' ? 'done' : before === 'done' ? 'missed' : 'none'
+    update((draft) => {
+      const target = draft.habits.find((item) => item.id === habit.id)
+      if (!target) return
+      cycleMark(target, today)
+      target.updatedAt = Date.now()
+    })
+    toast(`${habit.name} ${next === 'done' ? 'done' : next === 'missed' ? 'marked missed' : 'mark cleared'}`, {
+      label: 'Undo',
+      run: () =>
+        update((draft) => {
+          const target = draft.habits.find((item) => item.id === habit.id)
+          if (!target) return
+          setMark(target, today, before)
+          target.updatedAt = Date.now()
+        }),
+    })
+  }
+
+  const toggleRoutine = (item: WorkItem, key: string) => {
+    const before = Boolean(item.checks[key])
+    update((draft) => {
+      const target = draft.work.find((entry) => entry.id === item.id)
+      if (!target) return
+      toggleDone(target, key)
+      target.updatedAt = Date.now()
+    })
+    toast(before ? 'Routine reopened' : 'Routine done', {
+      label: 'Undo',
+      run: () =>
+        update((draft) => {
+          const target = draft.work.find((entry) => entry.id === item.id)
+          if (!target) return
+          setMark(target, key, before ? 'done' : 'none')
+          target.updatedAt = Date.now()
+        }),
+    })
+  }
+
+  const submitCapture = () => {
+    const raw = capture.trim()
+    if (!raw) return
+    const sign = raw[0]
+    const body = raw.slice(1).trim()
+    if (!'#!$'.includes(sign)) {
+      toast('Start with # for a task, ! for a note, $ for khata')
+      return
+    }
+    if (!body) {
+      toast('Add some words after the sign')
+      return
+    }
+    if (sign === '#') {
+      const task: Task = {
+        id: newId(),
+        text: body,
+        done: false,
+        category: state.categories[0] ?? 'Personal',
+        date: today,
+        time: '',
+        priority: '',
+        repeat: '',
+        reminderMinutes: -1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }
+      update((draft) => {
+        draft.tasks = upsert(draft.tasks, task)
+      })
+      toast('Task added', {
+        label: 'Undo',
+        run: () =>
+          update((draft) => {
+            draft.tasks = remove(draft.tasks, task.id)
+          }),
+      })
+    } else if (sign === '!') {
+      const note: Note = {
+        id: newId(),
+        text: body,
+        tags: [],
+        pinned: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }
+      update((draft) => {
+        draft.notes = upsert(draft.notes, note)
+      })
+      toast('Note saved', {
+        label: 'Undo',
+        run: () =>
+          update((draft) => {
+            draft.notes = remove(draft.notes, note.id)
+          }),
+      })
+    } else {
+      const match = body.match(/^(.*\D)\s+(\d+(?:\.\d+)?)$/)
+      if (!match) {
+        toast('Write a name and an amount, like $ Ali 500')
+        return
+      }
+      const entry: KhataEntry = {
+        id: newId(),
+        person: match[1].trim(),
+        kind: 'gave',
+        amount: Number(match[2]),
+        date: today,
+        note: '',
+        due: '',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }
+      update((draft) => {
+        draft.khata = upsert(draft.khata, entry)
+      })
+      toast(`${entry.person} added to khata`, {
+        label: 'Undo',
+        run: () =>
+          update((draft) => {
+            draft.khata = remove(draft.khata, entry.id)
+          }),
+      })
+    }
+    setCapture('')
+  }
+
+  // One list for the day: tasks, routines, habits and events, in time order.
+  const timeline: TodayRow[] = [
+    ...dueToday.map((task) => ({
+      key: `task-${task.id}`,
+      mins: minutesOf(task.time),
+      title: task.text,
+      sub: [task.time ? timeLabel(task.time) : 'Any time', task.category].filter(Boolean).join(' · '),
+      icon: 'tasks' as IconName,
+      done: task.done,
+      onToggle: () => toggleTask(task),
+    })),
+    ...routinesToday.map((item) => ({
+      key: `work-${item.id}`,
+      mins: -1,
+      title: item.text,
+      sub: 'Routine',
+      icon: 'repeat' as IconName,
+      done: Boolean(item.checks[today]),
+      onToggle: () => toggleRoutine(item, today),
+    })),
+    ...habits.map((habit) => ({
+      key: `habit-${habit.id}`,
+      mins: -1,
+      title: habit.name,
+      sub: 'Habit',
+      icon: 'tracker' as IconName,
+      done: Boolean(habit.checks[today]),
+      onToggle: () => cycleHabit(habit),
+    })),
+    ...eventsToday.map((event) => ({
+      key: `event-${event.id}`,
+      mins: minutesOf(event.time),
+      title: event.title,
+      sub: event.time ? timeLabel(event.time) : 'All day',
+      icon: 'events' as IconName,
+      done: false,
+      to: '/events',
+    })),
+  ].sort((a, b) => (a.mins < 0 ? 9999 : a.mins) - (b.mins < 0 ? 9999 : b.mins) || a.title.localeCompare(b.title))
+
+  const name = state.profile.name || state.settings.displayName
+  const display = name ? `Assalam-o-Alaikum, ${name.split(' ')[0]}` : 'Assalam-o-Alaikum'
+  const month = monthLabel(parseDay(today).getFullYear(), parseDay(today).getMonth())
+
+  const panelCount: Record<PanelKey, number> = {
+    task: dueToday.length,
+    habit: habits.length,
+    routine: routinesToday.length,
+    event: eventsToday.length,
+    expiry: expiring.length,
+    khata: state.khata.length,
+    note: state.notes.length,
+    call: calls.length,
+  }
+
+  return (
+    <div className="screen home">
+      <section className="hero">
+        <div className="hero-top">
+          <span className="hero-eyebrow">CBL LIFE MANAGER</span>
+          <div className="hero-actions">
+            <Link className="hero-icon" to="/search" aria-label="Search">
+              <Icon name="search" size={18} />
+            </Link>
+            <Link className="hero-icon" to="/settings" aria-label="Settings">
+              <Icon name="settings" size={18} />
+            </Link>
+          </div>
+        </div>
+
+        <div className="hero-top" style={{ marginTop: 2 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p className="hero-date">{fullDate(today).replace(/^\w+, /, '')}</p>
+            <p className="hero-name">{display}</p>
+            {hijri ? (
+              <p className="hero-eyebrow" style={{ marginTop: 6, letterSpacing: 0 }}>
+                {hijri}
+              </p>
+            ) : null}
+          </div>
+          <div style={{ display: 'grid', justifyItems: 'center', gap: 2 }}>
+            <Ring value={progress} size={82} />
+            <span className="hero-eyebrow" style={{ letterSpacing: 0 }}>
+              {ringLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="hero-stats">
+          <div className="hero-stat">
+            <b>
+              {doneToday}/{dueToday.length}
+            </b>
+            <span>tasks</span>
+          </div>
+          <div className="hero-stat">
+            <b>{eventsToday.length}</b>
+            <span>events</span>
+          </div>
+          <div className="hero-stat">
+            <b>
+              {habitDone}/{habits.length}
+            </b>
+            <span>habits</span>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 12 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: 8,
+              fontSize: 11.5,
+              color: 'rgba(255,255,255,0.78)',
+            }}
+          >
+            <span>
+              Day {dayOfMonth} of {daysInMonth}
+            </span>
+            <span>
+              {openTasks} task{openTasks === 1 ? '' : 's'} open
+            </span>
+          </div>
+          <div
+            className="progress"
+            style={{ marginTop: 6, background: 'rgba(255,255,255,0.2)' }}
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={daysInMonth}
+            aria-valuenow={dayOfMonth}
+            aria-label={`Day ${dayOfMonth} of ${daysInMonth}`}
+          >
+            <span
+              style={{
+                width: `${Math.round((dayOfMonth / daysInMonth) * 100)}%`,
+                background: 'var(--accent)',
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {perm === 'default' ? (
+        <section className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="tile amber">
+            <Icon name="notification" size={18} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p className="row-title">Reminders need permission</p>
+            <p className="row-sub">Allow notifications so tasks and events can alert you.</p>
+          </div>
+          <button
+            className="btn btn-accent btn-sm"
+            onClick={async () => {
+              const result = await requestNotificationPermission()
+              setPerm(result)
+              toast(result === 'granted' ? 'Reminders are on' : 'You can turn this on in Settings')
+            }}
+            type="button"
+          >
+            Allow
+          </button>
+        </section>
+      ) : null}
+
+      {firstRun ? (
+        <section className="card" style={{ display: 'grid', gap: 10 }}>
+          <div className="section-head" style={{ marginTop: 0 }}>
+            <h2 className="accenthead">Start here</h2>
+            <button
+              className="section-link"
+              onClick={() => {
+                setFirstRunHidden(true)
+                try {
+                  localStorage.setItem('cbl_first_run_done', '1')
+                } catch {
+                  // Private mode: hide it for this session only.
+                }
+              }}
+              type="button"
+            >
+              Hide
+            </button>
+          </div>
+          <p className="tiny">Three small steps and the app starts working for you.</p>
+          {[
+            { n: 1, label: 'Add one task', hint: 'Something for today', to: '/tasks' },
+            { n: 2, label: 'Add one habit', hint: 'A thing you repeat', to: '/tracker' },
+            { n: 3, label: 'Set a backup reminder', hint: 'Snapshots keep your data safe', to: '/settings' },
+          ].map((step) => (
+            <button
+              key={step.n}
+              className="quickrow"
+              onClick={() => navigate(step.to)}
+              type="button"
+            >
+              <span className="tile lime">{step.n}</span>
+              <span style={{ display: 'grid', gap: 2, flex: 1, textAlign: 'left' }}>
+                <b style={{ fontSize: 13.5 }}>{step.label}</b>
+                <span className="tiny" style={{ fontWeight: 400 }}>
+                  {step.hint}
+                </span>
+              </span>
+              <Icon name="chevron" size={16} />
+            </button>
+          ))}
+        </section>
+      ) : null}
+
+      <section className="card" style={{ display: 'grid', gap: 8 }}>
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Quick capture</h2>
+          <span className="tiny"># task · ! note · $ khata</span>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input
+            className="input"
+            placeholder="# Call Ali, ! idea, $ Ali 500"
+            value={capture}
+            onChange={(event) => setCapture(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') submitCapture()
+            }}
+            aria-label="Quick capture: hash for a task, exclamation for a note, dollar for khata"
+          />
+          <button className="btn btn-accent" onClick={submitCapture} aria-label="Add from quick capture">
+            <Icon name="plus" size={18} />
+          </button>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Today</h2>
+          <span className="tiny">
+            {timeline.length} {timeline.length === 1 ? 'item' : 'items'}
+          </span>
+        </div>
+        <div className="list" style={{ marginTop: 8 }}>
+          {timeline.map((row) =>
+            row.onToggle ? (
+              <div className="row" key={row.key}>
+                <Check on={row.done} onClick={row.onToggle} label={`Toggle ${row.title}`} />
+                <div className="row-main">
+                  <p className={`row-title ${row.done ? 'done' : ''}`}>{row.title}</p>
+                  <p className="row-sub">{row.sub}</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="row"
+                key={row.key}
+                onClick={() => navigate(row.to ?? '/events')}
+                type="button"
+              >
+                <span className="tile">
+                  <Icon name={row.icon} size={17} />
+                </span>
+                <div className="row-main">
+                  <p className="row-title">{row.title}</p>
+                  <p className="row-sub">{row.sub}</p>
+                </div>
+              </button>
+            ),
+          )}
+          {timeline.length === 0 ? (
+            <>
+              <p className="tiny">Nothing for today yet.</p>
+              <button
+                className="btn btn-accent btn-sm"
+                style={{ justifySelf: 'start' }}
+                onClick={() => navigate('/tasks')}
+                type="button"
+              >
+                <Icon name="plus" size={16} /> Add a task for today
+              </button>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="segmented" style={{ marginTop: 0 }}>
+        {(['daily', 'weekly', 'monthly'] as const).map((mode) => (
+          <button
+            key={mode}
+            className={mode === workMode ? 'on' : ''}
+            onClick={() => setWorkMode(mode)}
+            type="button"
+          >
+            {mode[0].toUpperCase() + mode.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      <div className="catgrid">
+        {cards.map((card) => (
+          <button
+            key={card.key}
+            className={`catcard ${panel === card.key ? 'on' : ''}`}
+            onClick={() => setPanel(panel === card.key ? null : card.key)}
+            type="button"
+          >
+            <span className="caticon">
+              <Icon name={card.icon} size={16} />
+            </span>
+            <b>{card.label}</b>
+            <i>{card.value}</i>
+          </button>
+        ))}
+      </div>
+
+      {panel ? (
+        <section className="panel">
+          <div className="panel-head">
+            <h2 className="accenthead">{cards.find((card) => card.key === panel)?.label}</h2>
+            <button
+              className="panel-action"
+              onClick={() => {
+                if (panel === 'call') setCallOpen(true)
+                else navigate(CARD_ROUTES[panel])
+              }}
+              type="button"
+            >
+              + Add
+            </button>
+          </div>
+
+          <div className="list" style={{ marginTop: 8 }}>
+            {panel === 'task'
+              ? dueToday.slice(0, 5).map((task) => (
+                  <div className="row" key={task.id}>
+                    <Check
+                      on={task.done}
+                      onClick={() => toggleTask(task)}
+                      label={`Complete ${task.text}`}
+                    />
+                    <div className="row-main">
+                      <p className={`row-title ${task.done ? 'done' : ''}`}>{task.text}</p>
+                      <p className="row-sub">
+                        {task.time ? timeLabel(task.time) : 'Any time'}
+                        {task.category ? ` · ${task.category}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              : null}
+
+            {panel === 'habit'
+              ? habits.map((habit) => {
+                  const done = Boolean(habit.checks[today])
+                  const missed = Boolean(habit.missed[today])
+                  return (
+                    <button
+                      className="row"
+                      key={habit.id}
+                      onClick={() => cycleHabit(habit)}
+                      type="button"
+                    >
+                      <span className={`check ${done ? 'on' : ''}`}>
+                        <Icon name={done ? 'check' : missed ? 'close' : 'check'} size={13} />
+                      </span>
+                      <div className="row-main">
+                        <p className="row-title">{habit.name}</p>
+                        <p className="row-sub">{done ? 'Done today' : missed ? 'Missed today' : 'Not marked'}</p>
+                      </div>
+                    </button>
+                  )
+                })
+              : null}
+
+            {panel === 'routine'
+              ? routinesToday.map((item) => (
+                  <div className="row" key={item.id}>
+                    <Check
+                      on={Boolean(item.checks[today])}
+                      onClick={() => toggleRoutine(item, today)}
+                      label={`Complete ${item.text}`}
+                    />
+                    <div className="row-main">
+                      <p className={`row-title ${item.checks[today] ? 'done' : ''}`}>{item.text}</p>
+                      <p className="row-sub">{item.type} routine</p>
+                    </div>
+                  </div>
+                ))
+              : null}
+
+            {panel === 'event'
+              ? eventsToday.map((event) => (
+                  <button className="row" key={event.id} onClick={() => navigate('/events')} type="button">
+                    <span className="tile">
+                      <Icon name="events" size={17} />
+                    </span>
+                    <div className="row-main">
+                      <p className="row-title">{event.title}</p>
+                      <p className="row-sub">{event.time ? timeLabel(event.time) : 'All day'}</p>
+                    </div>
+                  </button>
+                ))
+              : null}
+
+            {panel === 'expiry'
+              ? expiring.slice(0, 5).map((item) => (
+                  <button
+                    className="row"
+                    key={item.id}
+                    onClick={() => navigate('/self')}
+                    type="button"
+                  >
+                    <span className="tile amber">
+                      <Icon name="notification" size={17} />
+                    </span>
+                    <div className="row-main">
+                      <p className="row-title">{item.name}</p>
+                      <p className="row-sub">
+                        {relDay(item.date)} · {item.kind}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              : null}
+
+            {panel === 'khata'
+              ? state.khata
+                  .slice()
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .slice(0, 5)
+                  .map((entry) => (
+                    <button className="row" key={entry.id} onClick={() => navigate('/khata')} type="button">
+                      <span className="tile">
+                        <Icon name="currency" size={17} />
+                      </span>
+                      <div className="row-main">
+                        <p className="row-title">{entry.person}</p>
+                        <p className="row-sub">
+                          {entry.kind} · {relDay(entry.date)}
+                        </p>
+                      </div>
+                      <b style={{ fontSize: 13 }}>
+                        {formatMoney(
+                          entry.kind === 'gave' || entry.kind === 'paid' ? entry.amount : -entry.amount,
+                          state.settings.currency,
+                          state.settings.currencyPosition,
+                        )}
+                      </b>
+                    </button>
+                  ))
+              : null}
+
+            {panel === 'note'
+              ? state.notes.slice(0, 4).map((note) => (
+                  <button className="row" key={note.id} onClick={() => navigate('/notes')} type="button">
+                    <span className="tile lime">
+                      <Icon name="note" size={17} />
+                    </span>
+                    <div className="row-main">
+                      <p className="row-title">{note.text.slice(0, 60)}</p>
+                      <p className="row-sub">{relDay(new Date(note.updatedAt).toISOString().slice(0, 10))}</p>
+                    </div>
+                  </button>
+                ))
+              : null}
+
+            {panel === 'call'
+              ? calls.map((call) => (
+                  <div className="row" key={call.id}>
+                    <span className="tile lime">
+                      <Icon name="call" size={17} />
+                    </span>
+                    <div className="row-main">
+                      <p className="row-title">{call.callerName}</p>
+                      <p className="row-sub">
+                        {call.callerSubtitle || 'Call Me'} · {callLabel(call)}
+                      </p>
+                    </div>
+                    <button
+                      className="icon-btn"
+                      style={{ width: 30, height: 30, color: 'var(--danger)' }}
+                      aria-label="Remove call"
+                      onClick={() => removeCall(call.id)}
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </div>
+                ))
+              : null}
+          </div>
+
+          {panel && panelCount[panel] === 0 ? (
+            <p className="tiny" style={{ marginTop: 10, textAlign: 'center' }}>
+              No items found.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="card">
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="section-title">{month}</h2>
+          <button className="panel-action" onClick={() => navigate('/calendar')} type="button">
+            Month
+          </button>
+        </div>
+        <div className="weekstrip">
+          {weekDays.map((day) => {
+            const date = parseDay(day)
+            const hasEvent = state.events.some((event) => occursOn(event.date, event.repeat, day))
+            return (
+              <button
+                key={day}
+                className={`daycell ${day === selected ? 'on' : ''} ${day === today ? 'today' : ''}`}
+                onClick={() => setSelected(day)}
+                type="button"
+              >
+                <span className="dow">{['M', 'T', 'W', 'T', 'F', 'S', 'S'][(date.getDay() + 6) % 7]}</span>
+                <span className="num">{date.getDate()}</span>
+                {hasEvent ? <span className="dot" /> : null}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Events &amp; tasks</h2>
+          <Link className="section-link" to="/calendar">
+            Calendar
+          </Link>
+        </div>
+        <div className="list" style={{ marginTop: 8 }}>
+          {dayEvents.map((event) => (
+            <button className="row" key={event.id} onClick={() => navigate('/events')} type="button">
+              <span className="tile">
+                <Icon name="events" size={17} />
+              </span>
+              <div className="row-main">
+                <p className="row-title">{event.title}</p>
+                <p className="row-sub">{event.time ? timeLabel(event.time) : 'All day'}</p>
+              </div>
+            </button>
+          ))}
+          {dayTasks.map((task) => (
+            <div className="row" key={task.id}>
+              <Check on={task.done} onClick={() => toggleTask(task)} label={`Complete ${task.text}`} />
+              <div className="row-main">
+                <p className={`row-title ${task.done ? 'done' : ''}`}>{task.text}</p>
+                <p className="row-sub">{task.time ? timeLabel(task.time) : 'Task'}</p>
+              </div>
+            </div>
+          ))}
+          {dayEvents.length === 0 && dayTasks.length === 0 ? (
+            <p className="tiny" style={{ padding: '6px 0' }}>
+              No events or tasks for this date.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <button className="bannerrow" onClick={() => navigate('/self')} type="button">
+        <Icon name="notification" size={20} />
+        <span style={{ flex: 1 }}>
+          <b>Expiry brain</b>
+          <span>
+            {expiring.length
+              ? `${expiring.length} thing${expiring.length === 1 ? '' : 's'} expiring${
+                  expiring[0] ? ` · next ${relDay(expiring[0].date)}` : ''
+                }`
+              : 'Nothing expiring in the next 30 days · add a date'}
+          </span>
+        </span>
+        <span className="chev">›</span>
+      </button>
+
+      <section className="card">
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Habits</h2>
+          <Link className="section-link" to="/tracker/insights">
+            Insights ›
+          </Link>
+        </div>
+        <p className="tiny" style={{ marginTop: 2 }}>
+          {habits.length
+            ? `${habitDone} of ${habits.length} done today`
+            : 'No habits yet. Tap to add your first one.'}
+        </p>
+        {habits.length ? (
+          <div className="habitpills">
+            {habits.map((habit) => {
+              const done = Boolean(habit.checks[today])
+              const missed = Boolean(habit.missed[today])
+              return (
+                <button
+                  key={habit.id}
+                  className={`habitpill ${done ? 'on' : missed ? 'missed' : ''}`}
+                  onClick={() => cycleHabit(habit)}
+                  type="button"
+                >
+                  <Icon name={done ? 'check' : missed ? 'close' : 'tracker'} size={13} />
+                  {habit.name}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <button className="btn btn-soft btn-sm" style={{ marginTop: 8 }} onClick={() => navigate('/tracker')}>
+            Add your first habit
+          </button>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Streaks</h2>
+          <Link className="section-link" to="/tracker/insights">
+            Insights ›
+          </Link>
+        </div>
+        <div className="stats" style={{ marginTop: 8 }}>
+          <div className="stat">
+            <b>{streakDays}</b>
+            <span>day streak</span>
+          </div>
+          <div className="stat">
+            <b>{bestHabitStreak}</b>
+            <span>best habit run</span>
+          </div>
+          <div className="stat">
+            <b>{topDay ? topDay.done : 0}</b>
+            <span>best day</span>
+          </div>
+        </div>
+        <p className="tiny" style={{ marginTop: 8 }}>
+          {topDay
+            ? `Your best day was ${topDay.label} with ${topDay.done} ticks.`
+            : 'Tick a habit or routine and these numbers start.'}
+        </p>
+      </section>
+
+      <section className="card">
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Routine</h2>
+          <button className="panel-action" onClick={() => navigate('/routines/settings')} type="button">
+            Routine settings
+          </button>
+        </div>
+        <p className="tiny" style={{ marginTop: 2 }}>
+          {routinesDone} of {routinesToday.length} done today
+        </p>
+        <div className="chip-row" style={{ marginTop: 8 }}>
+          {(['daily', 'weekly', 'monthly'] as const).map((mode) => (
+            <button
+              key={mode}
+              className={`chip ${mode === workMode ? 'on' : ''}`}
+              onClick={() => setWorkMode(mode)}
+              type="button"
+            >
+              {mode[0].toUpperCase() + mode.slice(1)}
+            </button>
+          ))}
+        </div>
+        <div className="list" style={{ marginTop: 8 }}>
+          {workItems.slice(0, 4).map((item) => (
+            <div className="row" key={item.id}>
+              <Check
+                on={Boolean(item.checks[today])}
+                onClick={() => toggleRoutine(item, today)}
+                label={`Complete ${item.text}`}
+              />
+              <div className="row-main">
+                <p className={`row-title ${item.checks[today] ? 'done' : ''}`}>{item.text}</p>
+              </div>
+            </div>
+          ))}
+          {workItems.length === 0 ? (
+            <p className="tiny">No {workMode} routine yet.</p>
+          ) : null}
+        </div>
+        <Link className="section-link" to="/routines" style={{ display: 'block', marginTop: 10 }}>
+          View all routines ›
+        </Link>
+      </section>
+
+      <button className="bannerrow" onClick={() => navigate('/self')} type="button">
+        <Icon name="goal" size={20} />
+        <span style={{ flex: 1 }}>
+          <b>Lifetime Goals</b>
+          <span>One-time life goals</span>
+        </span>
+        <span className="chev">›</span>
+      </button>
+
+      {openLetter ? (
+        <button className="bannerrow" onClick={() => navigate('/self')} type="button">
+          <Icon name="note" size={20} />
+          <span style={{ flex: 1 }}>
+            <b>A letter from past-you is open</b>
+            <span>Open My Self → Letter and read what you wrote.</span>
+          </span>
+          <span className="chev">›</span>
+        </button>
+      ) : null}
+
+      <button className="bannerrow" onClick={() => navigate('/report')} type="button">
+        <Icon name="goal" size={20} />
+        <span style={{ flex: 1 }}>
+          <b>Monthly report</b>
+          <span>Everything you tracked, month by month</span>
+        </span>
+        <span className="chev">›</span>
+      </button>
+
+      <button className="backuprow" onClick={() => navigate('/settings')} type="button">
+        <Icon name="sync" size={16} />
+        <span style={{ flex: 1, display: 'grid', gap: 2, textAlign: 'left' }}>
+          <b style={{ fontSize: 12.5 }}>Snapshots on this phone</b>
+          <span>
+            {lastSnapshot
+              ? `Last backup on this phone: ${snapshotLabel(lastSnapshot)}`
+              : 'No backup kept on this phone yet'}
+          </span>
+        </span>
+        <span>›</span>
+      </button>
+
+      {khataDue > 0 ? (
+        <button className="bannerrow" onClick={() => navigate('/khata')} type="button">
+          <Icon name="currency" size={20} />
+          <span style={{ flex: 1 }}>
+            <b>Khata — who owes when</b>
+            <span>{khataDue} due today or overdue</span>
+          </span>
+          <span className="chev">›</span>
+        </button>
+      ) : null}
+
+      <button className="fab" onClick={() => setAdding(true)} aria-label="Quick add">
+        <Icon name="plus" size={24} />
+      </button>
+
+      <Sheet
+        open={callOpen}
+        title="Schedule a call"
+        onClose={() => setCallOpen(false)}
+        footer={
+          <button
+            className="btn btn-primary btn-block"
+            onClick={() => {
+              const name = callName.trim() || state.profile.name || 'Me'
+              const [year, month, day] = callWhen.date.split('-').map(Number)
+              const [hour, minute] = callWhen.time.split(':').map(Number)
+              const at = new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
+              if (!Number.isFinite(at) || at <= Date.now()) {
+                toast('Pick a time in the future')
+                return
+              }
+              addCall(name, callSub.trim(), at)
+              setCalls(listCalls())
+              setCallOpen(false)
+              setCallName('')
+            }}
+          >
+            Schedule
+          </button>
+        }
+      >
+        <div className="field">
+          <label htmlFor="call-name">Caller name</label>
+          <input
+            id="call-name"
+            className="input"
+            placeholder={state.profile.name || 'Who should call you?'}
+            value={callName}
+            onChange={(event) => setCallName(event.target.value)}
+            autoFocus
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="call-sub">Subtitle</label>
+          <input
+            id="call-sub"
+            className="input"
+            placeholder="CBL Life Manager reminder"
+            value={callSub}
+            onChange={(event) => setCallSub(event.target.value)}
+          />
+        </div>
+        <div className="form-grid two">
+          <div className="field">
+            <label htmlFor="call-date">Date</label>
+            <input
+              id="call-date"
+              type="date"
+              className="input"
+              value={callWhen.date}
+              onChange={(event) => setCallWhen({ ...callWhen, date: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="call-time">Time</label>
+            <input
+              id="call-time"
+              type="time"
+              className="input"
+              value={callWhen.time}
+              onChange={(event) => setCallWhen({ ...callWhen, time: event.target.value })}
+            />
+          </div>
+        </div>
+        <p className="tiny">
+          While this app is open, the call screen appears at that minute. Keep the tab open for it
+          to ring.
+        </p>
+      </Sheet>
+
+      <Sheet open={adding} title="Quick add" onClose={() => setAdding(false)}>
+        <div className="list">
+          {[
+            { label: 'Add task', icon: 'tasks' as IconName, to: '/tasks' },
+            { label: 'Add event', icon: 'events' as IconName, to: '/events' },
+            { label: 'Add note', icon: 'note' as IconName, to: '/notes' },
+            { label: 'Add daily routine', icon: 'repeat' as IconName, to: '/routines' },
+            { label: 'Add habit', icon: 'tracker' as IconName, to: '/tracker' },
+            { label: 'Add document', icon: 'file' as IconName, to: '/documents' },
+          ].map((item) => (
+            <button
+              key={item.to}
+              className="quickrow"
+              onClick={() => {
+                setAdding(false)
+                navigate(item.to)
+              }}
+              type="button"
+            >
+              <span className="caticon">
+                <Icon name={item.icon} size={16} />
+              </span>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </div>
+  )
+}
