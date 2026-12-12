@@ -26,10 +26,14 @@ import { announceVaultChange, useVaultConfig } from '../components/VaultGate'
 import {
   TIMEOUT_LABELS,
   VAULT_QUESTIONS,
+  biometricSupported,
   changePin,
+  clearBiometric,
   clearVault,
+  hasBiometric,
   markLocked,
   markUnlocked,
+  registerBiometric,
   setVaultTimeout,
   setupVault,
   type VaultTimeout,
@@ -194,6 +198,7 @@ export default function Settings() {
     setBusy('export')
     try {
       const size = await downloadBackup(state, includeFiles)
+      setSettings({ lastExportAt: Date.now() })
       toast(`Backup ready · ${formatBytes(size)}`)
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Backup could not be saved')
@@ -590,6 +595,15 @@ export default function Settings() {
             label="Include files in backup"
           />
         </div>
+        <p className="tiny">
+          {state.settings.lastExportAt
+            ? `Last file backup: ${new Date(state.settings.lastExportAt).toLocaleString([], {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}`
+            : 'No file backup yet. A cleared browser loses everything on this phone.'}
+          {snapshots[0] ? ` · Latest snapshot on this phone: ${snapshotLabel(snapshots[0])}` : ''}
+        </p>
         <div className="form-grid two">
           <button className="btn btn-soft" onClick={exportData} disabled={busy === 'export'}>
             <Icon name="download" size={17} /> Export Backup
@@ -700,6 +714,9 @@ export default function Settings() {
             }}
           />
         </div>
+        <p className="tiny">
+          {counts} items · {visibleDocCount(state, openedFolders)} files on this device
+        </p>
         <div className="switch-row" style={{ paddingBottom: 0 }}>
           <div>
             <p style={{ fontSize: 13, fontWeight: 600 }}>Persistent storage</p>
@@ -890,6 +907,42 @@ export default function Settings() {
             <div className="row-main">
               <p className="row-title">Change PIN</p>
             </div>
+          </button>
+          <button
+            className="row"
+            onClick={async () => {
+              if (!biometricSupported()) {
+                toast('This browser cannot use device unlock')
+                return
+              }
+              if (hasBiometric()) {
+                clearBiometric()
+                announceVaultChange()
+                toast('Device unlock is off')
+                return
+              }
+              const done = await registerBiometric()
+              announceVaultChange()
+              toast(done ? 'Fingerprint or face unlock is on' : 'Device unlock was not set up')
+            }}
+            type="button"
+          >
+            <span className="tile">
+              <Icon name="shield" size={17} />
+            </span>
+            <div className="row-main">
+              <p className="row-title">Fingerprint or face</p>
+              <p className="row-sub">
+                {hasBiometric()
+                  ? 'On · tap to turn it off'
+                  : biometricSupported()
+                    ? 'Unlock the vault without the PIN'
+                    : 'Not supported in this browser'}
+              </p>
+            </div>
+            <span className={`badge ${hasBiometric() ? 'low' : ''}`}>
+              {hasBiometric() ? 'ON' : 'OFF'}
+            </span>
           </button>
         </div>
         <div className="field" style={{ marginTop: 12 }}>

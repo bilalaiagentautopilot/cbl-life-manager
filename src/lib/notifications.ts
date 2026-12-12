@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import type { AppState } from '../types'
 import { daysBetween, minutesOf, occursOn, parseDay, todayKey } from './dates'
+import { personTotals } from './khata'
 
 const FIRED_KEY = 'cbl_notified_v1'
 const LETTERS_SEEN_KEY = 'cbl_letters_seen_v1'
 const EXPIRY_KEY = 'cbl_expiry_fired_v1'
+const KHATA_KEY = 'cbl_khata_fired_v1'
 
 export function notificationsSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window
@@ -144,6 +146,28 @@ export function useReminders(state: AppState, ready: boolean): void {
         }
       }
       writeSet(EXPIRY_KEY, expiryFired)
+
+      // Khata: remind one day before the promise date, on the day, and after it.
+      const khataFired = readSet(KHATA_KEY)
+      for (const person of personTotals(current.khata)) {
+        if (!person.due || person.balance === 0) continue
+        const away = daysBetween(todayKey(), person.due)
+        if (![1, 0, -1, -7].includes(away)) continue
+        const key = `khata:${person.name.toLowerCase()}:${person.due}:${away}`
+        if (khataFired.has(key)) continue
+        khataFired.add(key)
+        changed = true
+        const when =
+          away === 1 ? 'tomorrow' : away === 0 ? 'today' : away === -1 ? 'was yesterday' : 'is a week late'
+        void show(
+          `Khata: ${person.name}`,
+          person.balance > 0
+            ? `The promise date ${when}. They still owe you.`
+            : `The promise date ${when}. You still owe them.`,
+          key,
+        )
+      }
+      writeSet(KHATA_KEY, khataFired)
       if (changed) writeSet(FIRED_KEY, fired)
     }
 

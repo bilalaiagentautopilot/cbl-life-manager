@@ -12,14 +12,12 @@ npm run build      # production build in dist/
 npm run preview    # serve the built app
 ```
 
-The launcher art and the glyphs are taken from the APK itself:
+The launcher art and the glyphs come from the APK itself. The generated files are committed:
+`public/icons/*` and `src/components/androidIcons.ts`. The one-time scripts that made them were
+removed, because the output is in the repository and Git history keeps the scripts.
 
-- `node scripts/logo.mjs` rebuilds `public/icons/*` from the APK's `ic_launcher.png`.
-- `node scripts/android-icons.mjs` regenerates `src/components/androidIcons.ts` from the APK's
-  `res/drawable/ic_*.xml` vectors.
-
-Both are dependency-free and their output is committed, so the app shows the same logo and the same
-24dp icons as the phone app.
+Run the tests with `npm test` (Vitest). They cover the money text, repeat dates, khata balances and
+the locked-folder counts.
 
 ## What is inside
 
@@ -67,6 +65,17 @@ IndexedDB only. The service worker precaches the app shell, so the whole app ope
 
 Tasks, notes, events, routines (including old habit ticks), lifetime goals, profile, khata, family
 info and letters are mapped across.
+
+## Pushing without `git push`
+
+If `git push` hangs on the credential manager, use the REST API script:
+
+```bash
+GITHUB_TOKEN=<token with repo rights> node scripts/push-api.mjs "Your commit message"
+```
+
+It reads the owner, repo and branch from the repository, sends every tracked file, and moves the
+branch to the new commit. It does not use Git credentials or SSH keys.
 
 ## Deploying on GitHub Pages
 

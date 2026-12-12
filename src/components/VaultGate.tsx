@@ -4,6 +4,7 @@ import { Sheet } from './ui'
 import {
   TIMEOUT_LABELS,
   VAULT_QUESTIONS,
+  hasBiometric,
   isUnlocked,
   lockWaitSeconds,
   markLocked,
@@ -13,6 +14,7 @@ import {
   registerSuccess,
   resetPin,
   verifyAnswer,
+  verifyBiometric,
   verifyPin,
   type VaultConfig,
 } from '../lib/vault'
@@ -167,6 +169,21 @@ function LockScreen({ config, onUnlock }: { config: VaultConfig; onUnlock: () =>
         <button className="btn btn-primary btn-block" onClick={() => void submit()} disabled={wait > 0}>
           <Icon name="lock" size={17} /> {wait > 0 ? `Wait ${wait}s` : 'Unlock'}
         </button>
+        {hasBiometric() ? (
+          <button
+            className="btn btn-soft btn-sm btn-block"
+            onClick={async () => {
+              if (await verifyBiometric()) {
+                registerSuccess()
+                onUnlock()
+              } else {
+                setError('Device unlock did not work. Use your PIN.')
+              }
+            }}
+          >
+            <Icon name="shield" size={16} /> Use fingerprint or face
+          </button>
+        ) : null}
         <button className="btn btn-soft btn-sm btn-block" onClick={() => setForgot(true)}>
           Forgot PIN?
         </button>

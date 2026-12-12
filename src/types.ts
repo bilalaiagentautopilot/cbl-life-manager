@@ -125,6 +125,8 @@ export interface KhataEntry {
   date: string
   note: string
   due: string
+  /** Phone with country code, used for a WhatsApp or SMS reminder. Older saves have none. */
+  phone?: string
   createdAt: number
   updatedAt: number
 }
@@ -139,6 +141,10 @@ export interface Expense {
   amount: number
   date: string
   note: string
+  /** Photo of the receipt, kept in the file store. Older saves have none. */
+  receiptId?: string
+  receiptName?: string
+  receiptMime?: string
   createdAt: number
   updatedAt: number
 }
@@ -237,6 +243,8 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system'
   /** Money you plan to give or pay each month. 0 means no budget. */
   monthlyBudget: number
+  /** When the user last saved a backup file out of the app. 0 means never. */
+  lastExportAt?: number
 }
 
 export type CollectionKey =
@@ -336,6 +344,7 @@ export function initialState(): AppState {
       currencyPosition: 'suffix',
       theme: 'system',
       monthlyBudget: 0,
+      lastExportAt: 0,
     },
     updatedAt: Date.now(),
     syncMeta: {},

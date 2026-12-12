@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Icon } from './components/Icon'
@@ -9,27 +9,28 @@ import { ConfirmHost } from './components/Confirm'
 import { useStore } from './lib/store'
 import { useAlertRules, useReminders } from './lib/notifications'
 import { maybeDailySnapshot } from './lib/snapshots'
-import Home from './pages/Home'
-import Tasks from './pages/Tasks'
-import Tracker from './pages/Tracker'
-import Events from './pages/Events'
-import Calendar from './pages/Calendar'
-import Routines from './pages/Routines'
-import RoutineSettings from './pages/RoutineSettings'
-import Notes from './pages/Notes'
-import Khata from './pages/Khata'
-import Expenses from './pages/Expenses'
-import Share from './pages/Share'
-import Statement from './pages/Statement'
-import Documents from './pages/Documents'
-import Self from './pages/Self'
-import Settings from './pages/Settings'
-import Search from './pages/Search'
-import Insights from './pages/Insights'
-import Report from './pages/Report'
-import Trash from './pages/Trash'
-import AlertHub from './pages/AlertHub'
-import NotFound from './pages/NotFound'
+// One file per screen, so the first load carries only the home screen.
+const Home = lazy(() => import('./pages/Home'))
+const Tasks = lazy(() => import('./pages/Tasks'))
+const Tracker = lazy(() => import('./pages/Tracker'))
+const Events = lazy(() => import('./pages/Events'))
+const Calendar = lazy(() => import('./pages/Calendar'))
+const Routines = lazy(() => import('./pages/Routines'))
+const RoutineSettings = lazy(() => import('./pages/RoutineSettings'))
+const Notes = lazy(() => import('./pages/Notes'))
+const Khata = lazy(() => import('./pages/Khata'))
+const Expenses = lazy(() => import('./pages/Expenses'))
+const Share = lazy(() => import('./pages/Share'))
+const Statement = lazy(() => import('./pages/Statement'))
+const Documents = lazy(() => import('./pages/Documents'))
+const Self = lazy(() => import('./pages/Self'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Search = lazy(() => import('./pages/Search'))
+const Insights = lazy(() => import('./pages/Insights'))
+const Report = lazy(() => import('./pages/Report'))
+const Trash = lazy(() => import('./pages/Trash'))
+const AlertHub = lazy(() => import('./pages/AlertHub'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 function OfflineBanner() {
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -104,6 +105,16 @@ export default function App() {
       <ConfirmHost />
       <div className="app">
         <OfflineBanner />
+        <Suspense
+          fallback={
+            <div className="empty" style={{ padding: 32 }}>
+              <span className="empty-icon" style={{ width: 52, height: 52, borderRadius: 18 }}>
+                <Icon name="sync" size={22} />
+              </span>
+              <span>Loading…</span>
+            </div>
+          }
+        >
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
@@ -129,6 +140,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </Suspense>
         <div className="toasts" role="status" aria-live="polite">
           {toasts.map((toast) => (
             <div key={toast.id} className="toast" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

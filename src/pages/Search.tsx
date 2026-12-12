@@ -9,6 +9,17 @@ import { formatMoney, searchMatch } from '../lib/util'
 import type { Profile } from '../types'
 
 const RECENT_KEY = 'cbl_recent_searches_v1'
+const SAVED_KEY = 'cbl_saved_searches_v1'
+const ITEMS_KEY = 'cbl_recent_items_v1'
+
+interface RecentItem {
+  id: string
+  title: string
+  sub: string
+  icon: IconName
+  to: string
+  at: number
+}
 
 interface Hit {
   id: string
@@ -49,10 +60,30 @@ function readRecent(): string[] {
   }
 }
 
+function readList<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key)
+    const parsed = raw ? (JSON.parse(raw) as T[]) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function writeList(key: string, list: unknown[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(list))
+  } catch {
+    // Private mode: the list lasts for this session only.
+  }
+}
+
 export default function Search() {
   const { state, openedFolders } = useStore()
   const [query, setQuery] = useState('')
   const [recent, setRecent] = useState<string[]>(() => readRecent())
+  const [saved, setSaved] = useState<string[]>(() => readList<string>(SAVED_KEY))
+  const [items, setItems] = useState<RecentItem[]>(() => readList<RecentItem>(ITEMS_KEY))
 
   useEffect(() => {
     try {
@@ -62,10 +93,33 @@ export default function Search() {
     }
   }, [recent])
 
+  useEffect(() => writeList(SAVED_KEY, saved), [saved])
+  useEffect(() => writeList(ITEMS_KEY, items.slice(0, 8)), [items])
+
   const remember = () => {
     const value = query.trim()
     if (value.length < 2) return
     setRecent((current) => [value, ...current.filter((item) => item !== value)].slice(0, 6))
+  }
+
+  const toggleSaved = () => {
+    const value = query.trim()
+    if (!value) return
+    setSaved((current) =>
+      current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [value, ...current].slice(0, 8),
+    )
+  }
+
+  const rememberHit = (hit: Hit) => {
+    remember()
+    setItems((current) =>
+      [
+        { id: hit.id, title: hit.title, sub: hit.sub, icon: hit.icon, to: hit.to, at: Date.now() },
+        ...current.filter((item) => item.id !== hit.id),
+      ].slice(0, 8),
+    )
   }
 
   const groups = useMemo<Group[]>(() => {
@@ -289,7 +343,7 @@ export default function Search() {
         </span>
         <input
           className="input"
-          style={{ paddingLeft: 42 }}
+          style={{ paddingLeft: 42, paddingRight: 46 }}
           placeholder="Search everything…"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -299,6 +353,16 @@ export default function Search() {
           autoFocus
           aria-label="Search everything"
         />
+        <button
+          className="icon-btn"
+          style={{ position: 'absolute', right: 6, top: 6, color: saved.includes(query.trim()) ? 'var(--accent-ink)' : 'var(--ink-3)' }}
+          onClick={toggleSaved}
+          disabled={!query.trim()}
+          aria-label={saved.includes(query.trim()) ? 'Remove saved search' : 'Save this search'}
+          type="button"
+        >
+          <Icon name="star" size={17} />
+        </button>
       </div>
 
       {query.trim().length === 0 ? (
@@ -319,6 +383,59 @@ export default function Search() {
                 ))}
               </div>
             </div>
+          ) : null}
+          {saved.length ? (
+            <div className="card" style={{ display: 'grid', gap: 8 }}>
+              <div className="section-head" style={{ marginTop: 0 }}>
+                <p className="section-title">Saved searches</p>
+                <span className="tiny">Tap the star to keep a search</span>
+              </div>
+              <div className="chip-row">
+                {saved.map((item) => (
+                  <span key={item} className="chip on" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                    <button
+                      onClick={() => setQuery(item)}
+                      style={{ border: 0, background: 'transparent', font: 'inherit', color: 'inherit', padding: 0 }}
+                      type="button"
+                    >
+                      {item}
+                    </button>
+                    <button
+                      onClick={() => setSaved((current) => current.filter((entry) => entry !== item))}
+                      aria-label={`Remove saved search ${item}`}
+                      style={{ border: 0, background: 'transparent', color: 'inherit', padding: 0, cursor: 'pointer' }}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {items.length ? (
+            <section>
+              <div className="section-head">
+                <h2 className="accenthead">Recent items</h2>
+                <button className="section-link" onClick={() => setItems([])} type="button">
+                  Clear
+                </button>
+              </div>
+              <div className="list" style={{ marginTop: 8 }}>
+                {items.map((item) => (
+                  <Link className="row" to={item.to} key={item.id}>
+                    <span className="tile">
+                      <Icon name={item.icon} size={17} />
+                    </span>
+                    <div className="row-main">
+                      <p className="row-title">{item.title}</p>
+                      <p className="row-sub">{item.sub}</p>
+                    </div>
+                    <Icon name="chevron" size={16} />
+                  </Link>
+                ))}
+              </div>
+            </section>
           ) : null}
           <div className="card">
             <Empty
@@ -357,7 +474,7 @@ export default function Search() {
             </div>
             <div className="list" style={{ marginTop: 8 }}>
               {group.hits.map((hit) => (
-                <Link className="row" to={hit.to} key={hit.id} onClick={remember}>
+                <Link className="row" to={hit.to} key={hit.id} onClick={() => rememberHit(hit)}>
                   <span className="tile">
                     <Icon name={hit.icon} size={17} />
                   </span>

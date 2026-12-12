@@ -14,6 +14,7 @@ import {
   occursOn,
   parseDay,
   relDay,
+  relativeTime,
   timeLabel,
   todayKey,
 } from '../lib/dates'
@@ -160,6 +161,19 @@ export default function Home() {
   const khataDue = state.khata.filter((entry) => entry.due && entry.due <= today).length
   const openLetter = state.letters.some((letter) => letter.openAt <= Date.now())
   const lastSnapshot = listSnapshots()[0]
+
+  // Today digest: what is on, what is late, and what is left of the budget.
+  const openDue = dueToday.filter((task) => !task.done).length
+  const nextEvent = [...eventsToday].sort((a, b) =>
+    (a.time || '99:99').localeCompare(b.time || '99:99'),
+  )[0]
+  const budget = state.settings.monthlyBudget
+  const monthSpent = state.expenses
+    .filter((item) => item.kind === 'out' && item.date.startsWith(today.slice(0, 7)))
+    .reduce((sum, item) => sum + item.amount, 0)
+  const budgetLeft = budget - monthSpent
+  const lastExport = state.settings.lastExportAt ?? 0
+  const backupOld = !lastExport || Date.now() - lastExport > 14 * 86400000
 
   const cards: { key: PanelKey; label: string; value: string; icon: IconName }[] = [
     { key: 'task', label: 'Task', value: `${doneToday}/${dueToday.length}`, icon: 'tasks' },
@@ -491,6 +505,58 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <section className="card" style={{ display: 'grid', gap: 10 }}>
+        <div className="section-head" style={{ marginTop: 0 }}>
+          <h2 className="accenthead">Today at a glance</h2>
+          <span className="tiny">
+            {nextEvent ? `Next: ${nextEvent.time ? timeLabel(nextEvent.time) : 'all day'}` : 'No event left'}
+          </span>
+        </div>
+        <div className="stats">
+          <button className="stat" onClick={() => navigate('/events')} type="button">
+            <b>{eventsToday.length}</b>
+            <span>events today</span>
+          </button>
+          <button className="stat" onClick={() => navigate('/tasks')} type="button">
+            <b>{openDue}</b>
+            <span>tasks due</span>
+          </button>
+          <button className="stat" onClick={() => navigate('/expenses')} type="button">
+            <b style={{ color: budget > 0 && budgetLeft < 0 ? 'var(--danger)' : undefined }}>
+              {budget > 0 ? formatMoney(budgetLeft, state.settings.currency, state.settings.currencyPosition) : '—'}
+            </b>
+            <span>{budget > 0 ? 'budget left' : 'no budget'}</span>
+          </button>
+        </div>
+        <p className="tiny">
+          {nextEvent ? `${nextEvent.title}${nextEvent.location ? ` · ${nextEvent.location}` : ''}` : 'Nothing else on the calendar today.'}
+          {budget > 0
+            ? budgetLeft < 0
+              ? ` You are ${formatMoney(-budgetLeft, state.settings.currency, state.settings.currencyPosition)} over the monthly budget.`
+              : ` You spent ${formatMoney(monthSpent, state.settings.currency, state.settings.currencyPosition)} of ${formatMoney(budget, state.settings.currency, state.settings.currencyPosition)} this month.`
+            : ''}
+        </p>
+      </section>
+
+      {backupOld ? (
+        <section className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="tile amber">
+            <Icon name="download" size={18} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p className="row-title">Keep a backup file</p>
+            <p className="row-sub">
+              {lastExport
+                ? `Last file backup was ${relativeTime(lastExport)}. A cleared browser loses everything.`
+                : 'No file backup yet. A cleared browser loses everything on this phone.'}
+            </p>
+          </div>
+          <button className="btn btn-accent btn-sm" onClick={() => navigate('/settings')} type="button">
+            Save
+          </button>
+        </section>
+      ) : null}
 
       {perm === 'default' ? (
         <section className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

@@ -13,6 +13,8 @@ export interface VaultConfig {
   question: string
   answerHash: string
   timeout: VaultTimeout
+  /** Credential id for device biometrics (fingerprint or face), when the user turned it on. */
+  credId?: string
 }
 
 export const VAULT_QUESTIONS = [
@@ -129,6 +131,102 @@ export async function resetPin(answer: string, next: string): Promise<boolean> {
 export function setVaultTimeout(timeout: VaultTimeout): void {
   const config = readVault()
   if (config) writeVault({ ...config, timeout })
+}
+
+function toBase64Url(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function fromBase64Url(value: string): ArrayBuffer {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/')
+  const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes.buffer
+}
+
+/** Whether this browser and device can ask for a fingerprint or a face. */
+export function biometricSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.isSecureContext &&
+    typeof PublicKeyCredential !== 'undefined' &&
+    typeof navigator.credentials !== 'undefined'
+  )
+}
+
+export function hasBiometric(): boolean {
+  return Boolean(readVault()?.credId)
+}
+
+/**
+ * Adds device unlock to the vault. The device keeps the biometric data; the app
+ * only keeps the credential id it needs to ask for it.
+ */
+export async function registerBiometric(): Promise<boolean> {
+  const config = readVault()
+  if (!config || !biometricSupported()) return false
+  try {
+    const challenge = new Uint8Array(32)
+    crypto.getRandomValues(challenge)
+    const credential = (await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'CBL Life Manager' },
+        user: {
+          id: new TextEncoder().encode('cbl-life-manager-user'),
+          name: 'CBL Life Manager',
+          displayName: 'CBL Life Manager',
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          residentKey: 'preferred',
+        },
+        timeout: 60000,
+        attestation: 'none',
+      },
+    })) as PublicKeyCredential | null
+    if (!credential) return false
+    writeVault({ ...config, credId: toBase64Url(credential.rawId) })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Asks the device for a fingerprint or a face. True only when it said yes. */
+export async function verifyBiometric(): Promise<boolean> {
+  const config = readVault()
+  if (!config?.credId || !biometricSupported()) return false
+  try {
+    const challenge = new Uint8Array(32)
+    crypto.getRandomValues(challenge)
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        timeout: 60000,
+        userVerification: 'required',
+        allowCredentials: [{ type: 'public-key', id: fromBase64Url(config.credId) }],
+      },
+    })
+    return Boolean(assertion)
+  } catch {
+    return false
+  }
+}
+
+/** Stops using device unlock. The PIN still works. */
+export function clearBiometric(): void {
+  const config = readVault()
+  if (config) writeVault({ ...config, credId: '' })
 }
 
 export function clearVault(): void {

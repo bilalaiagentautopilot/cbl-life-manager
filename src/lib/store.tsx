@@ -382,7 +382,7 @@ function normalize(state: AppState): AppState {
     })),
     work: state.work ?? [],
     habits: (state.habits ?? []).map((habit) => ({ ...habit, group: habit.group ?? '' })),
-    khata: state.khata ?? [],
+    khata: (state.khata ?? []).map((entry) => ({ ...entry, phone: entry.phone ?? '' })),
     expenses: (state.expenses ?? []).map((item) => ({
       ...item,
       kind: item.kind === 'in' ? 'in' : 'out',

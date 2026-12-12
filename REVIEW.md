@@ -564,3 +564,43 @@ stay untested. Push with the app closed needs the Blaze plan. OCR needs a key.
 Folder PIN needs a real set-and-open check with a file in the folder.
 
 `npm run build` passes (166 modules). Preview: `http://127.0.0.1:4188/`.
+
+## 15. Round 15 — digest, reminders, receipts, tests
+
+### New on the screens
+
+- **Home — Today at a glance**: events today, tasks still due, and the money left in
+  the monthly budget. A backup banner appears when the last file backup is over 14
+  days old or has never been made.
+- **Khata — reminders**: an entry can hold a phone number. The person sheet then has
+  **WhatsApp** and **SMS** buttons. The message is plain text with the balance and the
+  promise date. A photo or PDF can go with the WhatsApp message through the phone's
+  own share sheet; without file sharing the text opens in WhatsApp and the file is
+  attached there. Due dates also fire a browser reminder one day before, on the day,
+  one day after and a week after.
+- **Expenses — receipt photo**: a photo can be added to an expense, with an optional
+  "Read amount" button that uses the OCR key.
+- **Search — saved searches and recent items**: a star keeps a search; opening a
+  result puts it in a Recent items list.
+- **Settings — vault**: "Fingerprint or face" adds device unlock (WebAuthn). The lock
+  screen shows the button only when it is on. "Storage" now also shows the number of
+  items and files.
+- **Settings — Backup**: shows the last file backup and the latest on-phone snapshot.
+
+### Behind the screens
+
+- `src/lib/khata.ts`: one place for balances, due people, the reminder text and the
+  WhatsApp and SMS links.
+- Every route is now loaded on its own (`React.lazy`). The main file went from 582 kB
+  to 335 kB and the chunk warning is gone.
+- Vitest is in the project. `npm test` runs 8 smoke tests: money text, repeat dates,
+  khata balances and links, and the locked-folder counts.
+- `scripts/push-api.mjs` pushes the branch with the GitHub REST API when `git push`
+  hangs. It needs `GITHUB_TOKEN`.
+- The one-time git and icon scripts are removed; README says where the icons live now.
+
+### Not tested
+
+Device unlock was not tried on a real fingerprint reader; only the code path that
+hides the button is visible in a desktop browser without one. OCR still needs
+`VITE_OCR_KEY`. The WhatsApp share of an image or PDF was not tried on a phone.

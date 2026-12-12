@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Empty, Sheet } from '../components/ui'
 import { useStore } from '../lib/store'
 import { fullDate, monthLabel, todayKey } from '../lib/dates'
 import { formatMoney, newId, remove, upsert } from '../lib/util'
 import { pushTrash } from '../lib/trash'
+import { getFile, putFile } from '../lib/db'
+import { ocrImage, ocrReady } from '../lib/files'
 import type { Expense, ExpenseKind } from '../types'
 
 const CATEGORIES = ['Food', 'Travel', 'Bills', 'Shopping', 'Health', 'Home', 'Other']
@@ -22,6 +24,7 @@ function blank(): Expense {
     amount: 0,
     date: todayKey(),
     note: '',
+    receiptId: '',
     createdAt: Date.now(),
     updatedAt: Date.now(),
   }
@@ -228,6 +231,7 @@ export default function Expenses() {
                   <span>{item.category || 'Other'}</span>
                   <span>· {fullDate(item.date)}</span>
                   {item.note ? <span>· {item.note}</span> : null}
+                  {item.receiptId ? <span>· receipt</span> : null}
                 </p>
               </div>
               <span
@@ -260,6 +264,7 @@ export default function Expenses() {
         onClose={() => setEditing(null)}
         onSave={save}
         onDelete={removeItem}
+        onToast={toast}
       />
       <p className="tiny" style={{ textAlign: 'center' }}>
         {MONTHS[m - 1]} {y} · {monthItems.length} entries
@@ -274,17 +279,76 @@ function ExpenseEditor({
   onClose,
   onSave,
   onDelete,
+  onToast,
 }: {
   item: Expense | null
   categories: string[]
   onClose: () => void
   onSave: (item: Expense) => void
   onDelete: (id: string) => void
+  onToast: (message: string) => void
 }) {
   const [draft, setDraft] = useState<Expense | null>(item)
+  const [photo, setPhoto] = useState<Blob | null>(null)
+  const [photoUrl, setPhotoUrl] = useState('')
+  const [busy, setBusy] = useState('')
+  const photoInput = useRef<HTMLInputElement>(null)
+  const receiptId = draft?.receiptId ?? ''
+
+  useEffect(() => {
+    if (!receiptId) return undefined
+    let alive = true
+    let url = ''
+    void getFile(receiptId).then((file) => {
+      if (!alive || !file) return
+      url = URL.createObjectURL(file)
+      setPhoto(file)
+      setPhotoUrl(url)
+    })
+    return () => {
+      alive = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [receiptId])
+
   if (!item || !draft) return null
   const set = (patch: Partial<Expense>) => setDraft({ ...draft, ...patch })
   const existing = Boolean(item.label)
+
+  const attachPhoto = async (file: File) => {
+    if (file.size > 6 * 1024 * 1024) {
+      onToast('Pick a photo under 6 MB')
+      return
+    }
+    setBusy('photo')
+    const id = newId()
+    await putFile(id, file, file.name, file.type)
+    set({ receiptId: id, receiptName: file.name, receiptMime: file.type })
+    setBusy('')
+    onToast('Receipt photo added')
+  }
+
+  const readAmount = async () => {
+    if (!photo) return
+    setBusy('ocr')
+    const result = await ocrImage(photo)
+    setBusy('')
+    if (!result.text) {
+      onToast(result.error ?? 'No text found in that photo')
+      return
+    }
+    const found = result.text.match(/\d[\d,]*(?:\.\d{1,2})?/g) ?? []
+    const values = found
+      .map((value) => Number(value.replace(/,/g, '')))
+      .filter((value) => Number.isFinite(value) && value > 0)
+    if (!values.length) {
+      onToast('No amount found in that photo')
+      return
+    }
+    // A receipt usually shows the total as the largest number.
+    set({ amount: Math.round(Math.max(...values)) })
+    onToast('Amount read. Check it before you save.')
+  }
 
   return (
     <Sheet
@@ -367,6 +431,59 @@ function ExpenseEditor({
           ))}
         </datalist>
       </div>
+      <div className="field">
+        <span className="field-label">Receipt photo (optional)</span>
+        {photoUrl ? (
+          <img
+            src={photoUrl}
+            alt="Receipt"
+            style={{ width: '100%', borderRadius: 12, maxHeight: 190, objectFit: 'cover' }}
+          />
+        ) : null}
+        <div className="form-grid two">
+          <button
+            className="btn btn-soft btn-sm"
+            onClick={() => photoInput.current?.click()}
+            disabled={busy === 'photo'}
+            type="button"
+          >
+            <Icon name="camera" size={16} /> {draft.receiptId ? 'Replace' : 'Add photo'}
+          </button>
+          <button
+            className="btn btn-soft btn-sm"
+            onClick={() => void readAmount()}
+            disabled={!photo || busy === 'ocr'}
+            type="button"
+          >
+            <Icon name="file" size={16} /> {busy === 'ocr' ? 'Reading…' : 'Read amount'}
+          </button>
+        </div>
+        {draft.receiptId ? (
+          <button
+            className="btn btn-soft btn-sm btn-block"
+            onClick={() => set({ receiptId: '', receiptName: '', receiptMime: '' })}
+            type="button"
+          >
+            Remove the photo
+          </button>
+        ) : null}
+        {!ocrReady() ? (
+          <p className="tiny">Add VITE_OCR_KEY in .env to read the amount from a photo.</p>
+        ) : null}
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) void attachPhoto(file)
+            event.target.value = ''
+          }}
+        />
+      </div>
+
       <div className="field">
         <label htmlFor="expense-note">Note (optional)</label>
         <input

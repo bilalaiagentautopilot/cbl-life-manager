@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Empty, Sheet } from '../components/ui'
@@ -7,6 +7,7 @@ import { useStore } from '../lib/store'
 import { daysBetween, relDay, todayKey } from '../lib/dates'
 import { formatMoney, newId, remove, upsert } from '../lib/util'
 import { pushTrash } from '../lib/trash'
+import { khataText, normalizePhone, personTotals, signed, smsUrl, whatsappUrl } from '../lib/khata'
 import type { KhataEntry, KhataKind } from '../types'
 
 const KINDS: { value: KhataKind; label: string; hint: string }[] = [
@@ -15,10 +16,6 @@ const KINDS: { value: KhataKind; label: string; hint: string }[] = [
   { value: 'got', label: 'You got', hint: 'They paid you back' },
   { value: 'paid', label: 'You paid', hint: 'You paid them back' },
 ]
-
-function signed(entry: KhataEntry): number {
-  return entry.kind === 'gave' || entry.kind === 'paid' ? entry.amount : -entry.amount
-}
 
 function blank(): KhataEntry {
   return {
@@ -44,21 +41,10 @@ export default function Khata() {
   const [editing, setEditing] = useState<KhataEntry | null>(null)
   const [shown, setShown] = useState(20)
 
-  const people = useMemo(() => {
-    const map = new Map<string, { name: string; balance: number; due: string }>()
-    for (const entry of state.khata) {
-      const key = entry.person.trim().toLowerCase()
-      if (!key) continue
-      const current = map.get(key)
-      const balance = (current?.balance ?? 0) + signed(entry)
-      const due =
-        entry.due && (!current?.due || entry.due < current.due) ? entry.due : (current?.due ?? '')
-      map.set(key, { name: current?.name ?? entry.person.trim(), balance, due })
-    }
-    return Array.from(map.values()).sort(
-      (a, b) => Math.abs(b.balance) - Math.abs(a.balance) || a.name.localeCompare(b.name),
-    )
-  }, [state.khata])
+  const people = useMemo(() => personTotals(state.khata), [state.khata])
+  const [attachment, setAttachment] = useState<File | null>(null)
+  const attachmentInput = useRef<HTMLInputElement>(null)
+  const openPersonTotal = people.find((person) => person.name === openPerson) ?? null
 
   const filtered = people.filter(
     (person) => !query || person.name.toLowerCase().includes(query.toLowerCase()),
@@ -95,6 +81,7 @@ export default function Khata() {
       draft.khata = upsert(draft.khata, {
         ...entry,
         person: entry.person.trim(),
+        phone: normalizePhone(entry.phone ?? ''),
         updatedAt: Date.now(),
       })
     })
@@ -128,6 +115,30 @@ export default function Khata() {
           }
         : undefined,
     )
+  }
+
+  const shareText = () =>
+    openPersonTotal ? khataText(openPersonTotal, currency, position) : ''
+
+  const remindWhatsApp = async () => {
+    if (!openPersonTotal) return
+    const text = shareText()
+    // A file can go with the message when the phone can share files.
+    if (attachment && navigator.canShare?.({ files: [attachment] })) {
+      try {
+        await navigator.share({ text, files: [attachment] })
+        return
+      } catch {
+        // The user closed the share sheet; fall through to plain WhatsApp.
+      }
+    }
+    window.open(whatsappUrl(openPersonTotal.phone, text), '_blank', 'noopener')
+    if (attachment) toast('Text sent. Attach your file in the WhatsApp chat.')
+  }
+
+  const remindSms = () => {
+    if (!openPersonTotal) return
+    window.location.href = smsUrl(openPersonTotal.phone, shareText())
   }
 
   return (
@@ -392,6 +403,64 @@ export default function Khata() {
           </button>
         ) : null}
 
+        <div className="card" style={{ display: 'grid', gap: 8 }}>
+          <p className="section-title">Remind {openPerson}</p>
+          {openPersonTotal?.phone ? (
+            <>
+              <p className="tiny">
+                {openPersonTotal.phone} · the khata text goes as written. You can add an image or a
+                PDF for WhatsApp.
+              </p>
+              <div className="form-grid two">
+                <button className="btn btn-soft btn-sm" onClick={() => void remindWhatsApp()} type="button">
+                  <Icon name="share" size={16} /> WhatsApp
+                </button>
+                <button className="btn btn-soft btn-sm" onClick={remindSms} type="button">
+                  <Icon name="phone" size={16} /> SMS
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="tiny">
+              Add a phone number to an entry for this person. The WhatsApp and SMS buttons then
+              appear here. Use the country code, like 923001234567.
+            </p>
+          )}
+          <button
+            className="btn btn-soft btn-sm btn-block"
+            onClick={() => attachmentInput.current?.click()}
+            type="button"
+          >
+            <Icon name="attachment" size={16} />{' '}
+            {attachment ? attachment.name : 'Add image or PDF (optional)'}
+          </button>
+          {attachment ? (
+            <button
+              className="btn btn-soft btn-sm btn-block"
+              onClick={() => setAttachment(null)}
+              type="button"
+            >
+              Remove the file
+            </button>
+          ) : null}
+          <input
+            ref={attachmentInput}
+            type="file"
+            accept="image/*,application/pdf"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              if (file.size > 10 * 1024 * 1024) {
+                toast('Pick a file under 10 MB')
+                return
+              }
+              setAttachment(file)
+              event.target.value = ''
+            }}
+          />
+        </div>
+
         {personEntries.length === 0 ? (
           <Empty icon="wallet" title="No entries" hint="Add the first entry for this person." />
         ) : (
@@ -606,6 +675,20 @@ function KhataEditor({
             onChange={(event) => set({ due: event.target.value })}
           />
         </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="khata-phone">Phone for a reminder (optional)</label>
+        <input
+          id="khata-phone"
+          className="input"
+          type="tel"
+          inputMode="tel"
+          placeholder="e.g. 923001234567"
+          value={draft.phone ?? ''}
+          onChange={(event) => set({ phone: event.target.value })}
+        />
+        <p className="tiny">With the country code. This turns on WhatsApp and SMS in the person sheet.</p>
       </div>
 
       <div className="field">
