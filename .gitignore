@@ -8,3 +8,4 @@ dist-ssr/
 CBL Life Manager/
 .freebuff/
 *.png
+!public/icons/*.png
