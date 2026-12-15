@@ -19,6 +19,27 @@ public class ReminderReceiver extends BroadcastReceiver {
             handleTask(context, intent.getStringExtra(Reminders.EXTRA_TASK_ID));
             return;
         }
+        if (action != null && action.startsWith(Reminders.ACTION_EXPIRY_PREFIX)) {
+            Reminders.fireExpiry(context, intent.getStringExtra(Reminders.EXTRA_EXPIRY_ID));
+            return;
+        }
+        if (action != null && action.startsWith(Reminders.ACTION_LETTER_PREFIX)) {
+            Reminders.fireLetter(context, intent.getStringExtra(Reminders.EXTRA_LETTER_ID));
+            return;
+        }
+        if (action != null && action.startsWith(Reminders.ACTION_ROUTINE_PREFIX)) {
+            Reminders.fireRoutineNudge(context);
+            return;
+        }
+        if (action != null && action.startsWith(Reminders.ACTION_CALL_PREFIX)) {
+            Reminders.fireCall(context, intent.getStringExtra(Reminders.EXTRA_CALL_ID));
+            return;
+        }
+        if (Reminders.ACTION_KHATA_DUE.equals(action)) {
+            KhataDue.check(context);
+            Reminders.scheduleKhataDue(context);
+            return;
+        }
         if (action != null && action.startsWith(Reminders.ACTION_SNOOZE_FIRE_PREFIX)) {
             Event event = Reminders.findEvent(context, eventId);
             Reminders.postSnooze(context, event);
@@ -60,11 +81,22 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
 
     private void showLegacyReminder(Context context, Intent intent, String eventId) {
-        String title = intent.getStringExtra(Reminders.EXTRA_EVENT_TITLE);
-        String date = intent.getStringExtra(Reminders.EXTRA_EVENT_DATE);
-        if (title == null || title.isEmpty()) {
-            title = "Event reminder";
+        // A repeating event has another occurrence ahead, so arm the next ring first. Whether
+        // this one can be shown is a separate question, and a denied notification permission
+        // must not end the chain.
+        Event event = Reminders.findEvent(context, eventId);
+        if (event != null && event.isRepeating()) {
+            Reminders.schedule(context, event);
         }
+        if (!Reminders.canPost(context)) {
+            return;
+        }
+
+        String title = intent.getStringExtra(Reminders.EXTRA_EVENT_TITLE);
+        if (title == null || title.isEmpty()) {
+            title = context.getString(R.string.reminder_event_title);
+        }
+        String date = intent.getStringExtra(Reminders.EXTRA_EVENT_DATE);
 
         Intent open = new Intent(context, CalendarActivity.class);
         open.putExtra(CalendarActivity.EXTRA_DATE, date);
@@ -86,7 +118,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         builder.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(date == null || date.isEmpty()
-                        ? "You have an event reminder"
+                        ? context.getString(R.string.reminder_event_body)
                         : Dates.medium(date))
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent)
@@ -96,11 +128,6 @@ public class ReminderReceiver extends BroadcastReceiver {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) {
             manager.notify(Reminders.requestCode(eventId), builder.build());
-        }
-        // A repeating event has another occurrence ahead, so arm the next ring.
-        Event event = Reminders.findEvent(context, eventId);
-        if (event != null && event.isRepeating()) {
-            Reminders.schedule(context, event);
         }
     }
 }

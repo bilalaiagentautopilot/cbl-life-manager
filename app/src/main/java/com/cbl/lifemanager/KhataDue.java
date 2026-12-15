@@ -1,6 +1,5 @@
 package com.cbl.lifemanager;
 
-import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -9,46 +8,26 @@ import android.content.Intent;
 import android.text.TextUtils;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 
 /**
- * One alarm a day at 09:00, which posts a digest of everyone who promised to pay by
- * today or earlier. Inexact on purpose: a khata nudge does not need alarm precision,
- * and it avoids asking for SCHEDULE_EXACT_ALARM for something this soft.
+ * The daily khata due digest. The alarm itself is armed by {@link Reminders}, with every
+ * other reminder, and the check runs from {@link ReminderReceiver}. This class only works
+ * out who is due and posts the digest.
  */
 final class KhataDue {
-    private static final int ALARM_CODE = 910001;
     private static final int NOTIFICATION_ID = 910002;
-    private static final int HOUR = 9;
-    static final String ACTION_CHECK = "com.cbl.lifemanager.KHATA_DUE";
 
     private KhataDue() {
     }
 
     static void schedule(Context context) {
-        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (manager == null) {
-            return;
-        }
-        Calendar next = Calendar.getInstance();
-        next.set(Calendar.HOUR_OF_DAY, HOUR);
-        next.set(Calendar.MINUTE, 0);
-        next.set(Calendar.SECOND, 0);
-        next.set(Calendar.MILLISECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis()) {
-            next.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        manager.setInexactRepeating(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(),
-                AlarmManager.INTERVAL_DAY, pending(context));
+        Reminders.scheduleKhataDue(context);
     }
 
     static void cancel(Context context) {
-        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (manager != null) {
-            manager.cancel(pending(context));
-        }
+        Reminders.cancelKhataDue(context);
     }
 
     /** Posts a digest if anyone is due today or already overdue. */
@@ -70,7 +49,7 @@ final class KhataDue {
                 .setContentTitle(context.getString(R.string.khata_due_title))
                 .setContentText(context.getString(R.string.khata_due_body, lines.size()))
                 .setStyle(new Notification.BigTextStyle().bigText(TextUtils.join("\n", lines)))
-                .setContentIntent(PendingIntent.getActivity(context, ALARM_CODE, open,
+                .setContentIntent(PendingIntent.getActivity(context, NOTIFICATION_ID, open,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true);
         NotificationManager manager =
@@ -119,12 +98,5 @@ final class KhataDue {
                     + " · due " + Dates.shortDate(due.due));
         }
         return lines;
-    }
-
-    private static PendingIntent pending(Context context) {
-        Intent intent = new Intent(context, KhataDueReceiver.class);
-        intent.setAction(ACTION_CHECK);
-        return PendingIntent.getBroadcast(context, ALARM_CODE, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }
