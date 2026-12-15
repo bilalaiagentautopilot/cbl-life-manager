@@ -190,7 +190,17 @@
                     android:layout_marginTop="10dp"
                     android:orientation="vertical">
 
-                    <!-- Row 1: Task, Habit, Routine, Event -->
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:letterSpacing="0.12"
+                        android:text="@string/home_section_today"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -357,7 +367,18 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Row 2: Expiry, Khata, Note, Health -->
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginBottom="6dp"
+                        android:letterSpacing="0.12"
+                        android:text="@string/home_section_personal"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
