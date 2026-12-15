@@ -6,12 +6,15 @@ import android.content.Context;
 import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -30,6 +33,8 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -43,9 +48,21 @@ public class DocumentsActivity extends Activity {
     private static final int REQ_ADD = 501;
     private static final long MAX_BYTES = 60L * 1024L * 1024L;
 
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_FAVOURITES = 1;
+    private static final int FILTER_PDF = 2;
+    private static final int FILTER_IMAGES = 3;
+    private static final int[] FILTER_LABELS = {R.string.documents_filter_all,
+            R.string.documents_filter_fav, R.string.documents_filter_pdf,
+            R.string.documents_filter_images};
+
     private LinearLayout docsList;
     private TextView folderPath;
+    private TextView filterChip;
     private String currentFolder = "";
+    private String query = "";
+    private int filterMode = FILTER_ALL;
+    private HashSet<String> favourites = new HashSet<>();
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -82,6 +99,33 @@ public class DocumentsActivity extends Activity {
                 newFolder();
             }
         });
+
+        filterChip = findViewById(R.id.docsFilter);
+        filterChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showFilterPicker();
+            }
+        });
+        EditText search = findViewById(R.id.docsSearch);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                query = s.toString().trim();
+                render();
+            }
+        });
+
+        seedFolders();
+        favourites = new HashSet<>(Store.loadDocFavourites(this));
 
         String folder = getIntent().getStringExtra(EXTRA_FOLDER);
         currentFolder = folder == null ? "" : folder;
@@ -127,6 +171,7 @@ public class DocumentsActivity extends Activity {
     // ------------------------------------------------------------------ render
 
     private void render() {
+        favourites = new HashSet<>(Store.loadDocFavourites(this));
         docsList.removeAllViews();
         File dir = currentDir();
         if (!dir.isDirectory()) {
@@ -135,24 +180,33 @@ public class DocumentsActivity extends Activity {
         folderPath.setText(currentFolder.isEmpty()
                 ? getString(R.string.documents_all) : currentFolder);
 
-        int shown = 0;
+        // A word typed in the box, or the favourites chip, jumps out of the folder and
+        // lists the whole shelf — a PDF/Image chip only narrows where you already are.
+        if (!query.isEmpty() || filterMode == FILTER_FAVOURITES) {
+            renderMatches();
+        } else {
+            renderFolder(dir);
+        }
+    }
+
+    private void renderFolder(File dir) {
+        ArrayList<Entry> folders = new ArrayList<>();
+        ArrayList<Entry> files = new ArrayList<>();
         File[] children = dir.listFiles();
-        ArrayList<File> folders = new ArrayList<>();
-        ArrayList<File> files = new ArrayList<>();
         if (children != null) {
             for (File child : children) {
-                if (child.isDirectory()) {
-                    folders.add(child);
-                } else {
-                    files.add(child);
+                Entry entry = new Entry(child, relative(child), currentFolder);
+                if (matches(entry)) {
+                    (child.isDirectory() ? folders : files).add(entry);
                 }
             }
         }
         sortFolders(folders);
         sortFiles(files);
 
+        int shown = 0;
         if (currentFolder.isEmpty()) {
-            for (File folder : folders) {
+            for (Entry folder : folders) {
                 docsList.addView(folderRow(folder));
                 shown++;
             }
@@ -160,23 +214,152 @@ public class DocumentsActivity extends Activity {
         if (currentFolder.isEmpty() && !folders.isEmpty() && !files.isEmpty()) {
             docsList.addView(sectionLabel(getString(R.string.documents_unfiled)));
         }
-        for (File file : files) {
+        for (Entry file : files) {
             docsList.addView(fileRow(file));
             shown++;
         }
 
         if (shown == 0) {
-            TextView hint = new TextView(this);
-            hint.setText(currentFolder.isEmpty()
+            docsList.addView(emptyHint(currentFolder.isEmpty()
                     ? getString(R.string.documents_empty)
-                    : getString(R.string.documents_empty_folder));
-            hint.setTextColor(getColor(R.color.text_tertiary));
-            hint.setTextSize(12.5f);
-            hint.setGravity(Gravity.CENTER);
-            hint.setLineSpacing(dp(3), 1f);
-            hint.setPadding(dp(10), dp(30), dp(10), dp(10));
-            docsList.addView(hint);
+                    : getString(R.string.documents_empty_folder)));
         }
+    }
+
+    private void renderMatches() {
+        ArrayList<Entry> folders = new ArrayList<>();
+        ArrayList<Entry> files = new ArrayList<>();
+        walk(root(), "", folders, files);
+        sortFolders(folders);
+        sortFiles(files);
+
+        int shown = 0;
+        if (filterMode != FILTER_PDF && filterMode != FILTER_IMAGES) {
+            for (Entry folder : folders) {
+                if (!matches(folder)) {
+                    continue;
+                }
+                docsList.addView(folderRow(folder));
+                shown++;
+            }
+        }
+        for (Entry file : files) {
+            if (!matches(file)) {
+                continue;
+            }
+            docsList.addView(fileRow(file));
+            shown++;
+        }
+        if (shown == 0) {
+            docsList.addView(emptyHint(query.isEmpty()
+                    ? getString(R.string.documents_filter_none)
+                    : getString(R.string.documents_search_none, query)));
+        }
+    }
+
+    private TextView emptyHint(String text) {
+        TextView hint = new TextView(this);
+        hint.setText(text);
+        hint.setTextColor(getColor(R.color.text_tertiary));
+        hint.setTextSize(12.5f);
+        hint.setGravity(Gravity.CENTER);
+        hint.setLineSpacing(dp(3), 1f);
+        hint.setPadding(dp(10), dp(30), dp(10), dp(10));
+        return hint;
+    }
+
+    /** One row's worth of data: the file, its path under files/documents, and its folder. */
+    private static class Entry {
+        final File file;
+        final String path;
+        final String parent;
+
+        Entry(File file, String path, String parent) {
+            this.file = file;
+            this.path = path;
+            this.parent = parent;
+        }
+    }
+
+    private void walk(File dir, String prefix, ArrayList<Entry> folders, ArrayList<Entry> files) {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            String path = prefix.isEmpty() ? child.getName() : prefix + "/" + child.getName();
+            Entry entry = new Entry(child, path, prefix);
+            if (child.isDirectory()) {
+                folders.add(entry);
+                walk(child, path, folders, files);
+            } else {
+                files.add(entry);
+            }
+        }
+    }
+
+    private String relative(File file) {
+        String base = root().getAbsolutePath();
+        String path = file.getAbsolutePath();
+        if (path.startsWith(base)) {
+            path = path.substring(base.length());
+        }
+        return path.startsWith("/") ? path.substring(1) : path;
+    }
+
+    private boolean matches(Entry entry) {
+        if (!query.isEmpty() && !entry.file.getName().toLowerCase(Locale.ENGLISH)
+                .contains(query.toLowerCase(Locale.ENGLISH))) {
+            return false;
+        }
+        switch (filterMode) {
+            case FILTER_FAVOURITES:
+                return favourites.contains(entry.path);
+            case FILTER_PDF:
+                return entry.file.isFile() && mimeOf(entry.file.getName()).equals("application/pdf");
+            case FILTER_IMAGES:
+                return entry.file.isFile() && mimeOf(entry.file.getName()).startsWith("image/");
+            default:
+                return true;
+        }
+    }
+
+    private void showFilterPicker() {
+        String[] labels = new String[FILTER_LABELS.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = getString(FILTER_LABELS[i]);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.documents_filter_title)
+                .setItems(labels, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        filterMode = which;
+                        filterChip.setText(FILTER_LABELS[which]);
+                        render();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void toggleFavourite(String path) {
+        Store.setDocFavourite(this, path, !favourites.contains(path));
+        render();
+    }
+
+    private void seedFolders() {
+        SharedPreferences prefs = getPreferences(Context.MODE_PRIVATE);
+        if (prefs.getBoolean("folders_seeded", false)) {
+            return;
+        }
+        for (String name : getResources().getStringArray(R.array.documents_default_folders)) {
+            File dir = new File(root(), name);
+            if (!dir.isDirectory()) {
+                dir.mkdirs();
+            }
+        }
+        prefs.edit().putBoolean("folders_seeded", true).apply();
     }
 
     private TextView sectionLabel(String text) {
@@ -196,67 +379,72 @@ public class DocumentsActivity extends Activity {
         return header;
     }
 
-    private void sortFolders(ArrayList<File> folders) {
-        Collections.sort(folders, new Comparator<File>() {
+    private void sortFolders(List<Entry> folders) {
+        Collections.sort(folders, new Comparator<Entry>() {
             @Override
-            public int compare(File a, File b) {
-                return a.getName().compareToIgnoreCase(b.getName());
+            public int compare(Entry a, Entry b) {
+                return a.file.getName().compareToIgnoreCase(b.file.getName());
             }
         });
     }
 
-    private void sortFiles(ArrayList<File> files) {
-        Collections.sort(files, new Comparator<File>() {
+    private void sortFiles(List<Entry> files) {
+        Collections.sort(files, new Comparator<Entry>() {
             @Override
-            public int compare(File a, File b) {
-                long delta = b.lastModified() - a.lastModified();
+            public int compare(Entry a, Entry b) {
+                long delta = b.file.lastModified() - a.file.lastModified();
                 if (delta != 0) {
                     return delta < 0 ? -1 : 1;
                 }
-                return a.getName().compareToIgnoreCase(b.getName());
+                return a.file.getName().compareToIgnoreCase(b.file.getName());
             }
         });
     }
 
-    private View folderRow(final File folder) {
+    private View folderRow(final Entry entry) {
         LinearLayout row = baseRow();
         row.addView(icon(R.drawable.ic_notes));
 
         LinearLayout column = column();
-        TextView name = title(folder.getName());
-        column.addView(name);
-        int count = fileCount(folder);
-        TextView meta = subtitle(count == 1
+        column.addView(title(entry.file.getName()));
+        int count = fileCount(entry.file);
+        column.addView(subtitle(count == 1
                 ? getString(R.string.documents_file_count_one)
-                : getString(R.string.documents_file_count, count));
-        column.addView(meta);
+                : getString(R.string.documents_file_count, count)));
         row.addView(column);
+        row.addView(star(entry));
         row.addView(chevron());
 
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                currentFolder = folder.getName();
+                currentFolder = entry.file.getName();
                 render();
             }
         });
         row.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
+                final boolean favourite = favourites.contains(entry.path);
+                String[] labels = new String[]{
+                        getString(favourite ? R.string.documents_fav_remove
+                                : R.string.documents_fav_add),
+                        getString(R.string.documents_rename),
+                        getString(R.string.delete)};
                 new AlertDialog.Builder(DocumentsActivity.this)
-                        .setTitle(folder.getName())
-                        .setItems(new String[]{getString(R.string.documents_rename),
-                                getString(R.string.delete)},
-                                new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        if (which == 0) {
-                                            rename(folder);
-                                        } else {
-                                            confirmDelete(folder, true);
-                                        }
-                                    }
-                                })
+                        .setTitle(entry.file.getName())
+                        .setItems(labels, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                if (which == 0) {
+                                    toggleFavourite(entry.path);
+                                } else if (which == 1) {
+                                    rename(entry);
+                                } else {
+                                    confirmDelete(entry.file, true);
+                                }
+                            }
+                        })
                         .setNegativeButton(R.string.cancel, null)
                         .show();
                 return true;
@@ -265,48 +453,84 @@ public class DocumentsActivity extends Activity {
         return row;
     }
 
-    private View fileRow(final File file) {
+    private View fileRow(final Entry entry) {
         LinearLayout row = baseRow();
-        row.addView(icon(iconFor(file)));
+        row.addView(icon(iconFor(entry.file)));
 
         LinearLayout column = column();
-        column.addView(title(file.getName()));
-        column.addView(subtitle(sizeText(file.length()) + " · "
-                + Dates.shortDate(Dates.key(new java.util.Date(file.lastModified())))));
+        column.addView(title(entry.file.getName()));
+        String meta = sizeText(entry.file.length()) + " · "
+                + Dates.shortDate(Dates.key(new java.util.Date(entry.file.lastModified())));
+        if (!query.isEmpty() || filterMode == FILTER_FAVOURITES) {
+            meta = meta + (entry.parent.isEmpty()
+                    ? " · " + getString(R.string.documents_unfiled)
+                    : " · " + getString(R.string.documents_in, entry.parent));
+        }
+        column.addView(subtitle(meta));
         row.addView(column);
+        row.addView(star(entry));
 
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                open(file);
+                open(entry.file);
             }
         });
         row.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
+                final boolean favourite = favourites.contains(entry.path);
+                String[] labels = new String[]{
+                        getString(favourite ? R.string.documents_fav_remove
+                                : R.string.documents_fav_add),
+                        getString(R.string.documents_rename),
+                        getString(R.string.documents_move),
+                        getString(R.string.delete)};
                 new AlertDialog.Builder(DocumentsActivity.this)
-                        .setTitle(file.getName())
-                        .setItems(new String[]{getString(R.string.documents_rename),
-                                getString(R.string.documents_move),
-                                getString(R.string.delete)},
-                                new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        if (which == 0) {
-                                            rename(file);
-                                        } else if (which == 1) {
-                                            move(file);
-                                        } else {
-                                            confirmDelete(file, false);
-                                        }
-                                    }
-                                })
+                        .setTitle(entry.file.getName())
+                        .setItems(labels, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                if (which == 0) {
+                                    toggleFavourite(entry.path);
+                                } else if (which == 1) {
+                                    rename(entry);
+                                } else if (which == 2) {
+                                    move(entry);
+                                } else {
+                                    confirmDelete(entry.file, false);
+                                }
+                            }
+                        })
                         .setNegativeButton(R.string.cancel, null)
                         .show();
                 return true;
             }
         });
         return row;
+    }
+
+    private TextView star(Entry entry) {
+        TextView view = new TextView(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(34), dp(34));
+        params.leftMargin = dp(2);
+        view.setLayoutParams(params);
+        view.setGravity(Gravity.CENTER);
+        view.setText("\u2605");
+        view.setTextSize(18f);
+        boolean favourite = favourites.contains(entry.path);
+        view.setTextColor(getColor(favourite ? R.color.primary : R.color.text_tertiary));
+        view.setClickable(true);
+        view.setFocusable(true);
+        view.setContentDescription(getString(favourite ? R.string.documents_fav_remove
+                : R.string.documents_fav_add));
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleFavourite(entry.path);
+            }
+        });
+        return view;
     }
 
     private LinearLayout baseRow() {
@@ -565,10 +789,10 @@ public class DocumentsActivity extends Activity {
                 .show();
     }
 
-    private void rename(final File file) {
+    private void rename(final Entry entry) {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setText(file.getName());
+        input.setText(entry.file.getName());
         input.setSelection(input.getText().length());
         new AlertDialog.Builder(this)
                 .setTitle(R.string.documents_rename)
@@ -584,9 +808,15 @@ public class DocumentsActivity extends Activity {
                                             R.string.documents_need_name, Toast.LENGTH_SHORT).show();
                                     return;
                                 }
-                                File target = new File(file.getParentFile(), name);
-                                if (!target.exists()) {
-                                    file.renameTo(target);
+                                File target = new File(entry.file.getParentFile(), name);
+                                if (!target.exists() && entry.file.renameTo(target)) {
+                                    if (target.isDirectory()) {
+                                        Store.moveDocFavouriteTree(DocumentsActivity.this,
+                                                entry.path, relative(target));
+                                    } else {
+                                        Store.moveDocFavourite(DocumentsActivity.this,
+                                                entry.path, relative(target));
+                                    }
                                 }
                                 render();
                             }
@@ -594,20 +824,20 @@ public class DocumentsActivity extends Activity {
                 .show();
     }
 
-    private void move(final File file) {
+    private void move(final Entry entry) {
         File[] children = root().listFiles();
         final ArrayList<String> names = new ArrayList<>();
         names.add(getString(R.string.documents_move_none));
         if (children != null) {
-            ArrayList<File> folders = new ArrayList<>();
+            ArrayList<Entry> folders = new ArrayList<>();
             for (File child : children) {
                 if (child.isDirectory()) {
-                    folders.add(child);
+                    folders.add(new Entry(child, relative(child), ""));
                 }
             }
             sortFolders(folders);
-            for (File folder : folders) {
-                names.add(folder.getName());
+            for (Entry folder : folders) {
+                names.add(folder.file.getName());
             }
         }
         new AlertDialog.Builder(this)
@@ -617,8 +847,11 @@ public class DocumentsActivity extends Activity {
                     public void onClick(DialogInterface dialog, int which) {
                         File dir = which == 0 ? root() : new File(root(), names.get(which));
                         dir.mkdirs();
-                        file.renameTo(unique(dir, file.getName()));
-                        if (!currentFolder.isEmpty() && !file.exists()) {
+                        File target = unique(dir, entry.file.getName());
+                        entry.file.renameTo(target);
+                        Store.moveDocFavourite(DocumentsActivity.this, entry.path,
+                                relative(target));
+                        if (!currentFolder.isEmpty() && !entry.file.exists()) {
                             currentFolder = "";
                         }
                         render();
@@ -626,6 +859,15 @@ public class DocumentsActivity extends Activity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /** A deleted file must not leave a star behind in the favourites list. */
+    private void forgetFavourites(String path) {
+        for (String known : new ArrayList<>(favourites)) {
+            if (known.equals(path) || known.startsWith(path + "/")) {
+                Store.setDocFavourite(this, known, false);
+            }
+        }
     }
 
     private void confirmDelete(final File target, final boolean folder) {
@@ -636,6 +878,7 @@ public class DocumentsActivity extends Activity {
                 message, getString(R.string.delete), new Runnable() {
                     @Override
                     public void run() {
+                        forgetFavourites(relative(target));
                         deleteRecursive(target);
                         Toast.makeText(DocumentsActivity.this, R.string.documents_deleted,
                                 Toast.LENGTH_SHORT).show();
