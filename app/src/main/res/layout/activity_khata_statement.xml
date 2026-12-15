@@ -39,8 +39,8 @@
 
                     <ImageButton
                         android:id="@+id/prevMonth"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/profile_bg"
                         android:contentDescription="@string/prev_month"
                         android:padding="13dp"
@@ -73,8 +73,8 @@
 
                     <ImageButton
                         android:id="@+id/nextMonth"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/profile_bg"
                         android:contentDescription="@string/next_month"
                         android:padding="13dp"
@@ -166,6 +166,20 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/khata_share_csv"
+                    android:textColor="@color/primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/sharePdf"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/khata_share_pdf"
                     android:textColor="@color/primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />

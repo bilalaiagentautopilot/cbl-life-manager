@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,6 +29,7 @@ public class KhataStatementActivity extends Activity {
     private TextView statementNet;
     private TextView statementEmpty;
     private TextView shareCsv;
+    private TextView sharePdf;
     private LinearLayout statementList;
 
     private int year;
@@ -51,6 +53,7 @@ public class KhataStatementActivity extends Activity {
         statementNet = findViewById(R.id.statementNet);
         statementEmpty = findViewById(R.id.statementEmpty);
         shareCsv = findViewById(R.id.shareCsv);
+        sharePdf = findViewById(R.id.sharePdf);
         statementList = findViewById(R.id.statementList);
 
         TextView title = findViewById(R.id.topTitle);
@@ -85,6 +88,12 @@ public class KhataStatementActivity extends Activity {
             @Override
             public void onClick(View v) {
                 shareCsv();
+            }
+        });
+        sharePdf.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sharePdf();
             }
         });
 
@@ -151,6 +160,8 @@ public class KhataStatementActivity extends Activity {
         statementEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         shareCsv.setAlpha(empty ? 0.4f : 1f);
         shareCsv.setEnabled(!empty);
+        sharePdf.setAlpha(empty ? 0.4f : 1f);
+        sharePdf.setEnabled(!empty);
 
         String lastDate = null;
         for (KhataEntry entry : monthEntries) {
@@ -239,6 +250,40 @@ public class KhataStatementActivity extends Activity {
                 getString(R.string.khata_statement) + " — " + Dates.monthYear(year, month),
                 getString(R.string.khata_share_csv));
         Toast.makeText(this, sent ? R.string.khata_csv_ready : R.string.khata_csv_failed,
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void sharePdf() {
+        if (monthEntries.isEmpty()) {
+            return;
+        }
+        String range = Dates.monthYear(year, month);
+        PdfExport.Report report = new PdfExport.Report();
+        report.title = getString(R.string.khata_statement);
+        report.subtitle = range + " · " + getString(R.string.app_name);
+        report.columns = new String[]{"Date", "Person", "Type", "Amount", "Note"};
+        report.widths = new float[]{1.4f, 1.8f, 1.5f, 1.5f, 2.6f};
+        long out = 0;
+        long in = 0;
+        for (KhataEntry entry : monthEntries) {
+            if (isOutgoing(entry.kind)) {
+                out += entry.amount;
+            } else {
+                in += entry.amount;
+            }
+            report.row(entry.date, entry.person, entry.kindLabel(),
+                    Money.format(this, entry.amount), entry.note);
+        }
+        report.footer = getString(R.string.khata_pdf_total,
+                Money.format(this, out), Money.format(this, in));
+
+        String name = "khata-" + Dates.monthKey(year, month) + ".pdf";
+        File file = PdfExport.write(this, name, report);
+        Uri uri = file == null ? null : Share.stage(this, file, name);
+        boolean sent = Share.send(this, uri, "application/pdf",
+                getString(R.string.khata_statement) + " — " + range,
+                getString(R.string.khata_share_pdf));
+        Toast.makeText(this, sent ? R.string.khata_pdf_ready : R.string.khata_pdf_failed,
                 Toast.LENGTH_SHORT).show();
     }
 
