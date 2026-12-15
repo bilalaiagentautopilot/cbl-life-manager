@@ -1,12 +1,12 @@
 package com.cbl.lifemanager;
 
 import android.content.Context;
+import android.util.AtomicFile;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -19,11 +19,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Rolling local copies of the whole store, written in the same envelope as a manual export.
- *
- * Every save replaces one SharedPreferences string outright, so a single bad bulk write -
- * a failed restore, a botched import, a migration bug - destroys the only copy that exists.
- * These snapshots are the net under that.
+ * Rolling local copies of the whole store, written via AtomicFile to guarantee zero
+ * file corruption even on unexpected app kill or power loss.
  */
 final class Snapshots {
 
@@ -33,8 +30,11 @@ final class Snapshots {
     private static final int SLOTS = 5;
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
+    private static final java.util.concurrent.ExecutorService SNAPSHOT_EXEC =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
     /** Avoids touching the filesystem on every store read. */
-    private static String checkedFor;
+    private static volatile String checkedFor;
 
     private Snapshots() {
     }
@@ -43,19 +43,27 @@ final class Snapshots {
         return new File(context.getFilesDir(), DIR);
     }
 
-    /** Takes today's snapshot if nothing has been captured for today yet. */
-    static void maybeDaily(Context context) {
-        String today = Dates.today();
+    /** Takes today's snapshot if nothing has been captured for today yet (runs off UI thread). */
+    static void maybeDaily(final Context context) {
+        final String today = Dates.today();
         if (today.equals(checkedFor)) {
             return;
         }
         checkedFor = today;
-        for (File file : list(context)) {
-            if (file.getName().startsWith(PREFIX + today)) {
-                return;
+        final Context app = context.getApplicationContext();
+        SNAPSHOT_EXEC.execute(new Runnable() {
+            @Override
+            public void run() {
+                for (File file : list(app)) {
+                    if (file.getName().startsWith(PREFIX + today)) {
+                        DriveSync.maybeAutoSync(app);
+                        return;
+                    }
+                }
+                write(app, PREFIX + today + SUFFIX);
+                DriveSync.maybeAutoSync(app);
             }
-        }
-        write(context, PREFIX + today + SUFFIX);
+        });
     }
 
     /**
@@ -81,8 +89,6 @@ final class Snapshots {
                 }
             }
         }
-        // Names cannot be compared directly: "snapshot-2026-10-31.json" sorts above
-        // "snapshot-2026-10-31-115045.json" even though it is the older of the two.
         Collections.sort(out, new Comparator<File>() {
             @Override
             public int compare(File a, File b) {
@@ -119,6 +125,7 @@ final class Snapshots {
         try {
             return Store.importJson(context, read(file));
         } catch (IOException e) {
+            Warn.log("Snapshots.restore", e);
             return false;
         }
     }
@@ -128,6 +135,7 @@ final class Snapshots {
         try {
             json = Store.exportJson(context);
         } catch (RuntimeException e) {
+            Warn.log("Snapshots.write.export", e);
             return;
         }
         if (isEmptyStore(json)) {
@@ -146,18 +154,24 @@ final class Snapshots {
         }
         File dir = dir(context);
         if (!dir.isDirectory() && !dir.mkdirs()) {
+            Warn.log("Snapshots.write", new java.io.IOException("cannot create " + dir));
             return;
         }
+
+        AtomicFile atomicFile = new AtomicFile(target);
+        FileOutputStream out = null;
         try {
-            FileOutputStream out = new FileOutputStream(target);
-            try {
-                out.write(json.getBytes(UTF8));
-            } finally {
-                out.close();
-            }
+            out = atomicFile.startWrite();
+            out.write(json.getBytes(UTF8));
+            atomicFile.finishWrite(out);
         } catch (IOException e) {
+            if (out != null) {
+                atomicFile.failWrite(out);
+            }
+            Warn.log("Snapshots.write " + fileName, e);
             return;
         }
+
         existing = list(context);
         for (int i = SLOTS; i < existing.size(); i++) {
             existing.get(i).delete();
@@ -183,20 +197,8 @@ final class Snapshots {
     }
 
     private static String read(File file) throws IOException {
-        byte[] buf = new byte[(int) file.length()];
-        FileInputStream in = new FileInputStream(file);
-        try {
-            int off = 0;
-            while (off < buf.length) {
-                int n = in.read(buf, off, buf.length - off);
-                if (n < 0) {
-                    break;
-                }
-                off += n;
-            }
-            return new String(buf, 0, off, UTF8);
-        } finally {
-            in.close();
-        }
+        AtomicFile atomicFile = new AtomicFile(file);
+        byte[] buf = atomicFile.readFully();
+        return new String(buf, UTF8);
     }
 }

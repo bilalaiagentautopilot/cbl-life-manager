@@ -67,7 +67,37 @@ public class UnlockActivity extends Activity {
                 return false;
             }
         });
+        setUpBiometric();
         pinField.requestFocus();
+    }
+
+    /** The PIN stays the fallback: it still works when no finger is enrolled. */
+    private void setUpBiometric() {
+        TextView biometric = findViewById(R.id.vaultBiometric);
+        if (biometric == null || !Biometrics.available(this)) {
+            return;
+        }
+        biometric.setVisibility(View.VISIBLE);
+        biometric.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Biometrics.prompt(UnlockActivity.this, getString(R.string.vault_biometric),
+                        getString(R.string.cancel), new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!isFinishing()) {
+                                    unlocked();
+                                }
+                            }
+                        });
+            }
+        });
+    }
+
+    private void unlocked() {
+        Vault.unlock();
+        Widgets.refresh(this);
+        finish();
     }
 
     @Override
@@ -91,22 +121,27 @@ public class UnlockActivity extends Activity {
 
     /** PBKDF2 at 120k rounds is slow enough to feel like a freeze, so it does not run on the UI thread. */
     private void checkPin(final String pin) {
-        VaultWork.run(new Callable<Boolean>() {
+        VaultWork.run(new Callable<Integer>() {
             @Override
-            public Boolean call() {
-                return VaultLock.verifyPassword(UnlockActivity.this, pin);
+            public Integer call() {
+                return VaultLock.checkPassword(UnlockActivity.this, pin);
             }
         }, new VaultWork.Done() {
             @Override
-            public void onResult(boolean ok) {
+            public void onResult(int outcome) {
                 if (isFinishing()) {
                     return;
                 }
                 unlockButton.setEnabled(true);
-                if (ok) {
-                    Vault.unlock();
-                    Widgets.refresh(UnlockActivity.this);
-                    finish();
+                if (outcome == VaultWork.OK) {
+                    unlocked();
+                    return;
+                }
+                pinField.setText("");
+                if (outcome == VaultWork.BROKEN) {
+                    // A check that could not run is not a guess the user got wrong. Charging it
+                    // to the counter would lock the owner out of their own vault for minutes.
+                    fail(getString(R.string.vault_broken));
                     return;
                 }
                 failedAttempts++;
@@ -115,7 +150,6 @@ public class UnlockActivity extends Activity {
                 } else {
                     fail(getString(R.string.vault_wrong_pin));
                 }
-                pinField.setText("");
             }
         });
     }
@@ -156,21 +190,22 @@ public class UnlockActivity extends Activity {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         final String text = answer.getText().toString();
-                        VaultWork.run(new Callable<Boolean>() {
+                        VaultWork.run(new Callable<Integer>() {
                             @Override
-                            public Boolean call() {
-                                return VaultLock.verifyAnswer(UnlockActivity.this, text);
+                            public Integer call() {
+                                return VaultLock.checkAnswer(UnlockActivity.this, text);
                             }
                         }, new VaultWork.Done() {
                             @Override
-                            public void onResult(boolean ok) {
+                            public void onResult(int outcome) {
                                 if (isFinishing()) {
                                     return;
                                 }
-                                if (ok) {
+                                if (outcome == VaultWork.OK) {
                                     askNewPin();
                                 } else {
-                                    fail(getString(R.string.vault_wrong_answer));
+                                    fail(getString(outcome == VaultWork.BROKEN
+                                            ? R.string.vault_broken : R.string.vault_wrong_answer));
                                 }
                             }
                         });
@@ -195,23 +230,24 @@ public class UnlockActivity extends Activity {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         final String text = input.getText().toString();
-                        VaultWork.run(new Callable<Boolean>() {
+                        VaultWork.run(new Callable<Integer>() {
                             @Override
-                            public Boolean call() {
+                            public Integer call() {
                                 return VaultLock.changePassword(UnlockActivity.this, text);
                             }
                         }, new VaultWork.Done() {
                             @Override
-                            public void onResult(boolean ok) {
+                            public void onResult(int outcome) {
                                 if (isFinishing()) {
                                     return;
                                 }
-                                if (ok) {
+                                if (outcome == VaultWork.OK) {
                                     Vault.unlock();
                                     Widgets.refresh(UnlockActivity.this);
                                     finish();
                                 } else {
-                                    fail(getString(R.string.vault_pin_too_short));
+                                    fail(getString(outcome == VaultWork.BROKEN
+                                            ? R.string.vault_broken : R.string.vault_pin_too_short));
                                 }
                             }
                         });

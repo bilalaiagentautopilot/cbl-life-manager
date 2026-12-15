@@ -11,8 +11,16 @@ import java.util.concurrent.Callable;
  * the answer is posted back where the screen is allowed to react to it.
  */
 final class VaultWork {
+    /**
+     * A vault check has three endings, and only WRONG is something the user did. Reporting a
+     * BROKEN check as a wrong guess would charge them for it in the cooldown.
+     */
+    static final int OK = 0;
+    static final int WRONG = 1;
+    static final int BROKEN = 2;
+
     interface Done {
-        void onResult(boolean ok);
+        void onResult(int outcome);
     }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -20,23 +28,24 @@ final class VaultWork {
     private VaultWork() {
     }
 
-    static void run(final Callable<Boolean> work, final Done done) {
+    static void run(final Callable<Integer> work, final Done done) {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                boolean result;
+                int result;
                 try {
-                    result = work.call().booleanValue();
+                    Integer outcome = work.call();
+                    result = outcome == null ? BROKEN : outcome.intValue();
                 } catch (Exception e) {
                     Warn.log("VaultWork.run", e);
-                    result = false;
+                    result = BROKEN;
                 }
                 report(result, done);
             }
         }).start();
     }
 
-    private static void report(final boolean result, final Done done) {
+    private static void report(final int result, final Done done) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {

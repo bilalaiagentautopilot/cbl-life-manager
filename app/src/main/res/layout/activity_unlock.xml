@@ -73,6 +73,22 @@
             android:textSize="@dimen/text_caption"
             android:visibility="invisible" />
 
+        <!-- Only shown when the phone has an enrolled fingerprint or face. -->
+        <TextView
+            android:id="@+id/vaultBiometric"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/pill_outline"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/vault_biometric"
+            android:textColor="@color/primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -85,7 +101,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="44dp"
+                android:minHeight="48dp"
                 android:gravity="center_vertical"
                 android:text="@string/vault_forgot"
                 android:textColor="@color/primary"
@@ -98,7 +114,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/btn_primary"
                 android:gravity="center"
-                android:minHeight="44dp"
+                android:minHeight="48dp"
                 android:paddingStart="24dp"
                 android:paddingEnd="24dp"
                 android:text="@string/vault_unlock"

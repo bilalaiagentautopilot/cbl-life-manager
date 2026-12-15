@@ -37,6 +37,7 @@ final class Share {
             output.flush();
             return uri(context, name);
         } catch (Exception e) {
+            Warn.log("Share.copy", e);
             return null;
         } finally {
             close(input);
@@ -56,6 +57,7 @@ final class Share {
             output.flush();
             return uri(context, name);
         } catch (Exception e) {
+            Warn.log("Share.stage", e);
             return null;
         } finally {
             close(output);

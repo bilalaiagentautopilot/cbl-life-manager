@@ -41,18 +41,18 @@ final class VaultLock {
                 && !p.getString(KEY_ANSWER_HASH, "").isEmpty();
     }
 
-    static boolean setup(Context context, String password, String question, String answer) {
+    static int setup(Context context, String password, String question, String answer) {
         if (password == null || password.length() < 4
                 || question == null || question.trim().isEmpty()
                 || answer == null || answer.trim().isEmpty()) {
-            return false;
+            return VaultWork.WRONG;
         }
         byte[] salt = newSalt();
         byte[] answerSalt = newSalt();
         String hash = derive(password, salt);
         String answerHash = derive(normalizeAnswer(answer), answerSalt);
         if (hash == null || answerHash == null) {
-            return false;
+            return VaultWork.BROKEN;
         }
         prefs(context).edit()
                 .putString(KEY_SALT, encode(salt))
@@ -61,10 +61,10 @@ final class VaultLock {
                 .putString(KEY_ANSWER_SALT, encode(answerSalt))
                 .putString(KEY_ANSWER_HASH, answerHash)
                 .apply();
-        return true;
+        return VaultWork.OK;
     }
 
-    static boolean verifyPassword(Context context, String password) {
+    static int checkPassword(Context context, String password) {
         SharedPreferences p = prefs(context);
         return matches(password, p.getString(KEY_SALT, ""), p.getString(KEY_HASH, ""));
     }
@@ -73,26 +73,26 @@ final class VaultLock {
         return prefs(context).getString(KEY_QUESTION, "");
     }
 
-    static boolean verifyAnswer(Context context, String answer) {
+    static int checkAnswer(Context context, String answer) {
         SharedPreferences p = prefs(context);
         return matches(normalizeAnswer(answer), p.getString(KEY_ANSWER_SALT, ""),
                 p.getString(KEY_ANSWER_HASH, ""));
     }
 
-    static boolean changePassword(Context context, String password) {
+    static int changePassword(Context context, String password) {
         if (password == null || password.length() < 4) {
-            return false;
+            return VaultWork.WRONG;
         }
         byte[] salt = newSalt();
         String hash = derive(password, salt);
         if (hash == null) {
-            return false;
+            return VaultWork.BROKEN;
         }
         prefs(context).edit()
                 .putString(KEY_SALT, encode(salt))
                 .putString(KEY_HASH, hash)
                 .apply();
-        return true;
+        return VaultWork.OK;
     }
 
     /** Turning the vault off removes every trace of it, recovery question included. */
@@ -110,16 +110,26 @@ final class VaultLock {
         return answer == null ? "" : answer.trim().toLowerCase(Locale.ENGLISH);
     }
 
-    private static boolean matches(String value, String saltText, String expected) {
-        if (value == null || saltText.isEmpty() || expected.isEmpty()) {
-            return false;
+    private static int matches(String value, String saltText, String expected) {
+        if (value == null) {
+            return VaultWork.WRONG;
+        }
+        if (saltText == null || saltText.isEmpty() || expected == null || expected.isEmpty()) {
+            // Nothing to compare against: the vault was never written, or its stored halves
+            // were lost. That is not a wrong guess, and must not be charged as one.
+            Warn.log("VaultLock.matches", new IllegalStateException("vault hash or salt missing"));
+            return VaultWork.BROKEN;
         }
         try {
             byte[] salt = Base64.decode(saltText, Base64.NO_WRAP);
             String actual = derive(value, salt);
-            return actual != null && constantTimeEquals(actual, expected);
+            if (actual == null) {
+                return VaultWork.BROKEN;
+            }
+            return constantTimeEquals(actual, expected) ? VaultWork.OK : VaultWork.WRONG;
         } catch (RuntimeException e) {
-            return false;
+            Warn.log("VaultLock.matches", e);
+            return VaultWork.BROKEN;
         }
     }
 
@@ -150,6 +160,7 @@ final class VaultLock {
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
             return encode(factory.generateSecret(spec).getEncoded());
         } catch (Exception e) {
+            Warn.log("VaultLock.derive", e);
             return null;
         } finally {
             spec.clearPassword();
