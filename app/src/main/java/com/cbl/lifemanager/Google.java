@@ -42,7 +42,7 @@ public final class Google {
             String prefix = OAuthConfig.CLIENT_ID.substring(0, OAuthConfig.CLIENT_ID.indexOf(".apps.googleusercontent.com"));
             return "com.googleusercontent.apps." + prefix + ":/oauth2redirect";
         }
-        return "cblmanager://oauth2redirect";
+        return "";
     }
 
     /** 64 characters of URL-safe randomness; lives only for the duration of one sign-in. */

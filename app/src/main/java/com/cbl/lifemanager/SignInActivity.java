@@ -234,8 +234,6 @@ public class SignInActivity extends Activity {
             return false;
         }
         String scheme = data.getScheme();
-        return ("cblmanager".equalsIgnoreCase(scheme) && "oauth2redirect".equalsIgnoreCase(data.getHost()))
-                || scheme.startsWith("com.googleusercontent.apps.")
-                || "com.cbl.lifemanager".equalsIgnoreCase(scheme);
+        return scheme.startsWith("com.googleusercontent.apps.");
     }
 }
