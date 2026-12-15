@@ -355,7 +355,9 @@ final class TrackerGrid {
             number.setBackgroundResource(selected
                     ? R.drawable.day_today_selected
                     : R.drawable.day_today);
-            number.setTextColor(activity.getColor(R.color.primary_dark));
+            // The fill is the dark primary, so the number has to be the button's own
+            // on-primary colour or it reads as a blank circle.
+            number.setTextColor(activity.getColor(R.color.on_primary));
             number.setTypeface(null, Typeface.BOLD);
         } else {
             number.setBackgroundResource(selected
@@ -396,17 +398,17 @@ final class TrackerGrid {
         applyState(activity, box, state);
     }
 
-    private static String stateLabel(int state) {
+    private String stateLabel(int state) {
         if (state == STATE_DONE) {
-            return "done";
+            return activity.getString(R.string.state_done);
         }
         if (state == STATE_MISSED) {
-            return "missed";
+            return activity.getString(R.string.state_missed);
         }
         if (state == STATE_OFF) {
-            return "not scheduled";
+            return activity.getString(R.string.state_not_scheduled);
         }
-        return "not marked";
+        return activity.getString(R.string.state_not_marked);
     }
 
     private View spacer(int height) {

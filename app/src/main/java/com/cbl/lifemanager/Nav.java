@@ -12,20 +12,19 @@ final class Nav {
     static final int TAB_TRACKER = 1;
     static final int TAB_EVENTS = 2;
     static final int TAB_TASKS = 3;
-    static final int TAB_NOTES = 4;
-    static final int TAB_SELF = 5;
+    static final int TAB_SELF = 4;
 
     private static final int[] ITEMS = {
             R.id.navHome, R.id.navTracker, R.id.navEvents,
-            R.id.navTasks, R.id.navNotes, R.id.navSelf
+            R.id.navTasks, R.id.navSelf
     };
     private static final int[] ICONS = {
             R.id.navHomeIcon, R.id.navTrackerIcon, R.id.navEventsIcon,
-            R.id.navTasksIcon, R.id.navNotesIcon, R.id.navSelfIcon
+            R.id.navTasksIcon, R.id.navSelfIcon
     };
     private static final int[] LABELS = {
             R.id.navHomeLabel, R.id.navTrackerLabel, R.id.navEventsLabel,
-            R.id.navTasksLabel, R.id.navNotesLabel, R.id.navSelfLabel
+            R.id.navTasksLabel, R.id.navSelfLabel
     };
 
     private Nav() {
@@ -114,9 +113,6 @@ final class Nav {
                 break;
             case TAB_TASKS:
                 target = TasksActivity.class;
-                break;
-            case TAB_NOTES:
-                target = NotesActivity.class;
                 break;
             case TAB_SELF:
                 target = MySelfActivity.class;

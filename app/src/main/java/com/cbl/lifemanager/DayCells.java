@@ -11,16 +11,38 @@ final class DayCells {
 
     static void applyNumber(Activity activity, TextView number, boolean selected,
                             boolean today, boolean hasEvent) {
-        applyNumber(activity, number, selected, today, hasEvent, false);
+        applyNumber(activity, number, selected, today, hasEvent, false, false);
     }
 
     static void applyNumber(Activity activity, TextView number, boolean selected,
                             boolean today, boolean hasEvent, boolean compact) {
+        applyNumber(activity, number, selected, today, hasEvent, compact, false);
+    }
+
+    static void applyNumber(Activity activity, TextView number, boolean selected,
+                            boolean today, boolean hasEvent, boolean compact, boolean isBlackDay) {
+        if (isBlackDay) {
+            int background;
+            if (selected) {
+                background = R.drawable.day_black_selected;
+            } else if (today) {
+                background = R.drawable.day_black_today;
+            } else {
+                background = R.drawable.day_black;
+            }
+            number.setBackgroundResource(background);
+            number.setTextColor(0xFFFFFFFF);
+            number.setTypeface(null, Typeface.BOLD);
+            return;
+        }
         if (today) {
-            number.setBackgroundResource(selected
-                    ? R.drawable.day_today_selected
-                    : R.drawable.day_today);
-            number.setTextColor(activity.getColor(R.color.primary_dark));
+            if (selected) {
+                number.setBackgroundResource(R.drawable.day_today_selected);
+                number.setTextColor(activity.getColor(R.color.on_primary));
+            } else {
+                number.setBackgroundResource(R.drawable.day_today);
+                number.setTextColor(activity.getColor(R.color.primary));
+            }
             number.setTypeface(null, Typeface.BOLD);
         } else if (selected) {
             int background;
@@ -43,7 +65,12 @@ final class DayCells {
         }
     }
 
-    static boolean showDot(boolean today, boolean hasEvent) {
-        return today && hasEvent;
+    /** Every date that carries an event gets the dot, not only today. */
+    static boolean showDot(boolean hasEvent) {
+        return hasEvent;
+    }
+
+    static boolean showDot(boolean hasEvent, boolean isToday) {
+        return hasEvent || isToday;
     }
 }

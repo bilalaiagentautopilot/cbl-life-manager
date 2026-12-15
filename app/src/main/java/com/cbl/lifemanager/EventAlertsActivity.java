@@ -1,6 +1,8 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -21,6 +23,7 @@ public class EventAlertsActivity extends Activity {
     private LinearLayout alertsList;
     private TextView alertsEmpty;
     private TextView alertsCountLabel;
+    private TextView hubStatusLine;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -35,6 +38,7 @@ public class EventAlertsActivity extends Activity {
         alertsList = findViewById(R.id.alertsList);
         alertsEmpty = findViewById(R.id.alertsEmpty);
         alertsCountLabel = findViewById(R.id.alertsCountLabel);
+        hubStatusLine = findViewById(R.id.hubStatusLine);
 
         TextView title = findViewById(R.id.topTitle);
         TextView subtitle = findViewById(R.id.topSubtitle);
@@ -108,6 +112,8 @@ public class EventAlertsActivity extends Activity {
     }
 
     private void refresh() {
+        refreshStatus();
+
         String today = Dates.today();
         ArrayList<Event> events = Store.loadEvents(this);
         Collections.sort(events, new Comparator<Event>() {
@@ -139,7 +145,8 @@ public class EventAlertsActivity extends Activity {
             alertsCountLabel.setVisibility(View.GONE);
         } else {
             alertsCountLabel.setVisibility(View.VISIBLE);
-            alertsCountLabel.setText(events.size() + " events · " + active + " active rules");
+            alertsCountLabel.setText(getString(R.string.event_alert_hub_count,
+                    events.size(), active));
         }
 
         alertsList.removeAllViews();
@@ -147,6 +154,24 @@ public class EventAlertsActivity extends Activity {
         for (Event event : events) {
             alertsList.addView(buildRow(event));
         }
+    }
+
+    /** Read straight from Android, because a blocked permission means no alerts at all. */
+    private void refreshStatus() {
+        NotificationManager manager =
+                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        boolean posted = manager != null && manager.areNotificationsEnabled();
+        String onOff = getString(posted ? R.string.settings_alerts_on : R.string.settings_alerts_off);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager alarms = (AlarmManager) getSystemService(ALARM_SERVICE);
+            boolean exact = alarms != null && alarms.canScheduleExactAlarms();
+            hubStatusLine.setText(getString(R.string.event_alert_status, onOff,
+                    getString(exact ? R.string.event_alert_exact_allowed
+                            : R.string.event_alert_exact_blocked)));
+        } else {
+            hubStatusLine.setText(getString(R.string.event_alert_status_simple, onOff));
+        }
+        hubStatusLine.setTextColor(getColor(posted ? R.color.primary : R.color.danger));
     }
 
     private View buildRow(final Event event) {

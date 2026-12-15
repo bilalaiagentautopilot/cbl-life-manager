@@ -149,7 +149,14 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
         if (!isScheduled(item, column.key)) {
             return TrackerGrid.STATE_OFF;
         }
-        return item.isChecked(column.key) ? TrackerGrid.STATE_DONE : TrackerGrid.STATE_EMPTY;
+        int mark = item.mark(column.key);
+        if (mark == WorkItem.MARK_DONE) {
+            return TrackerGrid.STATE_DONE;
+        }
+        if (mark == WorkItem.MARK_MISSED) {
+            return TrackerGrid.STATE_MISSED;
+        }
+        return TrackerGrid.STATE_EMPTY;
     }
 
     @Override
@@ -158,19 +165,8 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
         if (!isScheduled(item, column.key)) {
             return;
         }
-        ArrayList<WorkItem> all = Store.loadWorkItems(activity);
-        boolean next = !item.isChecked(column.key);
-        for (WorkItem current : all) {
-            if (current.id.equals(item.id)) {
-                current.setChecked(column.key, next);
-            }
-        }
-        Store.saveWorkItems(activity, all);
-        item.setChecked(column.key, next);
-        grid.rebuildInPlace();
-        if (onChanged != null) {
-            onChanged.run();
-        }
+        // Same walk the habit grid uses: blank, done, missed, blank.
+        write(item, column.key, item.nextMark(column.key));
     }
 
     @Override
@@ -187,14 +183,14 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
         }
         boolean allDone = true;
         for (String key : keys) {
-            if (!item.isChecked(key)) {
+            if (item.mark(key) != WorkItem.MARK_DONE) {
                 allDone = false;
                 break;
             }
         }
         ArrayList<String> ids = new ArrayList<>();
         ids.add(item.id);
-        applyChecks(ids, keys, !allDone);
+        applyMarks(ids, keys, allDone ? WorkItem.MARK_NONE : WorkItem.MARK_DONE);
     }
 
     @Override
@@ -206,7 +202,7 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
                 continue;
             }
             ids.add(item.id);
-            if (!item.isChecked(column.key)) {
+            if (item.mark(column.key) != WorkItem.MARK_DONE) {
                 allDone = false;
             }
         }
@@ -215,15 +211,24 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
         }
         ArrayList<String> keys = new ArrayList<>();
         keys.add(column.key);
-        applyChecks(ids, keys, !allDone);
+        applyMarks(ids, keys, allDone ? WorkItem.MARK_NONE : WorkItem.MARK_DONE);
     }
 
-    private void applyChecks(ArrayList<String> ids, ArrayList<String> keys, boolean checked) {
+    /** One cell, written to storage and to the copy the grid is drawing. */
+    private void write(WorkItem item, String key, int mark) {
+        ArrayList<String> ids = new ArrayList<>();
+        ids.add(item.id);
+        ArrayList<String> keys = new ArrayList<>();
+        keys.add(key);
+        applyMarks(ids, keys, mark);
+    }
+
+    private void applyMarks(ArrayList<String> ids, ArrayList<String> keys, int mark) {
         ArrayList<WorkItem> all = Store.loadWorkItems(activity);
         for (WorkItem current : all) {
             if (ids.contains(current.id)) {
                 for (String key : keys) {
-                    current.setChecked(key, checked);
+                    current.setMark(key, mark);
                 }
             }
         }
@@ -231,7 +236,7 @@ final class RoutineGrid implements TrackerGrid.Callbacks {
         for (WorkItem item : items) {
             if (ids.contains(item.id)) {
                 for (String key : keys) {
-                    item.setChecked(key, checked);
+                    item.setMark(key, mark);
                 }
             }
         }

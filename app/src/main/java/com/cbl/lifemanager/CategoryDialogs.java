@@ -53,7 +53,7 @@ final class CategoryDialogs {
         content.addView(name, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 48)));
 
-        TextView colorLabel = label(activity, "Colour");
+        TextView colorLabel = label(activity, activity.getString(R.string.category_colour));
         content.addView(colorLabel);
 
         final LinearLayout colorRow = new LinearLayout(activity);
@@ -61,7 +61,7 @@ final class CategoryDialogs {
         content.addView(colorRow);
         renderColors(activity, colorRow, color);
 
-        TextView iconLabel = label(activity, "Icon");
+        TextView iconLabel = label(activity, activity.getString(R.string.category_icon));
         content.addView(iconLabel);
 
         final LinearLayout iconRow = new LinearLayout(activity);
@@ -73,7 +73,7 @@ final class CategoryDialogs {
         scroll.addView(content);
 
         final AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(existing == null ? "New category" : "Edit category")
+                .setTitle(existing == null ? R.string.category_new : R.string.category_edit)
                 .setView(scroll)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save, null)
@@ -157,7 +157,7 @@ final class CategoryDialogs {
         content.setPadding(pad, dp(activity, 6), pad, dp(activity, 4));
 
         TextView add = new TextView(activity);
-        add.setText("+ Add category");
+        add.setText(R.string.category_add);
         add.setTextSize(12f);
         add.setTextColor(activity.getColor(R.color.primary));
         add.setTypeface(null, Typeface.BOLD);
@@ -209,13 +209,15 @@ final class CategoryDialogs {
             title.setTypeface(null, Typeface.BOLD);
             textWrap.addView(title);
             TextView sub = new TextView(activity);
-            sub.setText(count + (count == 1 ? " task" : " tasks"));
+            sub.setText(activity.getResources().getQuantityString(
+                    R.plurals.category_task_count, count, count));
             sub.setTextColor(activity.getColor(R.color.text_secondary));
             sub.setTextSize(13f);
             textWrap.addView(sub);
             row.addView(textWrap);
 
-            row.addView(iconButton(activity, "↑", index > 0, new View.OnClickListener() {
+            row.addView(iconButton(activity, "↑", activity.getString(R.string.category_move_up),
+                    index > 0, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     ArrayList<Category> current = Store.loadCategories(activity);
@@ -225,8 +227,8 @@ final class CategoryDialogs {
                     reopen.run();
                 }
             }));
-            row.addView(iconButton(activity, "↓", index < categories.size() - 1,
-                    new View.OnClickListener() {
+            row.addView(iconButton(activity, "↓", activity.getString(R.string.category_move_down),
+                    index < categories.size() - 1, new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
                             ArrayList<Category> current = Store.loadCategories(activity);
@@ -236,7 +238,8 @@ final class CategoryDialogs {
                             reopen.run();
                         }
                     }));
-            row.addView(iconButton(activity, "✎", true, new View.OnClickListener() {
+            row.addView(iconButton(activity, "✎", activity.getString(R.string.category_rename),
+                    true, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     if (holder[0] != null) {
@@ -245,7 +248,8 @@ final class CategoryDialogs {
                     edit(activity, category, reopen);
                 }
             }));
-            row.addView(iconButton(activity, "×", true, new View.OnClickListener() {
+            row.addView(iconButton(activity, "×", activity.getString(R.string.delete),
+                    true, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     requestDelete(activity, category, reopen);
@@ -300,7 +304,7 @@ final class CategoryDialogs {
             }
         }
         if (count == 0) {
-            Dialogs.confirm(activity, "Delete category?", category.name,
+            Dialogs.confirm(activity, activity.getString(R.string.category_delete_confirm), category.name,
                     activity.getString(R.string.delete), new Runnable() {
                         @Override
                         public void run() {
@@ -407,14 +411,16 @@ final class CategoryDialogs {
         return view;
     }
 
-    private static TextView iconButton(Activity activity, String text, boolean enabled,
-                                       View.OnClickListener click) {
+    private static TextView iconButton(Activity activity, String text, String description,
+                                       boolean enabled, View.OnClickListener click) {
         TextView view = new TextView(activity);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 dp(activity, 30), dp(activity, 34));
         view.setLayoutParams(params);
         view.setGravity(Gravity.CENTER);
         view.setText(text);
+        // The glyph is decoration; a screen reader would say "times" instead of the action.
+        view.setContentDescription(description);
         view.setTextSize(15f);
         view.setTextColor(activity.getColor(enabled ? R.color.text_secondary
                 : R.color.divider));

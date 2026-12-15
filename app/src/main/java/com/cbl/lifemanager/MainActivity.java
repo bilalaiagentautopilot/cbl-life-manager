@@ -16,11 +16,13 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 
@@ -37,19 +39,42 @@ public class MainActivity extends Activity {
     private LinearLayout workList;
     private TextView workProgress;
     private TextView workEmpty;
+    private TextView filterDaily;
+    private TextView filterWeekly;
+    private TextView filterMonthly;
+    int homePeriodFilter = 0; // 0=Daily, 1=Weekly, 2=Monthly
+    int selectedCategoryIndex = 0; // 0=Task, 1=Habit, 2=Routine, 3=Event, 4=Expiry, 5=Khata, 6=Note, 7=Health
+
+    private View[] catCards = new View[8];
+    private TextView txtCatCountTask;
+    private TextView txtCatCountHabit;
+    private TextView txtCatCountRoutine;
+    private TextView txtCatCountEvent;
+    private TextView txtCatCountExpiry;
+    private TextView txtCatCountKhata;
+    private TextView txtCatCountNote;
+    private TextView txtCatCountHealth;
+
+    TextView categoryPanelTitle;
+    TextView categoryPanelAction;
+    LinearLayout categoryItemsList;
+    TextView categoryEmptyView;
+
     private TextView workModeDaily;
     private TextView workModeWeekly;
     private TextView workModeMonthly;
     private LinearLayout habitMiniRow;
     private TextView habitMiniSummary;
     private TextView habitMiniEmpty;
+    private View expiryBanner;
+    private TextView expiryBannerText;
     private TextView backupStatus;
 
-    private String selectedDate;
+    String selectedDate;
     private String workMode = WorkItem.DAILY;
-    private ArrayList<Task> tasks = new ArrayList<>();
-    private ArrayList<Event> events = new ArrayList<>();
-    private ArrayList<WorkItem> workItems = new ArrayList<>();
+    ArrayList<Task> tasks = new ArrayList<>();
+    ArrayList<Event> events = new ArrayList<>();
+    ArrayList<WorkItem> workItems = new ArrayList<>();
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -59,6 +84,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getIntent() != null && getIntent().getBooleanExtra("guest", false)) {
+            Store.setGuestMode(this, true);
+        }
+        if (!Store.isAuthCompleted(this) && !Store.isGuestMode(this)) {
+            startActivity(new Intent(this, SignInActivity.class));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_main);
 
         selectedDate = Dates.today();
@@ -78,6 +111,8 @@ public class MainActivity extends Activity {
         habitMiniRow = findViewById(R.id.habitMiniRow);
         habitMiniSummary = findViewById(R.id.habitMiniSummary);
         habitMiniEmpty = findViewById(R.id.habitMiniEmpty);
+        expiryBanner = findViewById(R.id.expiryBanner);
+        expiryBannerText = findViewById(R.id.expiryBannerText);
 
         Nav.setup(this, Nav.TAB_HOME);
         Nav.setupProfile(this);
@@ -92,6 +127,14 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 showMonthPopup();
+            }
+        });
+        expiryBanner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent open = new Intent(MainActivity.this, MySelfActivity.class);
+                open.putExtra(MySelfActivity.EXTRA_VIEW, MySelfActivity.VIEW_EXPIRY_NAME);
+                startActivity(open);
             }
         });
         findViewById(R.id.lifetimeBanner).setOnClickListener(new View.OnClickListener() {
@@ -141,10 +184,78 @@ public class MainActivity extends Activity {
                 startActivity(intent);
             }
         });
-        findViewById(R.id.qaTask).setOnClickListener(quickAdd("task"));
-        findViewById(R.id.qaEvent).setOnClickListener(quickAdd("event"));
-        findViewById(R.id.qaRoutine).setOnClickListener(quickAdd("work"));
-        findViewById(R.id.qaNote).setOnClickListener(quickAdd("note"));
+        filterDaily = findViewById(R.id.filterDaily);
+        filterWeekly = findViewById(R.id.filterWeekly);
+        filterMonthly = findViewById(R.id.filterMonthly);
+
+        catCards[0] = findViewById(R.id.catCardTask);
+        catCards[1] = findViewById(R.id.catCardHabit);
+        catCards[2] = findViewById(R.id.catCardRoutine);
+        catCards[3] = findViewById(R.id.catCardEvent);
+        catCards[4] = findViewById(R.id.catCardExpiry);
+        catCards[5] = findViewById(R.id.catCardKhata);
+        catCards[6] = findViewById(R.id.catCardNote);
+        catCards[7] = findViewById(R.id.catCardCallMe);
+
+        txtCatCountTask = findViewById(R.id.txtCatCountTask);
+        txtCatCountHabit = findViewById(R.id.txtCatCountHabit);
+        txtCatCountRoutine = findViewById(R.id.txtCatCountRoutine);
+        txtCatCountEvent = findViewById(R.id.txtCatCountEvent);
+        txtCatCountExpiry = findViewById(R.id.txtCatCountExpiry);
+        txtCatCountKhata = findViewById(R.id.txtCatCountKhata);
+        txtCatCountNote = findViewById(R.id.txtCatCountNote);
+        txtCatCountHealth = findViewById(R.id.txtCatCountCallMe);
+
+        categoryPanelTitle = findViewById(R.id.categoryPanelTitle);
+        categoryPanelAction = findViewById(R.id.categoryPanelAction);
+        categoryItemsList = findViewById(R.id.categoryItemsList);
+        categoryEmptyView = findViewById(R.id.categoryEmptyView);
+
+        if (filterDaily != null) {
+            filterDaily.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { setHomePeriodFilter(0); }
+            });
+        }
+        if (filterWeekly != null) {
+            filterWeekly.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { setHomePeriodFilter(1); }
+            });
+        }
+        if (filterMonthly != null) {
+            filterMonthly.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { setHomePeriodFilter(2); }
+            });
+        }
+
+        for (int i = 0; i < 8; i++) {
+            final int catIdx = i;
+            if (catCards[i] != null) {
+                catCards[i].setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        selectCategory(catIdx);
+                    }
+                });
+            }
+        }
+
+        if (categoryPanelAction != null) {
+            categoryPanelAction.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    onCategoryActionClick();
+                }
+            });
+        }
+
+        View qaT = findViewById(R.id.qaTask);
+        if (qaT != null) qaT.setOnClickListener(quickAdd("task"));
+        View qaE = findViewById(R.id.qaEvent);
+        if (qaE != null) qaE.setOnClickListener(quickAdd("event"));
+        View qaR = findViewById(R.id.qaRoutine);
+        if (qaR != null) qaR.setOnClickListener(quickAdd("work"));
+        View qaN = findViewById(R.id.qaNote);
+        if (qaN != null) qaN.setOnClickListener(quickAdd("note"));
 
         workModeDaily.setOnClickListener(modeClick(WorkItem.DAILY));
         workModeWeekly.setOnClickListener(modeClick(WorkItem.WEEKLY));
@@ -165,6 +276,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Nav.refreshBadges(this);
+        DriveSync.checkPendingRetry(this);
         String newest = Snapshots.newestLabel(this);
         backupStatus.setText(newest.isEmpty()
                 ? getString(R.string.home_backup_none)
@@ -234,7 +346,7 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
-    private Runnable refreshAfter() {
+    Runnable refreshAfter() {
         return new Runnable() {
             @Override
             public void run() {
@@ -253,7 +365,7 @@ public class MainActivity extends Activity {
         };
     }
 
-    private void refresh() {
+    void refresh() {
         tasks = Store.loadTasks(this);
         events = Store.loadEvents(this);
         workItems = Store.loadWorkItems(this);
@@ -269,11 +381,194 @@ public class MainActivity extends Activity {
                 chosen.get(Calendar.MONTH)));
 
         buildWeekStrip();
+        refreshHomeBody();
+    }
+
+    /** Rebuilds the middle of home only. Use after a simple task tick. */
+    private void refreshHomeBody() {
         buildSelectedDate();
         int[] habitStats = buildHabitMini();
         buildWork();
         buildHero(habitStats[0], habitStats[1]);
+        refreshCategoriesAndPanel();
     }
+
+    /** Light refresh: data is already in memory, so only the body rebuilds. */
+    void refreshLight() {
+        refreshHomeBody();
+    }
+
+    private void setHomePeriodFilter(int filter) {
+        homePeriodFilter = filter;
+        if (filterDaily != null) {
+            filterDaily.setBackgroundResource(filter == 0 ? R.drawable.segment_on : 0);
+            filterDaily.setTextColor(filter == 0 ? getColor(R.color.on_primary) : getColor(R.color.text_secondary));
+        }
+        if (filterWeekly != null) {
+            filterWeekly.setBackgroundResource(filter == 1 ? R.drawable.segment_on : 0);
+            filterWeekly.setTextColor(filter == 1 ? getColor(R.color.on_primary) : getColor(R.color.text_secondary));
+        }
+        if (filterMonthly != null) {
+            filterMonthly.setBackgroundResource(filter == 2 ? R.drawable.segment_on : 0);
+            filterMonthly.setTextColor(filter == 2 ? getColor(R.color.on_primary) : getColor(R.color.text_secondary));
+        }
+        refreshCategoriesAndPanel();
+    }
+
+    private void selectCategory(int index) {
+        selectedCategoryIndex = index;
+        for (int i = 0; i < 8; i++) {
+            if (catCards[i] != null) {
+                catCards[i].setBackgroundResource(i == index ? R.drawable.card_quick_access : R.drawable.card_bg_v2);
+            }
+        }
+        buildInTabCategory();
+    }
+
+    private void onCategoryActionClick() {
+        switch (selectedCategoryIndex) {
+            case 0:
+                ArrayList<Category> categories = Store.loadCategories(this);
+                String cat = categories.isEmpty() ? Categories.HOME : categories.get(0).name;
+                Dialogs.task(this, cat, refreshAfter());
+                break;
+            case 1:
+                startActivity(new Intent(this, HabitInsightsActivity.class));
+                break;
+            case 2:
+                Intent rIntent = new Intent(this, RoutineSettingsActivity.class);
+                rIntent.putExtra(RoutineSettingsActivity.EXTRA_DAY, WorkItem.dayIndex(selectedDate));
+                startActivity(rIntent);
+                break;
+            case 3:
+                Intent eIntent = new Intent(this, EventEditorActivity.class);
+                eIntent.putExtra(EventEditorActivity.EXTRA_DATE, selectedDate);
+                startActivity(eIntent);
+                break;
+            case 4:
+                Intent expiryIntent = new Intent(this, MySelfActivity.class);
+                expiryIntent.putExtra(MySelfActivity.EXTRA_VIEW, MySelfActivity.VIEW_EXPIRY_NAME);
+                startActivity(expiryIntent);
+                break;
+            case 5:
+                Intent khataIntent = new Intent(this, MySelfActivity.class);
+                khataIntent.putExtra(MySelfActivity.EXTRA_VIEW, MySelfActivity.VIEW_KHATA_NAME);
+                startActivity(khataIntent);
+                break;
+            case 6:
+                Dialogs.note(this, null, refreshAfter());
+                break;
+            case 7:
+                showScheduleCallDialog();
+                break;
+        }
+    }
+
+    private void refreshCategoriesAndPanel() {
+        // 1. Task counts
+        int taskDone = 0;
+        int taskTotal = 0;
+        Calendar selCal = Dates.calendar(selectedDate);
+        int selMonth = selCal.get(Calendar.MONTH);
+        int selYear = selCal.get(Calendar.YEAR);
+        String selMonthKey = Dates.monthKey(selYear, selMonth);
+        int selDayNum = selCal.get(Calendar.DAY_OF_MONTH);
+
+        for (Task t : tasks) {
+            if (homePeriodFilter == 0) { // Daily
+                if (selectedDate.equals(t.date)) {
+                    taskTotal++;
+                    if (t.done) taskDone++;
+                }
+            } else if (homePeriodFilter == 1) { // Weekly
+                if (!t.date.isEmpty() && Dates.weekSlotKey(t.date).equals(Dates.weekSlotKey(selectedDate))) {
+                    taskTotal++;
+                    if (t.done) taskDone++;
+                }
+            } else { // Monthly
+                Calendar c = Dates.calendar(t.date);
+                if (c != null && c.get(Calendar.MONTH) == selMonth && c.get(Calendar.YEAR) == selYear) {
+                    taskTotal++;
+                    if (t.done) taskDone++;
+                }
+            }
+        }
+        if (txtCatCountTask != null) txtCatCountTask.setText(taskDone + "/" + taskTotal);
+
+        // 2. Habit counts
+        ArrayList<Habit> habits = Store.loadHabits(this);
+        int habitDone = 0;
+        for (Habit h : habits) {
+            if (Store.isHabitChecked(this, selMonthKey, h.id, selDayNum)) habitDone++;
+        }
+        if (txtCatCountHabit != null) txtCatCountHabit.setText(habitDone + "/" + habits.size());
+
+        // 3. Routine counts
+        int routineDone = 0;
+        int routineTotal = 0;
+        String period = WorkViews.currentPeriodKey(WorkItem.DAILY, selectedDate);
+        for (WorkItem item : workItems) {
+            if (WorkItem.DAILY.equals(item.type) && item.occursOn(selectedDate)) {
+                routineTotal++;
+                if (item.isChecked(period)) routineDone++;
+            }
+        }
+        if (txtCatCountRoutine != null) txtCatCountRoutine.setText(routineDone + "/" + routineTotal);
+
+        // 4. Event counts
+        int eventCount = 0;
+        for (Event e : events) {
+            if (homePeriodFilter == 0) {
+                if (e.occursOn(selectedDate)) eventCount++;
+            } else if (homePeriodFilter == 1) {
+                if (!e.date.isEmpty() && Dates.weekSlotKey(e.date).equals(Dates.weekSlotKey(selectedDate))) eventCount++;
+            } else {
+                Calendar c = Dates.calendar(e.date);
+                if (c != null && c.get(Calendar.MONTH) == selMonth && c.get(Calendar.YEAR) == selYear) {
+                    eventCount++;
+                }
+            }
+        }
+        if (txtCatCountEvent != null) txtCatCountEvent.setText(String.valueOf(eventCount));
+
+        // 5. Expiry counts
+        ArrayList<Expiry> expiries = Store.loadExpiries(this);
+        int[] expCounts = Expiry.countUp(expiries);
+        if (txtCatCountExpiry != null) txtCatCountExpiry.setText(expCounts[0] + expCounts[1] + " active");
+
+        // 6. Khata balance
+        ArrayList<KhataEntry> khataList = Store.loadKhata(this);
+        long balance = 0;
+        for (KhataEntry k : khataList) {
+            balance += k.signedAmount();
+        }
+        long balRs = Math.abs(balance);
+        if (txtCatCountKhata != null) txtCatCountKhata.setText(Money.format(this, balRs));
+
+        // 7. Notes count
+        ArrayList<Note> notes = Store.loadNotes(this);
+        if (txtCatCountNote != null) txtCatCountNote.setText(notes.size() + " notes");
+
+        // 8. Call Me scheduled calls
+        ArrayList<ScheduledCalls.Item> scheduledCalls = ScheduledCalls.load(this);
+        int activeCalls = 0;
+        long now = System.currentTimeMillis();
+        for (ScheduledCalls.Item sc : scheduledCalls) {
+            if (sc.triggerAt > now && !sc.isRung) activeCalls++;
+        }
+        if (txtCatCountHealth != null) txtCatCountHealth.setText(activeCalls > 0 ? activeCalls + " active" : "Ready");
+
+        buildInTabCategory();
+    }
+
+    private void buildInTabCategory() {
+        new CategoryPanel(this).buildInTabCategory();
+    }
+
+    private void showScheduleCallDialog() {
+        new CategoryPanel(this).showScheduleCallDialog();
+    }
+
 
     /**
      * The hero counts everything the user can actually tick off on the chosen day:
@@ -328,6 +623,21 @@ public class MainActivity extends Activity {
                 getString(R.string.home_stat_count, routineDone, routineTotal));
         addStat(R.string.nav_tasks, getString(R.string.home_stat_count, taskDone, taskTotal));
         addStat(R.string.nav_events, String.valueOf(eventCount));
+        refreshExpiryBanner();
+    }
+
+    /**
+     * The one Home line that is not about today: what is running out on this phone. It stays
+     * away while nothing is close, so that when it appears it means something.
+     */
+    private void refreshExpiryBanner() {
+        int[] counts = Expiry.countUp(Store.loadExpiries(this));
+        if (counts[0] + counts[1] == 0) {
+            expiryBanner.setVisibility(View.GONE);
+            return;
+        }
+        expiryBannerText.setText(Expiry.summary(this, counts[0], counts[1]));
+        expiryBanner.setVisibility(View.VISIBLE);
     }
 
     private void addStat(int labelRes, String value) {
@@ -405,9 +715,10 @@ public class MainActivity extends Activity {
 
             letter.setText(Dates.weekdayLetter(day.get(Calendar.DAY_OF_WEEK)));
             number.setText(String.valueOf(day.get(Calendar.DAY_OF_MONTH)));
-            dot.setVisibility(DayCells.showDot(isToday, hasEvent)
+            dot.setVisibility(DayCells.showDot(hasEvent, isToday)
                     ? View.VISIBLE : View.INVISIBLE);
-            DayCells.applyNumber(this, number, key.equals(selectedDate), isToday, hasEvent);
+            boolean isBlack = Store.isBlackDay(this, key);
+            DayCells.applyNumber(this, number, key.equals(selectedDate), isToday, hasEvent, false, isBlack);
 
             cell.setContentDescription(Dates.full(key)
                     + (hasEvent ? ", has events" : "")
@@ -755,8 +1066,9 @@ public class MainActivity extends Activity {
             TextView number = cell.findViewById(R.id.calendarDayNumber);
             View dot = cell.findViewById(R.id.calendarDayDot);
             number.setText(String.valueOf(day));
-            DayCells.applyNumber(this, number, isSelected, isToday, hasEvent);
-            dot.setVisibility(DayCells.showDot(isToday, hasEvent)
+            boolean isBlack = Store.isBlackDay(this, key);
+            DayCells.applyNumber(this, number, isSelected, isToday, hasEvent, false, isBlack);
+            dot.setVisibility(DayCells.showDot(hasEvent, isToday)
                     ? View.VISIBLE : View.INVISIBLE);
             cell.setContentDescription(Dates.full(key)
                     + (hasEvent ? ", has events" : ""));
@@ -794,7 +1106,7 @@ public class MainActivity extends Activity {
         return view;
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

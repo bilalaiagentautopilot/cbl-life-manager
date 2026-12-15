@@ -189,7 +189,10 @@ public class SearchActivity extends Activity {
             addResult(note.text, "Note", new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    startActivity(new Intent(SearchActivity.this, NotesActivity.class));
+                    Intent intent = new Intent(SearchActivity.this, MySelfActivity.class);
+                    intent.putExtra(MySelfActivity.EXTRA_VIEW,
+                            MySelfActivity.VIEW_DETAILS_NAME);
+                    startActivity(intent);
                 }
             });
         }
@@ -250,10 +253,10 @@ public class SearchActivity extends Activity {
             }
             long balance = khataBalances.get(id);
             addResult(person, balance == 0 ? "Khata · settled"
-                            : balance > 0 ? "Khata · you get Rs "
-                                    + String.format(Locale.ENGLISH, "%,d", balance)
-                            : "Khata · you give Rs "
-                                    + String.format(Locale.ENGLISH, "%,d", -balance),
+                            : balance > 0 ? "Khata · you get "
+                                    + Money.format(SearchActivity.this, balance)
+                            : "Khata · you give "
+                                    + Money.format(SearchActivity.this, -balance),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
@@ -357,6 +360,51 @@ public class SearchActivity extends Activity {
                     startActivity(intent);
                 }
             });
+        }
+
+        header = false;
+        for (final Expiry expiry : Store.loadExpiries(this)) {
+            if (!matches(expiry.name, query) && !matches(expiry.note, query)) {
+                continue;
+            }
+            if (!header) {
+                addHeader(R.string.search_group_expiries);
+                header = true;
+            }
+            String day = Expiry.isDay(expiry.dateKey)
+                    ? Dates.shortDate(expiry.dateKey) : "no date";
+            addResult(expiry.name, "Expiry · " + Expiry.kindLabel(this, expiry.kind)
+                            + " · " + day,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            startActivity(new Intent(SearchActivity.this, MySelfActivity.class)
+                                    .putExtra(MySelfActivity.EXTRA_VIEW,
+                                            MySelfActivity.VIEW_EXPIRY_NAME));
+                        }
+                    });
+        }
+
+        header = false;
+        for (final Expense expense : Expenses.load(this)) {
+            String label = TextUtils.isEmpty(expense.note) ? expense.category : expense.note;
+            if (!matches(label, query) && !matches(expense.category, query)) {
+                continue;
+            }
+            if (!header) {
+                addHeader(R.string.search_group_expenses);
+                header = true;
+            }
+            addResult(label, "Expense · " + expense.category + " · "
+                            + Dates.shortDate(expense.date) + " · "
+                            + Money.format(this, expense.amount),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            startActivity(new Intent(SearchActivity.this,
+                                    ExpensesActivity.class));
+                        }
+                    });
         }
 
         if (searchResults.getChildCount() == 0) {

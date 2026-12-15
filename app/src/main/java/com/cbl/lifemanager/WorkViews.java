@@ -138,23 +138,23 @@ final class WorkViews {
                 box.setGravity(Gravity.CENTER);
                 box.setTextSize(10f);
                 box.setText(week.label);
-                applyBox(activity, box, item.isChecked(week.key));
+                applyMark(activity, box, item.mark(week.key));
                 box.setContentDescription(item.text + ", " + week.label + " "
-                        + week.range + (item.isChecked(week.key) ? ", done" : ", not done"));
+                        + week.range + ", " + markLabel(activity, item.mark(week.key)));
                 box.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        toggleBox(activity, item, week.key, box, null, null, after);
+                        cycleBox(activity, item, week.key, box, null, null, null, after);
                     }
                 });
                 row.addView(box);
             }
-            row.setContentDescription(item.text + (item.isChecked(current.key)
-                    ? ", done this week" : ", not done this week"));
+            row.setContentDescription(item.text + ", "
+                    + markLabel(activity, item.mark(current.key)) + " this week");
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    toggleBox(activity, item, current.key, null, null, null, after);
+                    cycleBox(activity, item, current.key, null, null, null, null, after);
                 }
             });
             return row;
@@ -168,19 +168,27 @@ final class WorkViews {
         box.setLayoutParams(boxParams);
         box.setGravity(Gravity.CENTER);
         box.setTextSize(12f);
-        applyBox(activity, box, item.isChecked(period));
-        box.setText(item.isChecked(period) ? "✓" : "");
+        applyMark(activity, box, item.mark(period));
+        box.setText(markGlyph(item.mark(period)));
         row.addView(box);
 
-        row.setContentDescription(item.text + (item.isChecked(period) ? ", done " : ", not done ")
-                + periodText(type, dateKey));
+        row.setContentDescription(item.text + ", " + markLabel(activity, item.mark(period))
+                + " " + periodText(type, dateKey));
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                toggleBox(activity, item, period, box, "✓", "", after);
+                cycleBox(activity, item, period, box,
+                        "\u2713", "\u2715", "", after);
             }
         });
         return row;
+    }
+
+    private static String markGlyph(int mark) {
+        if (mark == WorkItem.MARK_DONE) {
+            return "\u2713";
+        }
+        return mark == WorkItem.MARK_MISSED ? "\u2715" : "";
     }
 
     static View detailRow(final Activity activity, final WorkItem item, final String type,
@@ -306,7 +314,7 @@ final class WorkViews {
             }
         } else {
             String key = Dates.monthKey(year, month);
-            boolean checked = item.isChecked(key);
+            int mark = item.mark(key);
             final TextView box = new TextView(activity);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     dp(activity, 130), dp(activity, 34));
@@ -314,13 +322,17 @@ final class WorkViews {
             box.setGravity(Gravity.CENTER);
             box.setTextSize(11f);
             box.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
-            box.setText(checked ? "✓ Done this month" : "Mark this month");
-            applyBox(activity, box, checked);
+            box.setText(monthMarkLabel(activity, mark));
+            applyMark(activity, box, mark);
+            box.setContentDescription(item.text + ", " + markLabel(activity, mark)
+                    + " this month");
             box.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    toggleBox(activity, item, key, box, "✓ Done this month",
-                            "Mark this month", after);
+                    cycleBox(activity, item, key, box,
+                            monthMarkLabel(activity, WorkItem.MARK_DONE),
+                            monthMarkLabel(activity, WorkItem.MARK_MISSED),
+                            monthMarkLabel(activity, WorkItem.MARK_NONE), after);
                 }
             });
             boxes.addView(box);
@@ -330,11 +342,21 @@ final class WorkViews {
         return card;
     }
 
+    private static String monthMarkLabel(Activity activity, int mark) {
+        if (mark == WorkItem.MARK_DONE) {
+            return activity.getString(R.string.routine_mark_done);
+        }
+        if (mark == WorkItem.MARK_MISSED) {
+            return activity.getString(R.string.routine_mark_missed);
+        }
+        return activity.getString(R.string.routine_mark_none);
+    }
+
     private static void addBox(final Activity activity, LinearLayout parent,
                                final WorkItem item, final String key, final String main,
                                final String sub, int widthDp, int heightDp,
                                final Runnable after) {
-        final boolean checked = item.isChecked(key);
+        final int mark = item.mark(key);
         final TextView box = new TextView(activity);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 dp(activity, widthDp), dp(activity, heightDp));
@@ -342,52 +364,74 @@ final class WorkViews {
         box.setLayoutParams(params);
         box.setGravity(Gravity.CENTER);
         box.setTextSize(10f);
-        box.setText(checked ? main + "\n✓" : main + "\n" + sub);
-        box.setTextColor(activity.getColor(checked ? R.color.on_primary : R.color.text_secondary));
-        box.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);
-        box.setBackgroundResource(checked
-                ? R.drawable.check_cell_checked
-                : R.drawable.check_cell_unchecked);
+        box.setText(main + "\n" + (mark == WorkItem.MARK_NONE ? sub : markGlyph(mark)));
+        applyMark(activity, box, mark);
         box.setContentDescription(item.text + ", " + main + " " + sub
-                + (checked ? ", done" : ", not done"));
+                + ", " + markLabel(activity, mark));
         box.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                toggleBox(activity, item, key, box, main, sub, after);
+                cycleBox(activity, item, key, box,
+                        main + "\n" + markGlyph(WorkItem.MARK_DONE),
+                        main + "\n" + markGlyph(WorkItem.MARK_MISSED),
+                        main + "\n" + sub, after);
             }
         });
         parent.addView(box);
     }
 
-    /** Toggles a check key. Pass null checked/unchecked labels for icon-like boxes. */
-    private static void toggleBox(Activity activity, WorkItem item, String key, TextView box,
-                                  String textWhenChecked, String textWhenUnchecked,
-                                  Runnable after) {
+    /**
+     * Walk one cell through blank, done, missed. Pass null labels for boxes whose
+     * text never changes, only its colour.
+     */
+    private static void cycleBox(final Activity activity, final WorkItem item, final String key,
+                                 final TextView box, final String doneText,
+                                 final String missedText, final String emptyText,
+                                 final Runnable after) {
         ArrayList<WorkItem> items = Store.loadWorkItems(activity);
-        boolean newState = !item.isChecked(key);
+        int mark = item.nextMark(key);
         for (WorkItem current : items) {
             if (current.id.equals(item.id)) {
-                current.setChecked(key, newState);
+                current.setMark(key, mark);
             }
         }
         Store.saveWorkItems(activity, items);
-        item.setChecked(key, newState);
+        item.setMark(key, mark);
         if (box != null) {
-            applyBox(activity, box, newState);
-            if (textWhenChecked != null || textWhenUnchecked != null) {
-                box.setText(newState ? textWhenChecked : textWhenUnchecked);
-                box.setTypeface(null, newState ? Typeface.BOLD : Typeface.NORMAL);
+            applyMark(activity, box, mark);
+            if (doneText != null || missedText != null || emptyText != null) {
+                box.setText(mark == WorkItem.MARK_DONE ? doneText
+                        : mark == WorkItem.MARK_MISSED ? missedText : emptyText);
+                box.setTypeface(null, mark == WorkItem.MARK_DONE ? Typeface.BOLD
+                        : Typeface.NORMAL);
             }
         }
         after.run();
     }
 
-    private static void applyBox(Activity activity, TextView box, boolean checked) {
-        box.setBackgroundResource(checked
-                ? R.drawable.check_cell_checked
-                : R.drawable.check_cell_unchecked);
-        box.setTextColor(activity.getColor(checked ? R.color.on_primary : R.color.text_secondary));
-        box.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);
+    private static void applyMark(Activity activity, TextView box, int mark) {
+        if (mark == WorkItem.MARK_DONE) {
+            box.setBackgroundResource(R.drawable.check_cell_checked);
+            box.setTextColor(activity.getColor(R.color.on_primary));
+        } else if (mark == WorkItem.MARK_MISSED) {
+            box.setBackgroundResource(R.drawable.habit_missed_cell);
+            box.setTextColor(activity.getColor(R.color.danger));
+        } else {
+            box.setBackgroundResource(R.drawable.check_cell_unchecked);
+            box.setTextColor(activity.getColor(R.color.text_secondary));
+        }
+        box.setTypeface(null, mark == WorkItem.MARK_DONE ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    /** Spoken state for a routine cell, matching the tracker grid's own wording. */
+    private static String markLabel(Activity activity, int mark) {
+        if (mark == WorkItem.MARK_DONE) {
+            return activity.getString(R.string.state_done);
+        }
+        if (mark == WorkItem.MARK_MISSED) {
+            return activity.getString(R.string.state_missed);
+        }
+        return activity.getString(R.string.state_not_marked);
     }
 
     private static int dp(Activity activity, int value) {

@@ -3,11 +3,14 @@ package com.cbl.lifemanager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import org.json.JSONObject;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.LayoutInflater;
@@ -52,6 +55,18 @@ public class SettingsActivity extends Activity {
     private TextView accountEmail;
     private TextView accountState;
     private TextView signOutButton;
+    private TextView googleSignInButton;
+    private View driveSyncSection;
+    private View driveStatusCard;
+    private TextView driveSyncStatusBadge;
+    private TextView driveSyncStatusDetail;
+    private TextView driveSyncStatus;
+    private android.widget.Switch driveAutoSyncSwitch;
+    private TextView driveSyncButton;
+    private TextView driveRestoreButton;
+    private TextView currencyFormatState;
+    /** Held between the password prompt and the file picker coming back. */
+    private char[] exportPassword;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -89,12 +104,85 @@ public class SettingsActivity extends Activity {
                 confirmSignOut();
             }
         });
-        findViewById(R.id.googleSignInButton).setOnClickListener(new View.OnClickListener() {
+        googleSignInButton = findViewById(R.id.googleSignInButton);
+        googleSignInButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(SettingsActivity.this, SignInActivity.class));
             }
         });
+
+        driveSyncSection = findViewById(R.id.driveSyncSection);
+        driveStatusCard = findViewById(R.id.driveStatusCard);
+        driveSyncStatusBadge = findViewById(R.id.driveSyncStatusBadge);
+        driveSyncStatusDetail = findViewById(R.id.driveSyncStatusDetail);
+        driveSyncStatus = findViewById(R.id.driveSyncStatus);
+        driveAutoSyncSwitch = findViewById(R.id.driveAutoSyncSwitch);
+        driveSyncButton = findViewById(R.id.driveSyncButton);
+        driveRestoreButton = findViewById(R.id.driveRestoreButton);
+
+        driveAutoSyncSwitch.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                DriveSync.setAutoSyncEnabled(SettingsActivity.this, isChecked);
+            }
+        });
+
+        driveSyncButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                syncDriveNow();
+            }
+        });
+
+        driveRestoreButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                restoreDriveNow();
+            }
+        });
+
+        View btnExport = findViewById(R.id.btnExportOfflineBackup);
+        if (btnExport != null) {
+            btnExport.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    exportEncryptedBackup();
+                }
+            });
+        }
+        View btnImport = findViewById(R.id.btnImportOfflineBackup);
+        if (btnImport != null) {
+            btnImport.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    importEncryptedBackup();
+                }
+            });
+        }
+
+        findViewById(R.id.trashRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, TrashActivity.class));
+            }
+        });
+
+        findViewById(R.id.expensesRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, ExpensesActivity.class));
+            }
+        });
+
+        currencyFormatState = findViewById(R.id.currencyFormatState);
+        findViewById(R.id.currencyFormatRow).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickCurrencyFormat();
+            }
+        });
+
         refreshAccount();
         refreshTheme();
         refreshCurrency();
@@ -143,11 +231,7 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.exportBackupButton).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("application/json");
-                intent.putExtra(Intent.EXTRA_TITLE, "cbl-life-manager-backup.json");
-                startActivityForResult(intent, REQ_EXPORT);
+                exportEncryptedBackup();
             }
         });
 
@@ -185,28 +269,14 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.clearDataButton).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Dialogs.confirm(SettingsActivity.this,
-                        getString(R.string.settings_clear_title),
-                        getString(R.string.settings_clear_message),
-                        getString(R.string.delete), new Runnable() {
-                            @Override
-                            public void run() {
-                                Reminders.cancelAll(SettingsActivity.this);
-                                Store.clearAll(SettingsActivity.this);
-                                settingsName.setText(R.string.settings_default_name);
-                                settingsName.setSelection(settingsName.getText().length());
-                                refreshSnapshots();
-                                Toast.makeText(SettingsActivity.this,
-                                        R.string.settings_cleared, Toast.LENGTH_SHORT).show();
-                            }
-                        });
+                confirmClearAll();
             }
         });
 
         findViewById(R.id.alertsRow).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openAlertSettings();
+                startActivity(new Intent(SettingsActivity.this, EventAlertsActivity.class));
             }
         });
 
@@ -242,8 +312,15 @@ public class SettingsActivity extends Activity {
     private void refreshAccount() {
         Account account = Store.loadAccount(this);
         boolean signedIn = account != null;
+        // With no client id in local.properties the OAuth call cannot complete, so a button
+        // that only ever reports "not configured" stays off the screen.
+        googleSignInButton.setVisibility(!signedIn && Google.isConfigured()
+                ? View.VISIBLE : View.GONE);
         accountRow.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         signOutButton.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        if (driveSyncSection != null) {
+            driveSyncSection.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        }
         if (!signedIn) {
             accountState.setText(Google.isConfigured()
                     ? R.string.signin_signed_out : R.string.signin_unconfigured);
@@ -254,6 +331,329 @@ public class SettingsActivity extends Activity {
         accountName.setText(account.name.isEmpty() ? account.email : account.name);
         accountEmail.setText(account.email);
         accountState.setText(getString(R.string.signin_signed_in, account.email));
+
+        if (driveAutoSyncSwitch != null) {
+            driveAutoSyncSwitch.setChecked(DriveSync.isAutoSyncEnabled(this));
+        }
+        refreshDriveStatus();
+    }
+
+    /**
+     * The backup is locked with a password the user types, so the word "encrypted" is true and
+     * the file still opens on a new phone. A keystore key would not survive a phone change.
+     */
+    private void exportEncryptedBackup() {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setHint(R.string.backup_password_hint);
+        input.setTextSize(14f);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        TextView note = new TextView(this);
+        note.setText(R.string.backup_password_note);
+        note.setTextSize(12.5f);
+        box.addView(note);
+        box.addView(input);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.backup_export_title)
+                .setView(box)
+                .setPositiveButton(R.string.backup_encrypt_action, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String password = input.getText().toString();
+                        if (password.trim().length() < 4) {
+                            Toast.makeText(SettingsActivity.this,
+                                    R.string.backup_password_too_short, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        exportPassword = password.toCharArray();
+                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("application/octet-stream");
+                        intent.putExtra(Intent.EXTRA_TITLE,
+                                "cbl-backup-" + Dates.today() + ".cbl");
+                        startActivityForResult(intent, REQ_EXPORT);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void importEncryptedBackup() {
+        final EditText input = new EditText(this);
+        input.setHint(R.string.backup_import_hint);
+        input.setTextSize(12f);
+        input.setMinLines(3);
+        input.setMaxLines(6);
+
+        final EditText password = new EditText(this);
+        password.setHint(R.string.backup_password_hint);
+        password.setTextSize(14f);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+        box.addView(password);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.backup_import_title)
+                .setView(box)
+                .setPositiveButton(R.string.backup_import_action, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String raw = input.getText().toString().trim();
+                        if (raw.isEmpty()) {
+                            return;
+                        }
+                        char[] pass = password.getText().toString().toCharArray();
+                        try {
+                            String json = EncryptedBackup.isEncrypted(raw)
+                                    ? EncryptedBackup.decrypt(raw, pass)
+                                    : raw;
+                            if (Store.mergeBackupJson(SettingsActivity.this, json)) {
+                                Toast.makeText(SettingsActivity.this,
+                                        R.string.backup_import_done, Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(SettingsActivity.this,
+                                        R.string.backup_import_invalid, Toast.LENGTH_LONG).show();
+                            }
+                        } catch (Exception e) {
+                            Warn.log("importEncryptedBackup", e);
+                            Toast.makeText(SettingsActivity.this,
+                                    R.string.backup_import_wrong_password, Toast.LENGTH_LONG).show();
+                        } finally {
+                            java.util.Arrays.fill(pass, '\0');
+                        }
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void refreshDriveStatus() {
+        if (driveSyncStatusBadge == null && driveSyncStatus == null) {
+            return;
+        }
+        long last = DriveSync.getLastSyncTime(this);
+        String status = DriveSync.getLastStatus(this);
+
+        boolean isError = status.toLowerCase().contains("failed")
+                || status.toLowerCase().contains("error")
+                || status.toLowerCase().contains("disabled");
+
+        if (isError) {
+            if (driveStatusCard != null) {
+                driveStatusCard.setBackgroundResource(R.drawable.status_error_bg);
+            }
+            if (driveSyncStatusBadge != null) {
+                driveSyncStatusBadge.setText("✕ Cloud Sync Failed");
+                driveSyncStatusBadge.setTextColor(getColor(R.color.danger));
+            }
+            final boolean isApiDisabled = status.contains("Google Drive API is disabled")
+                    || status.contains("drive.googleapis.com")
+                    || status.contains("SERVICE_DISABLED")
+                    || status.contains("403");
+            if (driveSyncStatusDetail != null) {
+                if (isApiDisabled) {
+                    driveSyncStatusDetail.setText("Google Drive API is disabled for this project.\n👉 Tap here to Enable Google Drive API in Cloud Console");
+                    driveSyncStatusDetail.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW,
+                                        Uri.parse("https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=739953016846")));
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    });
+                } else {
+                    driveSyncStatusDetail.setText(status.replace("Sync failed: ", ""));
+                }
+                driveSyncStatusDetail.setTextColor(getColor(R.color.danger));
+            }
+            if (driveSyncStatus != null) {
+                driveSyncStatus.setText(status);
+            }
+        } else if (last > 0) {
+            if (driveStatusCard != null) {
+                driveStatusCard.setBackgroundResource(R.drawable.status_success_bg);
+            }
+            if (driveSyncStatusBadge != null) {
+                driveSyncStatusBadge.setText("✔ Backed Up to Google Drive");
+                driveSyncStatusBadge.setTextColor(getColor(R.color.accent_dot));
+            }
+            String timeStr = Dates.time(last);
+            String dateStr = Dates.shortDate(Dates.key(new java.util.Date(last)));
+            if (driveSyncStatusDetail != null) {
+                driveSyncStatusDetail.setText("Last upload: " + dateStr + " at " + timeStr
+                        + " • private Drive app folder");
+                driveSyncStatusDetail.setTextColor(getColor(R.color.text_secondary));
+            }
+            if (driveSyncStatus != null) {
+                driveSyncStatus.setText(getString(R.string.drive_sync_status_idle, dateStr + " · " + timeStr));
+            }
+        } else {
+            if (driveStatusCard != null) {
+                driveStatusCard.setBackgroundResource(R.drawable.status_info_bg);
+            }
+            if (driveSyncStatusBadge != null) {
+                driveSyncStatusBadge.setText("☁ Ready to Sync");
+                driveSyncStatusBadge.setTextColor(getColor(R.color.primary));
+            }
+            if (driveSyncStatusDetail != null) {
+                driveSyncStatusDetail.setText(status.isEmpty()
+                        ? getString(R.string.drive_sync_explainer) : status);
+                driveSyncStatusDetail.setTextColor(getColor(R.color.text_secondary));
+            }
+            if (driveSyncStatus != null) {
+                driveSyncStatus.setText(status.isEmpty()
+                        ? getString(R.string.drive_sync_status_never) : status);
+            }
+        }
+    }
+
+    private void syncDriveNow() {
+        if (!DrivePassword.hasPassword(this)) {
+            askDrivePassword(true);
+            return;
+        }
+        syncDriveNow(null);
+    }
+
+    /** Asks for the Drive password the first time, then continues. */
+    private void askDrivePassword(final boolean forSync) {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setHint(R.string.drive_password_hint);
+        input.setTextSize(14f);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        TextView note = new TextView(this);
+        note.setText(R.string.drive_password_note);
+        note.setTextSize(12.5f);
+        box.addView(note);
+        box.addView(input);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.drive_password_title)
+                .setView(box)
+                .setPositiveButton(R.string.backup_encrypt_action, null)
+                .setNegativeButton(R.string.drive_password_skip, null)
+                .show();
+        // Set the click listener here so a short password keeps the dialog open.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String password = input.getText().toString();
+                        if (password.trim().length() < 4) {
+                            Toast.makeText(SettingsActivity.this,
+                                    R.string.drive_password_too_short, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        dialog.dismiss();
+                        char[] pass = password.toCharArray();
+                        if (forSync) {
+                            syncDriveNow(pass);
+                        } else {
+                            restoreDriveNow(pass);
+                        }
+                    }
+                });
+    }
+
+    private void syncDriveNow(final char[] password) {
+        if (driveStatusCard != null) {
+            driveStatusCard.setBackgroundResource(R.drawable.status_info_bg);
+        }
+        if (driveSyncStatusBadge != null) {
+            driveSyncStatusBadge.setText("⏳ Syncing with Google Drive...");
+            driveSyncStatusBadge.setTextColor(getColor(R.color.primary));
+        }
+        if (driveSyncStatusDetail != null) {
+            driveSyncStatusDetail.setText(R.string.drive_sync_uploading);
+            driveSyncStatusDetail.setTextColor(getColor(R.color.text_secondary));
+        }
+        if (driveSyncStatus != null) {
+            driveSyncStatus.setText(R.string.drive_sync_status_syncing);
+        }
+        if (driveSyncButton != null) {
+            driveSyncButton.setEnabled(false);
+            driveSyncButton.setAlpha(0.6f);
+        }
+        DriveSync.syncNow(this, new DriveSync.SyncCallback() {
+            @Override
+            public void onComplete(final boolean success, final String message) {
+                if (driveSyncButton != null) {
+                    driveSyncButton.setEnabled(true);
+                    driveSyncButton.setAlpha(1.0f);
+                }
+                refreshDriveStatus();
+                Toast.makeText(SettingsActivity.this,
+                        success ? "✔ Google Drive Sync Complete!" : message,
+                        Toast.LENGTH_LONG).show();
+            }
+        }, password);
+    }
+
+    private void restoreDriveNow() {
+        restoreDriveNow(null);
+    }
+
+    private void restoreDriveNow(final char[] password) {
+        if (!DrivePassword.hasPassword(this) && password == null) {
+            askDrivePassword(false);
+            return;
+        }
+        Dialogs.confirm(this,
+                getString(R.string.drive_restore_confirm_title),
+                getString(R.string.drive_restore_confirm_message),
+                getString(R.string.settings_restore),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        if (driveStatusCard != null) {
+                            driveStatusCard.setBackgroundResource(R.drawable.status_info_bg);
+                        }
+                        if (driveSyncStatusBadge != null) {
+                            driveSyncStatusBadge.setText("⏳ Restoring Backup from Google Drive...");
+                            driveSyncStatusBadge.setTextColor(getColor(R.color.primary));
+                        }
+                        if (driveSyncStatusDetail != null) {
+                            driveSyncStatusDetail.setText("Downloading latest backup...");
+                            driveSyncStatusDetail.setTextColor(getColor(R.color.text_secondary));
+                        }
+                        if (driveSyncStatus != null) {
+                            driveSyncStatus.setText(R.string.drive_sync_status_restoring);
+                        }
+                        if (driveRestoreButton != null) {
+                            driveRestoreButton.setEnabled(false);
+                            driveRestoreButton.setAlpha(0.6f);
+                        }
+                        DriveSync.restoreNow(SettingsActivity.this, new DriveSync.RestoreCallback() {
+                            @Override
+                            public void onComplete(boolean success, String message) {
+                                if (driveRestoreButton != null) {
+                                    driveRestoreButton.setEnabled(true);
+                                    driveRestoreButton.setAlpha(1.0f);
+                                }
+                                refreshDriveStatus();
+                                refreshSnapshots();
+                                Toast.makeText(SettingsActivity.this,
+                                        success ? "✔ Restored Successfully from Google Drive!" : message,
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        }, password);
+                    }
+                });
     }
 
     private void confirmSignOut() {
@@ -283,18 +683,6 @@ public class SettingsActivity extends Activity {
                 ? R.string.settings_alerts_row_sub : R.string.settings_alerts_blocked);
     }
 
-    private void openAlertSettings() {
-        Intent intent = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
-        try {
-            startActivity(intent);
-        } catch (Exception e) {
-            Warn.log("SettingsActivity.openAlertSettings", e);
-            Toast.makeText(this, R.string.event_alert_no_screen,
-                    Toast.LENGTH_SHORT).show();
-        }
-    }
-
     // ------------------------------------------------------------------- appearance
 
     private void refreshTheme() {
@@ -321,6 +709,9 @@ public class SettingsActivity extends Activity {
 
     private void refreshCurrency() {
         currencyState.setText(Money.symbol(this));
+        if (currencyFormatState != null) {
+            currencyFormatState.setText(Money.format(this, 15000));
+        }
     }
 
     private void pickCurrency() {
@@ -336,6 +727,27 @@ public class SettingsActivity extends Activity {
                                 dialog.dismiss();
                             }
                         })
+                .show();
+    }
+
+    private void pickCurrencyFormat() {
+        String sym = Money.symbol(this);
+        String[] options = new String[]{
+                String.format(getString(R.string.currency_format_suffix), sym),
+                String.format(getString(R.string.currency_format_prefix), sym)
+        };
+        int currentChoice = Money.isSuffix(this) ? 0 : 1;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.currency_format_pick_title)
+                .setSingleChoiceItems(options, currentChoice, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        Money.setPosition(SettingsActivity.this,
+                                which == 0 ? Money.POSITION_SUFFIX : Money.POSITION_PREFIX);
+                        refreshCurrency();
+                        dialog.dismiss();
+                    }
+                })
                 .show();
     }
 
@@ -388,28 +800,27 @@ public class SettingsActivity extends Activity {
                 R.string.vault_turn_on,
                 new VaultSave() {
                     @Override
-                    public boolean onSave(String[] input) {
+                    public int onSave(String[] input) {
                         if (input[0].length() < 4) {
-                            toast(R.string.vault_pin_too_short);
-                            return false;
+                            return wrong(R.string.vault_pin_too_short);
                         }
                         if (!input[0].equals(input[1])) {
-                            toast(R.string.vault_pin_mismatch);
-                            return false;
+                            return wrong(R.string.vault_pin_mismatch);
                         }
                         String question = preset[0] != null ? preset[0] : input[2].trim();
                         if (question.isEmpty() || input[3].trim().isEmpty()) {
-                            toast(R.string.vault_question_needed);
-                            return false;
+                            return wrong(R.string.vault_question_needed);
                         }
-                        if (!VaultLock.setup(SettingsActivity.this, input[0], question, input[3])) {
-                            toast(R.string.vault_question_needed);
-                            return false;
+                        int outcome = VaultLock.setup(SettingsActivity.this, input[0], question, input[3]);
+                        if (outcome != VaultWork.OK) {
+                            toast(outcome == VaultWork.BROKEN
+                                    ? R.string.vault_broken : R.string.vault_pin_too_short);
+                            return outcome;
                         }
                         Vault.unlock();
                         Widgets.refresh(SettingsActivity.this);
                         toast(R.string.vault_enabled);
-                        return true;
+                        return VaultWork.OK;
                     }
                 });
     }
@@ -450,17 +861,21 @@ public class SettingsActivity extends Activity {
                         vaultPinField(R.string.vault_new_pin_hint)),
                 R.string.vault_save, new VaultSave() {
                     @Override
-                    public boolean onSave(String[] input) {
-                        if (!VaultLock.verifyPassword(SettingsActivity.this, input[0])) {
-                            toast(R.string.vault_wrong_current);
-                            return false;
+                    public int onSave(String[] input) {
+                        int check = VaultLock.checkPassword(SettingsActivity.this, input[0]);
+                        if (check != VaultWork.OK) {
+                            toast(check == VaultWork.BROKEN
+                                    ? R.string.vault_broken : R.string.vault_wrong_current);
+                            return check;
                         }
-                        if (!VaultLock.changePassword(SettingsActivity.this, input[1])) {
-                            toast(R.string.vault_pin_too_short);
-                            return false;
+                        int changed = VaultLock.changePassword(SettingsActivity.this, input[1]);
+                        if (changed != VaultWork.OK) {
+                            toast(changed == VaultWork.BROKEN
+                                    ? R.string.vault_broken : R.string.vault_pin_too_short);
+                            return changed;
                         }
                         toast(R.string.vault_pin_changed);
-                        return true;
+                        return VaultWork.OK;
                     }
                 });
     }
@@ -491,21 +906,29 @@ public class SettingsActivity extends Activity {
                 vaultForm(vaultPinField(R.string.vault_current_hint)),
                 R.string.vault_menu_off, new VaultSave() {
                     @Override
-                    public boolean onSave(String[] input) {
-                        if (!VaultLock.verifyPassword(SettingsActivity.this, input[0])) {
-                            toast(R.string.vault_wrong_current);
-                            return false;
+                    public int onSave(String[] input) {
+                        int check = VaultLock.checkPassword(SettingsActivity.this, input[0]);
+                        if (check != VaultWork.OK) {
+                            toast(check == VaultWork.BROKEN
+                                    ? R.string.vault_broken : R.string.vault_wrong_current);
+                            return check;
                         }
                         VaultLock.clear(SettingsActivity.this);
                         Widgets.refresh(SettingsActivity.this);
                         toast(R.string.vault_disabled);
-                        return true;
+                        return VaultWork.OK;
                     }
                 });
     }
 
     private interface VaultSave {
-        boolean onSave(String[] input);
+        /** One of the VaultWork outcomes: OK closes the dialog, the others leave it open. */
+        int onSave(String[] input);
+    }
+
+    private int wrong(int message) {
+        toast(message);
+        return VaultWork.WRONG;
     }
 
     /**
@@ -532,16 +955,16 @@ public class SettingsActivity extends Activity {
                     public void onClick(View v) {
                         final String[] input = formValues(form);
                         go.setEnabled(false);
-                        VaultWork.run(new Callable<Boolean>() {
+                        VaultWork.run(new Callable<Integer>() {
                             @Override
-                            public Boolean call() {
+                            public Integer call() {
                                 return save.onSave(input);
                             }
                         }, new VaultWork.Done() {
                             @Override
-                            public void onResult(boolean ok) {
+                            public void onResult(int outcome) {
                                 go.setEnabled(true);
-                                if (isFinishing() || !ok) {
+                                if (isFinishing() || outcome != VaultWork.OK) {
                                     return;
                                 }
                                 dialog.dismiss();
@@ -623,12 +1046,14 @@ public class SettingsActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            if (requestCode == REQ_EXPORT) {
+                forgetExportPassword();
+            }
             return;
         }
         Uri uri = data.getData();
         if (requestCode == REQ_EXPORT) {
-            writeText(uri, Store.exportJson(this), R.string.settings_exported,
-                    R.string.settings_export_failed);
+            writeEncryptedBackup(uri);
         } else if (requestCode == REQ_EXPORT_ICS) {
             writeText(uri, Ics.export(Store.loadEvents(this)),
                     R.string.settings_ics_exported, R.string.settings_ics_failed);
@@ -637,6 +1062,82 @@ public class SettingsActivity extends Activity {
         } else if (requestCode == REQ_IMPORT_BACKUP) {
             askRestore(uri);
         }
+    }
+
+    /** The password never leaves memory: the file holds the locked text and nothing else. */
+    private void writeEncryptedBackup(Uri uri) {
+        char[] password = exportPassword;
+        exportPassword = null;
+        if (password == null) {
+            writeText(uri, Store.exportJson(this), R.string.settings_exported,
+                    R.string.settings_export_failed);
+            return;
+        }
+        String locked = null;
+        try {
+            locked = EncryptedBackup.encrypt(Store.exportJson(this), password);
+        } catch (Exception e) {
+            Warn.log("SettingsActivity.writeEncryptedBackup", e);
+        } finally {
+            java.util.Arrays.fill(password, '\0');
+        }
+        if (locked == null) {
+            Toast.makeText(this, R.string.backup_export_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        writeText(uri, locked, R.string.settings_exported, R.string.settings_export_failed);
+    }
+
+    private void forgetExportPassword() {
+        if (exportPassword != null) {
+            java.util.Arrays.fill(exportPassword, '\0');
+            exportPassword = null;
+        }
+    }
+
+    /**
+     * Everything goes in one keystroke, so the last press has to be deliberate: the user types
+     * the word. A snapshot is taken first, so the wipe is still recoverable from Settings.
+     */
+    private void confirmClearAll() {
+        final EditText input = new EditText(this);
+        input.setHint(R.string.settings_clear_word_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        input.setTextSize(14f);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        TextView note = new TextView(this);
+        note.setText(R.string.settings_clear_message);
+        note.setTextSize(13f);
+        box.addView(note);
+        box.addView(input);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_clear_title)
+                .setView(box)
+                .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String typed = input.getText().toString().trim();
+                        if (!"DELETE".equalsIgnoreCase(typed)) {
+                            Toast.makeText(SettingsActivity.this,
+                                    R.string.settings_clear_word_wrong, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Reminders.cancelAll(SettingsActivity.this);
+                        Store.clearAll(SettingsActivity.this);
+                        settingsName.setText(R.string.settings_default_name);
+                        settingsName.setSelection(settingsName.getText().length());
+                        refreshSnapshots();
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.settings_cleared, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void writeText(Uri uri, String text, int successMessage, int failureMessage) {
@@ -678,19 +1179,69 @@ public class SettingsActivity extends Activity {
     }
 
     private void askRestore(Uri uri) {
-        final String json;
+        final String text;
         try {
-            json = readFile(uri, MAX_BACKUP_BYTES);
+            text = readFile(uri, MAX_BACKUP_BYTES);
         } catch (Exception e) {
             Warn.log("SettingsActivity.askRestore", e);
             Toast.makeText(this, getString(R.string.settings_restore_failed) + " — " + detail(e),
                     Toast.LENGTH_LONG).show();
             return;
         }
-        if (!Store.isBackupJson(json)) {
+        if (EncryptedBackup.isEncrypted(text)) {
+            askBackupPassword(text);
+            return;
+        }
+        if (!Store.isBackupJson(text)) {
             Toast.makeText(this, R.string.settings_restore_bad, Toast.LENGTH_SHORT).show();
             return;
         }
+        confirmRestore(text);
+    }
+
+    /** A locked file needs the password it was written with; there is no other way in. */
+    private void askBackupPassword(final String locked) {
+        final EditText input = new EditText(this);
+        input.setHint(R.string.backup_password_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setTextSize(14f);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.backup_import_title)
+                .setView(box)
+                .setPositiveButton(R.string.backup_import_action,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                char[] pass = input.getText().toString().toCharArray();
+                                String json = null;
+                                try {
+                                    json = EncryptedBackup.decrypt(locked, pass);
+                                } catch (Exception e) {
+                                    Warn.log("SettingsActivity.askBackupPassword", e);
+                                } finally {
+                                    java.util.Arrays.fill(pass, '\0');
+                                }
+                                if (json == null || !Store.isBackupJson(json)) {
+                                    Toast.makeText(SettingsActivity.this,
+                                            R.string.backup_import_wrong_password,
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+                                confirmRestore(json);
+                            }
+                        })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmRestore(final String json) {
         Dialogs.confirm(this,
                 getString(R.string.settings_restore_title),
                 getString(R.string.settings_restore_message),

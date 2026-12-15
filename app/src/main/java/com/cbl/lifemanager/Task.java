@@ -101,6 +101,23 @@ public class Task {
         return Dates.key(day.getTime());
     }
 
+    /** Past this many days unticked, a task stops looking new and starts looking stuck. */
+    public static final int AGED_DAYS = 3;
+
+    /** Whole days the due date has slipped by, or 0 when there is no date or it is still ahead. */
+    public int daysOverdue() {
+        if (TextUtils.isEmpty(date)) {
+            return 0;
+        }
+        Calendar due = Dates.calendar(date);
+        Calendar today = Dates.calendar(Dates.today());
+        due.set(Calendar.HOUR_OF_DAY, 12);
+        today.set(Calendar.HOUR_OF_DAY, 12);
+        long delta = today.getTimeInMillis() - due.getTimeInMillis();
+        int days = (int) Math.round(delta / (24D * 60 * 60 * 1000));
+        return days < 0 ? 0 : days;
+    }
+
     /**
      * When this task should ring. A repeating task steps forward to its next occurrence so
      * the reminder keeps coming even while the row stays unticked.
@@ -111,7 +128,16 @@ public class Task {
         }
         long start = Dates.millis(date, time);
         if (start <= 0) {
-            return 0;
+            if (date == null || date.isEmpty()) {
+                return 0;
+            }
+            // A date-only task has no hour to ring against, so it would silently never remind.
+            // 09:00 matches the daily khata digest alarm.
+            Calendar morning = Dates.calendar(date);
+            morning.set(Calendar.HOUR_OF_DAY, 9);
+            morning.set(Calendar.MINUTE, 0);
+            morning.set(Calendar.SECOND, 0);
+            start = morning.getTimeInMillis();
         }
         long at = start - reminderMinutes * 60000L;
         if (!isRepeating()) {

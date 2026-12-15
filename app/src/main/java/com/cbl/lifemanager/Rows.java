@@ -56,12 +56,14 @@ final class Rows {
 
         check.setChecked(task.done);
         text.setText(task.text);
+        int overdue = task.done ? 0 : task.daysOverdue();
+        boolean aged = overdue >= Task.AGED_DAYS;
         if (task.done) {
             text.setPaintFlags(text.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
             text.setTextColor(activity.getColor(R.color.text_tertiary));
         } else {
             text.setPaintFlags(text.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
-            text.setTextColor(activity.getColor(R.color.text));
+            text.setTextColor(activity.getColor(aged ? R.color.waiting : R.color.text));
         }
 
         boolean hasDate = task.date != null && !task.date.isEmpty();
@@ -71,9 +73,14 @@ final class Rows {
         if (hasDate || hasTime || ringAt > 0 || !repeatLabel.isEmpty()) {
             StringBuilder label = new StringBuilder();
             if (hasDate) {
-                label.append(Dates.today().equals(task.date)
-                        ? "Due today"
-                        : "Due " + Dates.shortDate(task.date));
+                if (aged) {
+                    label.append(activity.getResources().getQuantityString(
+                            R.plurals.task_waiting, overdue, overdue));
+                } else {
+                    label.append(Dates.today().equals(task.date)
+                            ? "Due today"
+                            : "Due " + Dates.shortDate(task.date));
+                }
             }
             if (hasTime) {
                 if (label.length() > 0) {
@@ -101,6 +108,9 @@ final class Rows {
             }
             date.setVisibility(View.VISIBLE);
             date.setText(label.toString());
+            if (aged) {
+                date.setTextColor(activity.getColor(R.color.waiting));
+            }
         } else {
             date.setVisibility(View.GONE);
         }
@@ -175,6 +185,7 @@ final class Rows {
                                     }
                                 }
                                 Store.saveTasks(activity, tasks);
+                                Trash.addTask(activity, task);
                                 Reminders.cancelTask(activity, task);
                                 Reminders.dismissTask(activity, task.id);
                                 after.run();
@@ -334,6 +345,7 @@ final class Rows {
                                     }
                                 }
                                 Store.saveNotes(activity, notes);
+                                Trash.addNote(activity, note);
                                 after.run();
                                 final int restoreAt = position;
                                 UndoBar.show(activity, "Note deleted", new Runnable() {
