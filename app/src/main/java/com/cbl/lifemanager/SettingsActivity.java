@@ -1,6 +1,7 @@
 package com.cbl.lifemanager;
 
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ClipData;
@@ -9,7 +10,9 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import org.json.JSONObject;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -37,13 +40,14 @@ public class SettingsActivity extends Activity {
     private static final int REQ_IMPORT_ICS = 303;
     private static final int REQ_IMPORT_BACKUP = 304;
     private static final long MAX_ICS_BYTES = 5L * 1024L * 1024L;
-    private static final long MAX_BACKUP_BYTES = 20L * 1024L * 1024L;
+    private static final long MAX_BACKUP_BYTES = 40L * 1024L * 1024L;
 
     private EditText settingsName;
     private LinearLayout snapshotsList;
     private TextView snapshotsNone;
     private TextView alertsState;
     private TextView alertsRowSub;
+    private TextView reminderCheckStatus;
     private TextView vaultState;
     private TextView vaultRowSub;
     private TextView themeState;
@@ -87,6 +91,7 @@ public class SettingsActivity extends Activity {
         snapshotsNone = findViewById(R.id.snapshotsNone);
         alertsState = findViewById(R.id.alertsState);
         alertsRowSub = findViewById(R.id.alertsRowSub);
+        reminderCheckStatus = findViewById(R.id.reminderCheckStatus);
         vaultState = findViewById(R.id.vaultState);
         vaultRowSub = findViewById(R.id.vaultRowSub);
         themeState = findViewById(R.id.themeState);
@@ -288,6 +293,20 @@ public class SettingsActivity extends Activity {
                 } else {
                     setupVault();
                 }
+            }
+        });
+
+        findViewById(R.id.reminderCheckFix).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openReminderFix();
+            }
+        });
+
+        findViewById(R.id.reminderCheckTest).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sendTestReminder();
             }
         });
 
@@ -684,6 +703,61 @@ public class SettingsActivity extends Activity {
         alertsState.setTextColor(getColor(allowed ? R.color.primary : R.color.danger));
         alertsRowSub.setText(allowed
                 ? R.string.settings_alerts_row_sub : R.string.settings_alerts_blocked);
+        refreshReminderCheck();
+    }
+
+    /** Small health check: can a reminder actually appear here, and at the right time? */
+    private void refreshReminderCheck() {
+        if (reminderCheckStatus == null) {
+            return;
+        }
+        boolean canNotify = Reminders.canPost(this);
+        AlarmManager alarms = (AlarmManager) getSystemService(ALARM_SERVICE);
+        boolean exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms == null
+                || alarms.canScheduleExactAlarms();
+        if (canNotify && exact) {
+            reminderCheckStatus.setText(R.string.settings_reminder_check_ok);
+            reminderCheckStatus.setTextColor(getColor(R.color.success));
+        } else if (!canNotify && !exact) {
+            reminderCheckStatus.setText(R.string.settings_reminder_check_blocked_both);
+            reminderCheckStatus.setTextColor(getColor(R.color.danger));
+        } else if (!canNotify) {
+            reminderCheckStatus.setText(R.string.settings_reminder_check_blocked_notif);
+            reminderCheckStatus.setTextColor(getColor(R.color.danger));
+        } else {
+            reminderCheckStatus.setText(R.string.settings_reminder_check_blocked_exact);
+            reminderCheckStatus.setTextColor(getColor(R.color.danger));
+        }
+    }
+
+    /** Opens the system screen for whichever part is blocked, like EventAlertsActivity does. */
+    private void openReminderFix() {
+        if (!Reminders.canPost(this)) {
+            Intent notify = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            notify.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(notify);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent exact = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+            exact.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(exact);
+            return;
+        }
+        Toast.makeText(this, R.string.settings_reminder_check_ok, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Reuses the same test path as the scheduled-reminders panel. */
+    private void sendTestReminder() {
+        java.util.ArrayList<ScheduledCalls.Item> calls = ScheduledCalls.load(this);
+        ScheduledCalls.Item test = new ScheduledCalls.Item(
+                Store.newId(), "Test reminder", "This is a scheduled reminder",
+                System.currentTimeMillis() + 8000, false);
+        calls.add(0, test);
+        ScheduledCalls.save(this, calls);
+        Reminders.scheduleCall(this, test);
+        Toast.makeText(this, R.string.settings_reminder_check_test_sent,
+                Toast.LENGTH_LONG).show();
     }
 
     // ------------------------------------------------------------------- appearance

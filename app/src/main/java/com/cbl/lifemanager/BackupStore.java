@@ -8,6 +8,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -21,6 +24,9 @@ import java.util.List;
  * about loading and saving on this phone.
  */
 final class BackupStore {
+    /** One file larger than this is left out of the backup, so one photo cannot break it. */
+    private static final long MAX_ATTACHMENT_BYTES = 5L * 1024L * 1024L;
+
     static String exportJson(Context context) {
         Store.ensureMigrated(context);
         JSONObject root = new JSONObject();
@@ -61,6 +67,9 @@ final class BackupStore {
                 events.put(Store.eventJson(event));
             }
             root.put("events", events);
+            // v8: photo and voice-note files travel inside the password-locked backup,
+            // so a restore on a new phone brings the files back, not only their names.
+            root.put("attachmentFiles", collectAttachmentFiles(context));
 
             JSONArray notes = new JSONArray();
             for (Note note : Store.loadNotes(context)) {
@@ -190,7 +199,7 @@ final class BackupStore {
 
     /**
      * Replaces everything stored with a backup written by exportJson. Attachment files
-     * stay on the phone because the JSON only carries their paths.
+     * embedded in the backup come back with it (v8); older backups only carried paths.
      */
     static boolean importJson(Context context, String json) {
         JSONObject root = parseBackup(json);
@@ -237,6 +246,7 @@ final class BackupStore {
         editor.putBoolean(Store.KEY_MIGRATED_V6, true);
         editor.putBoolean(Store.KEY_MIGRATED_V7, true);
         editor.apply();
+        restoreAttachmentFiles(context, root);
         Widgets.refresh(context);
         return true;
     }
@@ -307,7 +317,7 @@ final class BackupStore {
                 try {
                     JSONObject item = cloudEvents.getJSONObject(i);
                     Event ce = parseEventJson(item);
-                    if (!localEventIds.contains(ce.id)) {
+                    if (!Trash.isDeleted(context, ce.id) && !localEventIds.contains(ce.id)) {
                         localEvents.add(ce);
                         localEventIds.add(ce.id);
                     }
@@ -472,6 +482,7 @@ final class BackupStore {
         }
 
         Widgets.refresh(context);
+        restoreAttachmentFiles(context, root);
         return true;
     }
 
@@ -555,5 +566,185 @@ final class BackupStore {
             str = VaultCrypto.encrypt(context, str);
         }
         editor.putString(storeKey, str);
+    }
+
+    /**
+     * Every file an event attachment points at, plus the profile avatar and standalone
+     * voice notes. Each entry keeps only the file's last path segment, because the full
+     * path differs on every phone. Files past the size cap are skipped, not hidden:
+     * the entry carries "skipped" so the restore can drop its dangling path.
+     */
+    private static JSONArray collectAttachmentFiles(Context context) {
+        JSONArray files = new JSONArray();
+        HashSet<String> seen = new HashSet<>();
+        ArrayList<String> paths = new ArrayList<>();
+        try {
+            for (Event event : Store.loadEvents(context)) {
+                if (event.attachments != null) {
+                    for (Attachment a : event.attachments) {
+                        if (a != null && !a.path.isEmpty()) {
+                            paths.add(a.path);
+                        }
+                    }
+                }
+                if (!event.voicePath.isEmpty()) {
+                    paths.add(event.voicePath);
+                }
+                if (!event.imagePath.isEmpty()) {
+                    paths.add(event.imagePath);
+                }
+            }
+            String avatar = Store.getProfileAvatarPath(context);
+            if (!avatar.isEmpty()) {
+                paths.add(avatar);
+            }
+            for (Store.VoiceNote note : Store.loadVoiceNotes(context)) {
+                if (note != null && !note.path.isEmpty()) {
+                    paths.add(note.path);
+                }
+            }
+        } catch (RuntimeException failure) {
+            Warn.log("BackupStore.collectAttachmentFiles", failure);
+        }
+        for (String path : paths) {
+            try {
+                File file = new File(path);
+                String name = file.getName();
+                if (name.isEmpty() || !seen.add(name)) {
+                    continue;
+                }
+                JSONObject item = new JSONObject();
+                item.put("name", name);
+                if (!file.isFile() || file.length() > MAX_ATTACHMENT_BYTES) {
+                    item.put("skipped", true);
+                    files.put(item);
+                    continue;
+                }
+                item.put("data", android.util.Base64.encodeToString(
+                        readAll(file), android.util.Base64.NO_WRAP));
+                files.put(item);
+            } catch (JSONException | RuntimeException failure) {
+                Warn.log("BackupStore.collectAttachmentFiles.item", failure);
+            }
+        }
+        return files;
+    }
+
+    /**
+     * Writes embedded attachment files back into this phone's attachments folder and
+     * rewrites the matching paths in the stored events, avatar and voice notes, so a
+     * restored backup never keeps another phone's absolute paths. Old backups without
+     * embedded files keep their local paths untouched.
+     */
+    private static void restoreAttachmentFiles(Context context, JSONObject root) {
+        JSONArray files = root.optJSONArray("attachmentFiles");
+        if (files == null || files.length() == 0) {
+            return;
+        }
+        File dir = Store.attachmentsDir(context);
+        HashMap<String, String> rewritten = new HashMap<>();
+        for (int i = 0; i < files.length(); i++) {
+            try {
+                JSONObject item = files.optJSONObject(i);
+                if (item == null) {
+                    continue;
+                }
+                String name = item.optString("name", "");
+                if (name.isEmpty()) {
+                    continue;
+                }
+                String safeName = name.replace('/', '_').replace('\\', '_');
+                File out = new File(dir, safeName);
+                if (!item.optBoolean("skipped", false) && item.has("data")) {
+                    byte[] bytes = android.util.Base64.decode(
+                            item.optString("data", ""), android.util.Base64.NO_WRAP);
+                    FileOutputStream fos = new FileOutputStream(out);
+                    try {
+                        fos.write(bytes);
+                    } finally {
+                        fos.close();
+                    }
+                    rewritten.put(name, out.getAbsolutePath());
+                } else if (!out.exists()) {
+                    try {
+                        out.createNewFile();
+                    } catch (java.io.IOException ignored) {
+                    }
+                }
+            } catch (RuntimeException | java.io.IOException failure) {
+                Warn.log("BackupStore.restoreAttachmentFiles.item", failure);
+            }
+        }
+        if (rewritten.isEmpty()) {
+            return;
+        }
+        ArrayList<Event> events = Store.loadEvents(context);
+        boolean eventsChanged = false;
+        for (Event event : events) {
+            if (event.attachments != null) {
+                for (Attachment a : event.attachments) {
+                    String target = a == null ? null : rewritten.get(new File(a.path).getName());
+                    if (target != null) {
+                        a.path = target;
+                        eventsChanged = true;
+                    }
+                }
+            }
+            String voice = rewritten.get(new File(event.voicePath).getName());
+            if (voice != null) {
+                event.voicePath = voice;
+                eventsChanged = true;
+            }
+            String image = rewritten.get(new File(event.imagePath).getName());
+            if (image != null) {
+                event.imagePath = image;
+                eventsChanged = true;
+            }
+            event.syncLegacyPaths();
+        }
+        if (eventsChanged) {
+            Store.saveEvents(context, events);
+        }
+        String avatar = Store.getProfileAvatarPath(context);
+        String avatarTarget = rewritten.get(new File(avatar).getName());
+        if (avatarTarget != null) {
+            Store.setProfileAvatarPath(context, avatarTarget);
+        }
+        ArrayList<Store.VoiceNote> notes = Store.loadVoiceNotes(context);
+        boolean notesChanged = false;
+        for (Store.VoiceNote note : notes) {
+            if (note == null) {
+                continue;
+            }
+            String target = rewritten.get(new File(note.path).getName());
+            if (target != null && !target.equals(note.path)) {
+                notes.set(notes.indexOf(note), new Store.VoiceNote(
+                        note.id, note.title, target, note.durationSec, note.createdAt));
+                notesChanged = true;
+            }
+        }
+        if (notesChanged) {
+            Store.saveVoiceNotes(context, notes);
+        }
+    }
+
+    private static byte[] readAll(File file) {
+        try {
+            FileInputStream in = new FileInputStream(file);
+            try {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+                return out.toByteArray();
+            } finally {
+                in.close();
+            }
+        } catch (java.io.IOException failure) {
+            Warn.log("BackupStore.readAll", failure);
+            return new byte[0];
+        }
     }
 }

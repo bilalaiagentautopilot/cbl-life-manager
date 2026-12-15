@@ -1058,5 +1058,16 @@
     <string name="khata_home_subtitle">Khata — who owes you</string>
     <string name="drive_backup_old">Last backup was %1$s — more than 7 days ago. Tap Sync now.</string>
     <string name="settings_where_title">Where is my data?</string>
-    <string name="settings_where_body">On this phone, locked with a key only this phone can use. If Drive sync is on, a locked copy also goes to your private Google Drive app folder, and your Drive password opens it on a new phone. Photo and voice attachments stay on this phone only: backups keep their names, not the files.\nOnly the text scanner sends anything else out: the photo you choose goes to api.ocr.space.</string>
+    <string name="settings_where_body">On this phone, locked with a key only this phone can use. If Drive sync is on, a locked copy also goes to your private Google Drive app folder, and your Drive password opens it on a new phone. Photo and voice attachments travel inside the password-locked backup, so a restore on a new phone brings the files back.\nOnly the text scanner sends anything else out: the photo you choose goes to api.ocr.space.</string>
+    <string name="settings_reminder_check_title">REMINDERS CHECK</string>
+    <string name="settings_reminder_check_ok">Reminders can fire now: notifications on, exact timing allowed.</string>
+    <string name="settings_reminder_check_blocked_notif">Reminders are blocked: notifications are off for this app. Tap Fix to turn them on.</string>
+    <string name="settings_reminder_check_blocked_exact">Reminders may be late: exact alarms are not allowed for this app. Tap Fix to allow them.</string>
+    <string name="settings_reminder_check_blocked_both">Reminders are blocked: notifications are off and exact alarms are not allowed. Tap Fix, then open this check again.</string>
+    <string name="settings_reminder_check_fix">Fix in Settings</string>
+    <string name="settings_reminder_check_test">Test reminder</string>
+    <string name="settings_reminder_check_test_sent">Test reminder arrives in 8 seconds.</string>
+    <string name="khata_statement_loan">Loan — gave, took and got back</string>
+    <string name="khata_statement_expenses">Daily expenses paid for them</string>
+    <string name="khata_statement_footer">Loan gave: %1$s · Loan got back: %2$s · Daily expenses: %3$s\nLoan balance: %4$s\nTotal balance: %5$s</string>
 </resources>

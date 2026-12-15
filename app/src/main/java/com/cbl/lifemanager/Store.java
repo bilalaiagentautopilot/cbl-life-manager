@@ -61,7 +61,7 @@ final class Store {
     static final String LEGACY_PURPLE = "#7C5CFC";
 
     /** Bumped whenever the backup shape changes; restores refuse newer files. */
-    static final int BACKUP_VERSION = 7;
+    static final int BACKUP_VERSION = 8;
 
 
     private Store() {

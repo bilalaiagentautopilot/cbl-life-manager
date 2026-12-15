@@ -287,9 +287,101 @@ final class KhataSection {
                         }
                     });
         }
+        // The statement goes in as a row at the top of the list: AlertDialog has
+        // only three buttons and Close / Add / Settle are all needed.
+        if (!entries.isEmpty()) {
+            TextView shareRow = new TextView(host);
+            shareRow.setText(R.string.khata_share_pdf);
+            shareRow.setTextColor(host.getColor(R.color.primary));
+            shareRow.setTypeface(null, Typeface.BOLD);
+            shareRow.setTextSize(12f);
+            shareRow.setBackgroundResource(R.drawable.input_bg_v2);
+            shareRow.setPadding(host.dp(11), host.dp(10), host.dp(11), host.dp(10));
+            LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            shareParams.bottomMargin = host.dp(6);
+            shareRow.setLayoutParams(shareParams);
+            shareRow.setClickable(true);
+            shareRow.setFocusable(true);
+            final String sharePerson = person;
+            shareRow.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    historyDialog[0].dismiss();
+                    shareStatement(sharePerson);
+                }
+            });
+            list.addView(shareRow, 0);
+        }
         AlertDialog dialog = builder.create();
         historyDialog[0] = dialog;
         dialog.show();
+    }
+
+    /**
+     * Printable statement for one person, split the way a khata is actually kept:
+     * loan money with that person (gave / took / got back) on top, and the daily
+     * expenses paid on their behalf (paid entries) below, each with its own total.
+     */
+    private void shareStatement(String person) {
+        ArrayList<KhataEntry> entries = KhataEntry.forPerson(Store.loadKhata(host), person);
+        Collections.sort(entries, new Comparator<KhataEntry>() {
+            @Override
+            public int compare(KhataEntry a, KhataEntry b) {
+                return a.date.compareTo(b.date);
+            }
+        });
+        PdfExport.Report report = new PdfExport.Report();
+        report.title = host.getString(R.string.khata_history, person);
+        report.subtitle = host.getString(R.string.app_name);
+        report.columns = new String[]{"Date", "Type", "Amount", "Note"};
+        report.widths = new float[]{1.4f, 1.8f, 1.5f, 3.0f};
+        long loanGave = 0, loanGot = 0, expensesPaid = 0;
+        for (KhataEntry entry : entries) {
+            if (KhataEntry.PAID.equals(entry.kind)) {
+                expensesPaid += entry.amount;
+            } else if (KhataEntry.GAVE.equals(entry.kind)) {
+                loanGave += entry.amount;
+            } else if (KhataEntry.GOT.equals(entry.kind)) {
+                loanGot += entry.amount;
+            } else if (KhataEntry.TOOK.equals(entry.kind)) {
+                loanGave -= entry.amount;
+            }
+        }
+        report.row(host.getString(R.string.khata_statement_loan));
+        for (KhataEntry entry : entries) {
+            if (!KhataEntry.PAID.equals(entry.kind)) {
+                report.row(Dates.shortDate(entry.date), entry.kindLabel(),
+                        money(entry.amount), entry.note == null ? "" : entry.note);
+            }
+        }
+        report.row(host.getString(R.string.khata_statement_expenses));
+        for (KhataEntry entry : entries) {
+            if (KhataEntry.PAID.equals(entry.kind)) {
+                report.row(Dates.shortDate(entry.date), entry.kindLabel(),
+                        money(entry.amount), entry.note == null ? "" : entry.note);
+            }
+        }
+        long loanBalance = loanGave - loanGot;
+        long totalBalance = KhataEntry.balance(entries);
+        report.footer = host.getString(R.string.khata_statement_footer,
+                money(loanGave), money(loanGot), money(expensesPaid),
+                balanceText(loanBalance), balanceText(totalBalance));
+        String name = "khata-" + person.replaceAll("[^A-Za-z0-9]", "-") + ".pdf";
+        java.io.File file = PdfExport.write(host, name, report);
+        android.net.Uri uri = file == null ? null : Share.stage(host, file, name);
+        boolean sent = Share.send(host, uri, "application/pdf",
+                host.getString(R.string.khata_history, person),
+                host.getString(R.string.khata_share_pdf));
+        Toast.makeText(host, sent ? R.string.khata_pdf_ready : R.string.khata_pdf_failed,
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private String balanceText(long balance) {
+        return balance > 0 ? host.getString(R.string.khata_owed_to_you, money(balance))
+                : balance < 0 ? host.getString(R.string.khata_owed_by_you, money(-balance))
+                : host.getString(R.string.khata_settled);
     }
 
     private void confirmSettle(final String person, final long balance) {
