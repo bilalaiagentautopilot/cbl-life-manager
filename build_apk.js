@@ -117,6 +117,7 @@ run(zipalign, ['-f', '4', path.join(work, 'app-with-dex.apk'), path.join(work, '
 
 run(java, ['-jar', apksignerJar, 'sign', '--ks', keystore,
   '--ks-pass', 'pass:' + keystorePass, '--key-pass', 'pass:' + keyPass,
+  '--v1-signing-enabled', 'true', '--v2-signing-enabled', 'true',
   '--out', apk, path.join(work, 'app-aligned.apk')]);
 
 run(java, ['-jar', apksignerJar, 'verify', '--print-certs', apk]);
