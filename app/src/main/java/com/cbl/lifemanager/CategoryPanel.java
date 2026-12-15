@@ -287,7 +287,7 @@ final class CategoryPanel {
                 break;
 
             case 5: // Khata
-                host.categoryPanelTitle.setText("Khata Ledger (Recent Entries)");
+                host.categoryPanelTitle.setText(host.getString(R.string.khata_home_subtitle));
                 host.categoryPanelAction.setText("Open Khata ›");
                 host.categoryPanelAction.setVisibility(View.VISIBLE);
                 ArrayList<KhataEntry> khataList = Store.loadKhata(host);

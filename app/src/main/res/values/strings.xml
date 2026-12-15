@@ -1052,4 +1052,11 @@
     <string name="khata_pdf_total">Total out: %1$s    Total in: %2$s</string>
     <string name="khata_pdf_ready">PDF ready to share</string>
     <string name="khata_pdf_failed">No app could take the PDF</string>
+
+    <string name="home_section_today">TODAY</string>
+    <string name="home_section_personal">PERSONAL</string>
+    <string name="khata_home_subtitle">Khata — who owes you</string>
+    <string name="drive_backup_old">Last backup was %1$s — more than 7 days ago. Tap Sync now.</string>
+    <string name="settings_where_title">Where is my data?</string>
+    <string name="settings_where_body">On this phone, locked with a key only this phone can use. If Drive sync is on, a locked copy also goes to your private Google Drive app folder, and your Drive password opens it on a new phone. Photo and voice attachments stay on this phone only: backups keep their names, not the files.\nOnly the text scanner sends anything else out: the photo you choose goes to api.ocr.space.</string>
 </resources>

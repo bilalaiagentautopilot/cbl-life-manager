@@ -25,40 +25,40 @@ import java.util.List;
 import java.util.UUID;
 
 final class Store {
-    private static final String PREFS = "cbl_store";
-    private static final String KEY_TASKS = "tasks_v2";
-    private static final String KEY_NOTES = "notes_v2";
-    private static final String KEY_EVENTS = "events_v2";
-    private static final String KEY_HABITS = "habits_v2";
-    private static final String KEY_HABIT_CHECKS = "habit_checks_v2";
-    private static final String KEY_HABIT_MISSED = "habit_missed_v2";
-    private static final String KEY_CATEGORIES = "categories_v3";
-    private static final String KEY_WORK = "work_items_v3";
-    private static final String KEY_PROFILE_NAME = "profile_name";
-    private static final String KEY_SEARCH_RECENT = "search_recent";
-    private static final String KEY_MY_PROFILE = "myself_profile_v1";
-    private static final String KEY_ACCOUNT = "google_account_v1";
-    private static final String KEY_KHATA = "khata_v1";
-    private static final String KEY_DOC_FAVS = "docs_fav_v1";
-    private static final String KEY_EXPIRIES = "expiry_v1";
-    private static final String KEY_RESCUE = "family_v1";
-    private static final String KEY_LETTERS = "letters_v1";
-    private static final String KEY_MEDICAL = "medical_card_v1";
-    private static final String KEY_BLACK_DAYS = "black_days_v1";
-    private static final String KEY_VOICE_NOTES = "cbl_voice_notes_v1";
-    private static final String KEY_AVATAR_PATH = "cbl_avatar_path_v1";
-    private static final String KEY_AUTH_COMPLETED = "auth_completed_v2";
-    private static final String KEY_GUEST_MODE = "is_guest_mode_v2";
-    private static final String KEY_ROUTINE_NUDGE = "routine_nudge_day_v1";
-    private static final String KEY_MIGRATED = "migrated_v2";
-    private static final String KEY_MIGRATED_V3 = "migrated_v3";
-    private static final String KEY_MIGRATED_V4 = "migrated_v4";
-    private static final String KEY_MIGRATED_V5 = "migrated_v5";
-    private static final String KEY_MIGRATED_V6 = "migrated_v6";
-    private static final String KEY_MIGRATED_V7 = "migrated_v7_enc_at_rest";
+    static final String PREFS = "cbl_store";
+    static final String KEY_TASKS = "tasks_v2";
+    static final String KEY_NOTES = "notes_v2";
+    static final String KEY_EVENTS = "events_v2";
+    static final String KEY_HABITS = "habits_v2";
+    static final String KEY_HABIT_CHECKS = "habit_checks_v2";
+    static final String KEY_HABIT_MISSED = "habit_missed_v2";
+    static final String KEY_CATEGORIES = "categories_v3";
+    static final String KEY_WORK = "work_items_v3";
+    static final String KEY_PROFILE_NAME = "profile_name";
+    static final String KEY_SEARCH_RECENT = "search_recent";
+    static final String KEY_MY_PROFILE = "myself_profile_v1";
+    static final String KEY_ACCOUNT = "google_account_v1";
+    static final String KEY_KHATA = "khata_v1";
+    static final String KEY_DOC_FAVS = "docs_fav_v1";
+    static final String KEY_EXPIRIES = "expiry_v1";
+    static final String KEY_RESCUE = "family_v1";
+    static final String KEY_LETTERS = "letters_v1";
+    static final String KEY_MEDICAL = "medical_card_v1";
+    static final String KEY_BLACK_DAYS = "black_days_v1";
+    static final String KEY_VOICE_NOTES = "cbl_voice_notes_v1";
+    static final String KEY_AVATAR_PATH = "cbl_avatar_path_v1";
+    static final String KEY_AUTH_COMPLETED = "auth_completed_v2";
+    static final String KEY_GUEST_MODE = "is_guest_mode_v2";
+    static final String KEY_ROUTINE_NUDGE = "routine_nudge_day_v1";
+    static final String KEY_MIGRATED = "migrated_v2";
+    static final String KEY_MIGRATED_V3 = "migrated_v3";
+    static final String KEY_MIGRATED_V4 = "migrated_v4";
+    static final String KEY_MIGRATED_V5 = "migrated_v5";
+    static final String KEY_MIGRATED_V6 = "migrated_v6";
+    static final String KEY_MIGRATED_V7 = "migrated_v7_enc_at_rest";
 
     /** Colour older builds stored for the first category; the app is teal now. */
-    private static final String LEGACY_PURPLE = "#7C5CFC";
+    static final String LEGACY_PURPLE = "#7C5CFC";
 
     /** Bumped whenever the backup shape changes; restores refuse newer files. */
     static final int BACKUP_VERSION = 7;
@@ -75,7 +75,7 @@ final class Store {
         return UUID.randomUUID().toString();
     }
 
-    private static synchronized void ensureMigrated(Context context) {
+    static synchronized void ensureMigrated(Context context) {
         SharedPreferences p = prefs(context);
         if (!p.getBoolean(KEY_MIGRATED, false)) {
             SharedPreferences.Editor editor = p.edit();
@@ -121,7 +121,7 @@ final class Store {
      * True when the stored value is locked and will not open. A save then must not replace it
      * with an empty list that came from a failed load.
      */
-    private static boolean isLockedAndUnreadable(Context context, String key) {
+    static boolean isLockedAndUnreadable(Context context, String key) {
         String old = prefs(context).getString(key, "");
         if (old == null || !old.startsWith("ENC_V1:")) {
             return false;
@@ -135,7 +135,7 @@ final class Store {
     }
 
     /** v7 locks the remaining plain stores on this phone. Runs once; plain text becomes ENC_V1 text. */
-    private static void migrateV7EncryptedAtRest(Context context, SharedPreferences p) {
+    static void migrateV7EncryptedAtRest(Context context, SharedPreferences p) {
         try {
             SharedPreferences.Editor editor = p.edit();
             boolean changed = false;
@@ -182,7 +182,7 @@ final class Store {
         p.edit().putBoolean(KEY_MIGRATED_V7, true).commit();
     }
 
-    private static boolean isVaultKey(String key) {
+    static boolean isVaultKey(String key) {
         return KEY_TASKS.equals(key) || KEY_EVENTS.equals(key) || KEY_HABITS.equals(key)
                 || KEY_HABIT_CHECKS.equals(key) || KEY_HABIT_MISSED.equals(key)
                 || KEY_CATEGORIES.equals(key) || KEY_WORK.equals(key)
@@ -196,13 +196,13 @@ final class Store {
     }
 
     /** True for a plain JSON array or object, not for an ENC_V1 blob or a plain word. */
-    private static boolean isPlainJson(String value) {
+    static boolean isPlainJson(String value) {
         return value == null ? false
                 : value.startsWith("[") || value.startsWith("{");
     }
 
     /** Categories created before the teal re-theme still carry the old purple. */
-    private static void migrateV6(SharedPreferences p) {
+    static void migrateV6(SharedPreferences p) {
         try {
             JSONArray array = new JSONArray(VaultCrypto.decrypt(null, p.getString(KEY_CATEGORIES, "[]")));
             if (normalizeCategoryColors(array)) {
@@ -217,7 +217,7 @@ final class Store {
     }
 
     /** Replaces the legacy purple with the teal each position uses today. */
-    private static boolean normalizeCategoryColors(JSONArray categories) {
+    static boolean normalizeCategoryColors(JSONArray categories) {
         boolean changed = false;
         for (int i = 0; i < categories.length(); i++) {
             try {
@@ -238,7 +238,7 @@ final class Store {
      * with month week buckets (W1-W5). Existing checks are moved to the bucket
      * that owns the Thursday of their old week so no tick disappears.
      */
-    private static void migrateV5(SharedPreferences p) {
+    static void migrateV5(SharedPreferences p) {
         try {
             JSONArray array = new JSONArray(VaultCrypto.decrypt(null, p.getString(KEY_WORK, "[]")));
             boolean changed = false;
@@ -285,14 +285,14 @@ final class Store {
         p.edit().putBoolean(KEY_MIGRATED_V5, true).commit();
     }
 
-    private static boolean isLegacyWeekKey(String key) {
+    static boolean isLegacyWeekKey(String key) {
         return key != null && key.length() == 10
                 && key.charAt(4) == '-' && key.charAt(7) == '-'
                 && Character.isDigit(key.charAt(8));
     }
 
     /** Weekly work boxes used to be keyed by Sunday; move those keys to Monday. */
-    private static void migrateV4(SharedPreferences p) {
+    static void migrateV4(SharedPreferences p) {
         try {
             JSONArray array = new JSONArray(VaultCrypto.decrypt(null, p.getString(KEY_WORK, "[]")));
             boolean changed = false;
@@ -331,7 +331,7 @@ final class Store {
         p.edit().putBoolean(KEY_MIGRATED_V4, true).commit();
     }
 
-    private static JSONArray migrateTasks(SharedPreferences p) {
+    static JSONArray migrateTasks(SharedPreferences p) {
         JSONArray out = new JSONArray();
         try {
             JSONArray old = new JSONArray(p.getString("tasks", "[]"));
@@ -351,7 +351,7 @@ final class Store {
         return out;
     }
 
-    private static JSONArray migrateNotes(SharedPreferences p) {
+    static JSONArray migrateNotes(SharedPreferences p) {
         JSONArray out = new JSONArray();
         try {
             JSONArray old = new JSONArray(p.getString("notes", "[]"));
@@ -368,7 +368,7 @@ final class Store {
         return out;
     }
 
-    private static void migrateV3(SharedPreferences p) {
+    static void migrateV3(SharedPreferences p) {
         if (!p.contains(KEY_CATEGORIES)) {
             p.edit().putString(KEY_CATEGORIES, buildCategories(p).toString()).commit();
         }
@@ -378,7 +378,7 @@ final class Store {
         p.edit().putBoolean(KEY_MIGRATED_V3, true).commit();
     }
 
-    private static JSONArray buildCategories(SharedPreferences p) {
+    static JSONArray buildCategories(SharedPreferences p) {
         LinkedHashSet<String> names = new LinkedHashSet<>();
         for (String name : Categories.DEFAULT_NAMES) {
             names.add(name);
@@ -411,7 +411,7 @@ final class Store {
         return out;
     }
 
-    private static JSONArray migrateGoalsToWork(SharedPreferences p) {
+    static JSONArray migrateGoalsToWork(SharedPreferences p) {
         JSONArray out = new JSONArray();
         java.util.Calendar now = java.util.Calendar.getInstance();
         String monthKey = Dates.monthKey(now.get(java.util.Calendar.YEAR),
@@ -422,7 +422,7 @@ final class Store {
         return out;
     }
 
-    private static void copyGoals(SharedPreferences p, String bucket, String type,
+    static void copyGoals(SharedPreferences p, String bucket, String type,
                                   String periodKey, JSONArray out) {
         try {
             JSONArray goals = new JSONArray(p.getString("goals_" + bucket, "[]"));
@@ -788,7 +788,7 @@ final class Store {
         return items;
     }
 
-    private static int groupOf(String kind) {
+    static int groupOf(String kind) {
         for (int i = 0; i < RescueItem.KINDS.length; i++) {
             if (RescueItem.KINDS[i].equals(kind)) {
                 return i;
@@ -821,7 +821,7 @@ final class Store {
         }
     }
 
-    private static void saveRescueItems(Context context, List<RescueItem> items) {
+    static void saveRescueItems(Context context, List<RescueItem> items) {
         JSONArray array = new JSONArray();
         for (RescueItem item : items) {
             array.put(item.toJson());
@@ -878,7 +878,7 @@ final class Store {
         }
     }
 
-    private static void saveLetters(Context context, List<Letter> letters) {
+    static void saveLetters(Context context, List<Letter> letters) {
         JSONArray array = new JSONArray();
         for (Letter letter : letters) {
             array.put(letter.toJson());
@@ -968,7 +968,7 @@ final class Store {
     }
 
     /** Events are saved and exported with the same shape so a backup never loses fields. */
-    private static JSONObject eventJson(Event event) throws JSONException {
+    static JSONObject eventJson(Event event) throws JSONException {
         event.syncLegacyPaths();
         JSONObject item = new JSONObject();
         item.put("id", event.id);
@@ -1097,7 +1097,7 @@ final class Store {
         writePlain(context, goalKey(bucket), array.toString());
     }
 
-    private static String goalKey(String bucket) {
+    static String goalKey(String bucket) {
         return "goals_" + bucket;
     }
 
@@ -1141,7 +1141,7 @@ final class Store {
         return loadMonthDays(context, KEY_HABIT_MISSED, monthKey);
     }
 
-    private static HashMap<String, HashSet<Integer>> loadMonthDays(Context context,
+    static HashMap<String, HashSet<Integer>> loadMonthDays(Context context,
                                                                    String storeKey,
                                                                    String monthKey) {
         HashMap<String, HashSet<Integer>> result = new HashMap<>();
@@ -1187,7 +1187,7 @@ final class Store {
         setMonthDay(context, KEY_HABIT_MISSED, monthKey, habitId, day, missed);
     }
 
-    private static void setMonthDay(Context context, String storeKey, String monthKey,
+    static void setMonthDay(Context context, String storeKey, String monthKey,
                                     String habitId, int day, boolean present) {
         try {
             JSONObject root = new JSONObject(readPlain(context, storeKey, "{}"));
@@ -1231,7 +1231,7 @@ final class Store {
         removeHabitFromStore(context, KEY_HABIT_MISSED, habitId);
     }
 
-    private static void removeHabitFromStore(Context context, String storeKey, String habitId) {
+    static void removeHabitFromStore(Context context, String storeKey, String habitId) {
         try {
             JSONObject root = new JSONObject(readPlain(context, storeKey, "{}"));
             Iterator<String> months = root.keys();
@@ -1411,7 +1411,7 @@ final class Store {
         return added;
     }
 
-    private static final String PREF_USER_BACKUP_PREFIX = "user_backup_";
+    static final String PREF_USER_BACKUP_PREFIX = "user_backup_";
 
     static void saveUserSession(Context context, String accountId) {
         if (TextUtils.isEmpty(accountId)) {
@@ -1555,7 +1555,7 @@ final class Store {
         Widgets.refresh(context);
     }
 
-    private static void deleteRecursive(File file) {
+    static void deleteRecursive(File file) {
         if (file == null || !file.exists()) {
             return;
         }
@@ -1569,529 +1569,12 @@ final class Store {
         }
         file.delete();
     }
-
-    static String exportJson(Context context) {
-        ensureMigrated(context);
-        JSONObject root = new JSONObject();
-        try {
-            root.put("app", "CBL Life Manager");
-            root.put("version", BACKUP_VERSION);
-            root.put("exportedAt", System.currentTimeMillis());
-            root.put("profileName", getProfileName(context));
-
-            JSONArray categories = new JSONArray();
-            for (Category category : loadCategories(context)) {
-                JSONObject item = new JSONObject();
-                item.put("name", category.name);
-                item.put("color", category.color);
-                item.put("icon", category.icon);
-                categories.put(item);
-            }
-            root.put("categories", categories);
-
-            JSONArray tasks = new JSONArray();
-            for (Task task : loadTasks(context)) {
-                JSONObject item = new JSONObject();
-                item.put("id", task.id);
-                item.put("text", task.text);
-                item.put("done", task.done);
-                item.put("category", task.category);
-                item.put("date", task.date);
-                item.put("time", task.time);
-                item.put("priority", task.priority);
-                item.put("repeat", task.repeat);
-                item.put("reminderMinutes", task.reminderMinutes);
-                tasks.put(item);
-            }
-            root.put("tasks", tasks);
-
-            JSONArray events = new JSONArray();
-            for (Event event : loadEvents(context)) {
-                events.put(eventJson(event));
-            }
-            root.put("events", events);
-
-            JSONArray notes = new JSONArray();
-            for (Note note : loadNotes(context)) {
-                notes.put(noteJson(note));
-            }
-            root.put("notes", notes);
-
-            JSONArray habits = new JSONArray();
-            for (Habit habit : loadHabits(context)) {
-                JSONObject item = new JSONObject();
-                item.put("id", habit.id);
-                item.put("name", habit.name);
-                habits.put(item);
-            }
-            root.put("habits", habits);
-
-            JSONArray work = new JSONArray();
-            for (WorkItem workItem : loadWorkItems(context)) {
-                JSONObject item = new JSONObject();
-                item.put("id", workItem.id);
-                item.put("text", workItem.text);
-                item.put("type", workItem.type);
-                item.put("days", workItem.days);
-                JSONObject checks = new JSONObject();
-                for (String key : workItem.checks.keySet()) {
-                    checks.put(key, true);
-                }
-                item.put("checks", checks);
-                work.put(item);
-            }
-            root.put("workItems", work);
-
-            JSONArray lifetime = new JSONArray();
-            for (Goal goal : loadGoals(context, "lifetime")) {
-                JSONObject item = new JSONObject();
-                item.put("id", goal.id);
-                item.put("text", goal.text);
-                item.put("done", goal.done);
-                lifetime.put(item);
-            }
-            root.put("lifetimeGoals", lifetime);
-
-            root.put("habitChecks",
-                    new JSONObject(readPlain(context, KEY_HABIT_CHECKS, "{}")));
-            root.put("habitMissed",
-                    new JSONObject(readPlain(context, KEY_HABIT_MISSED, "{}")));
-            root.put("myProfile", loadMyProfile(context).toJson());
-
-            JSONArray khata = new JSONArray();
-            for (KhataEntry entry : loadKhata(context)) {
-                khata.put(entry.toJson());
-            }
-            root.put("khata", khata);
-
-            JSONArray rescue = new JSONArray();
-            for (RescueItem item : loadRescueItems(context)) {
-                rescue.put(item.toJson());
-            }
-            root.put("rescue", rescue);
-
-            JSONArray letters = new JSONArray();
-            for (Letter item : loadLetters(context)) {
-                letters.put(item.toJson());
-            }
-            root.put("letters", letters);
-
-            JSONArray blackDays = new JSONArray();
-            for (String d : loadBlackDays(context)) {
-                blackDays.put(d);
-            }
-            root.put("blackDays", blackDays);
-
-            // Everything below used to be missing, so a restore silently deleted it.
-            JSONArray expiries = new JSONArray();
-            for (Expiry expiry : loadExpiries(context)) {
-                expiries.put(expiry.toJson());
-            }
-            root.put("expiries", expiries);
-
-            root.put("docFavourites", new JSONArray(loadDocFavourites(context)));
-            root.put("medicalCard", isMedicalCardOn(context));
-            root.put("profileAvatarPath", getProfileAvatarPath(context));
-
-            JSONArray scheduledCalls = new JSONArray();
-            for (ScheduledCalls.Item call : ScheduledCalls.load(context)) {
-                scheduledCalls.put(call.toJson());
-            }
-            root.put("scheduledCalls", scheduledCalls);
-
-            // v7: daily spending and the monthly limit travel with the rest of the data.
-            JSONArray expenses = new JSONArray();
-            for (Expense expense : Expenses.load(context)) {
-                expenses.put(expense.toJson());
-            }
-            root.put("expenses", expenses);
-            root.put("expenseBudget", Expenses.budget(context));
-        } catch (JSONException failure) {
-            Warn.log("Store.exportJson", failure);
-        }
-        try {
-            return root.toString(2);
-        } catch (JSONException e) {
-            return root.toString();
-        }
-    }
-
-    static boolean isBackupJson(String json) {
-        return parseBackup(json) != null;
-    }
-
-    private static JSONObject parseBackup(String json) {
-        if (json == null || json.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            JSONObject root = new JSONObject(json);
-            int version = root.optInt("version", 0);
-            if (!"CBL Life Manager".equals(root.optString("app", ""))
-                    || version < 1 || version > BACKUP_VERSION) {
-                return null;
-            }
-            return root;
-        } catch (JSONException e) {
-            return null;
-        }
-    }
-
-    /**
-     * Replaces everything stored with a backup written by exportJson. Attachment files
-     * stay on the phone because the JSON only carries their paths.
-     */
-    static boolean importJson(Context context, String json) {
-        JSONObject root = parseBackup(json);
-        if (root == null) {
-            return false;
-        }
-        Snapshots.beforeBulkChange(context);
-        SharedPreferences.Editor editor = prefs(context).edit();
-        JSONArray categories = root.optJSONArray("categories");
-        if (categories == null) {
-            categories = new JSONArray();
-        }
-        normalizeCategoryColors(categories);
-        editor.putString(KEY_CATEGORIES, VaultCrypto.encrypt(context, categories.toString()));
-        putArray(context, editor, root, "tasks", KEY_TASKS);
-        putArray(context, editor, root, "notes", KEY_NOTES);
-        putArray(context, editor, root, "events", KEY_EVENTS);
-        putArray(context, editor, root, "habits", KEY_HABITS);
-        putArray(context, editor, root, "workItems", KEY_WORK);
-        putArray(context, editor, root, "lifetimeGoals", goalKey("lifetime"));
-        putArray(context, editor, root, "khata", KEY_KHATA);
-        putArray(context, editor, root, "rescue", KEY_RESCUE);
-        putArray(context, editor, root, "letters", KEY_LETTERS);
-        putArray(context, editor, root, "blackDays", KEY_BLACK_DAYS);
-        putObject(context, editor, root, "habitChecks", KEY_HABIT_CHECKS);
-        putObject(context, editor, root, "habitMissed", KEY_HABIT_MISSED);
-        putObject(context, editor, root, "myProfile", KEY_MY_PROFILE);
-        putArray(context, editor, root, "expiries", KEY_EXPIRIES);
-        putArray(context, editor, root, "scheduledCalls", ScheduledCalls.KEY);
-        putArray(context, editor, root, "expenses", Expenses.storeKey());
-        editor.putLong("expense_budget_v1", root.optLong("expenseBudget", 0L));
-        JSONArray docFavourites = root.optJSONArray("docFavourites");
-        editor.putString(KEY_DOC_FAVS,
-                docFavourites == null ? "[]" : docFavourites.toString());
-        editor.putBoolean(KEY_MEDICAL, root.optBoolean("medicalCard", false));
-        editor.putString(KEY_AVATAR_PATH, root.optString("profileAvatarPath", ""));
-        editor.putString(KEY_PROFILE_NAME, root.optString("profileName",
-                context.getString(R.string.settings_default_name)));
-        // A backup is already in the current shape, so no migration may run over it.
-        editor.putBoolean(KEY_MIGRATED, true);
-        editor.putBoolean(KEY_MIGRATED_V3, true);
-        editor.putBoolean(KEY_MIGRATED_V4, true);
-        editor.putBoolean(KEY_MIGRATED_V5, true);
-        editor.putBoolean(KEY_MIGRATED_V6, true);
-        editor.putBoolean(KEY_MIGRATED_V7, true);
-        editor.apply();
-        Widgets.refresh(context);
-        return true;
-    }
-
-    /**
-     * Intelligently merges a cloud backup with current local device records.
-     * Union of IDs ensures neither local un-synced creations nor cloud records are lost.
-     */
-    static boolean mergeBackupJson(Context context, String json) {
-        JSONObject root = parseBackup(json);
-        if (root == null) {
-            return false;
-        }
-        Snapshots.beforeBulkChange(context);
-
-        // 1. Merge Tasks
-        ArrayList<Task> localTasks = loadTasks(context);
-        HashSet<String> localTaskIds = new HashSet<>();
-        for (Task t : localTasks) {
-            localTaskIds.add(t.id);
-        }
-        JSONArray cloudTasks = root.optJSONArray("tasks");
-        if (cloudTasks != null) {
-            for (int i = 0; i < cloudTasks.length(); i++) {
-                try {
-                    JSONObject item = cloudTasks.getJSONObject(i);
-                    Task ct = parseTaskJson(item);
-                    // A record deleted here must not come back from the other device.
-                    if (!Trash.isDeleted(context, ct.id) && !localTaskIds.contains(ct.id)) {
-                        localTasks.add(ct);
-                        localTaskIds.add(ct.id);
-                    }
-                } catch (JSONException ignored) {}
-            }
-            saveTasks(context, localTasks);
-        }
-
-        // 2. Merge Notes
-        ArrayList<Note> localNotes = loadNotes(context);
-        HashSet<String> localNoteIds = new HashSet<>();
-        for (Note n : localNotes) {
-            localNoteIds.add(n.id);
-        }
-        JSONArray cloudNotes = root.optJSONArray("notes");
-        if (cloudNotes != null) {
-            for (int i = 0; i < cloudNotes.length(); i++) {
-                try {
-                    JSONObject item = cloudNotes.getJSONObject(i);
-                    Note cn = parseNoteJson(item);
-                    if (!Trash.isDeleted(context, cn.id) && !localNoteIds.contains(cn.id)) {
-                        localNotes.add(cn);
-                        localNoteIds.add(cn.id);
-                    }
-                } catch (JSONException ignored) {}
-            }
-            saveNotes(context, localNotes);
-        }
-
-        // 3. Merge Events
-        ArrayList<Event> localEvents = loadEvents(context);
-        HashSet<String> localEventIds = new HashSet<>();
-        for (Event e : localEvents) {
-            localEventIds.add(e.id);
-        }
-        JSONArray cloudEvents = root.optJSONArray("events");
-        if (cloudEvents != null) {
-            for (int i = 0; i < cloudEvents.length(); i++) {
-                try {
-                    JSONObject item = cloudEvents.getJSONObject(i);
-                    Event ce = parseEventJson(item);
-                    if (!localEventIds.contains(ce.id)) {
-                        localEvents.add(ce);
-                        localEventIds.add(ce.id);
-                    }
-                } catch (JSONException ignored) {}
-            }
-            saveEvents(context, localEvents);
-        }
-
-        // 4. Merge Black Days
-        HashSet<String> localBlackDays = loadBlackDays(context);
-        JSONArray cloudBlack = root.optJSONArray("blackDays");
-        if (cloudBlack != null) {
-            for (int i = 0; i < cloudBlack.length(); i++) {
-                String d = cloudBlack.optString(i, "").trim();
-                if (!d.isEmpty()) {
-                    localBlackDays.add(d);
-                }
-            }
-            saveBlackDays(context, localBlackDays);
-        }
-
-        // 5. Merge Khata
-        ArrayList<KhataEntry> localKhata = loadKhata(context);
-        HashSet<String> localKhataIds = new HashSet<>();
-        for (KhataEntry k : localKhata) {
-            localKhataIds.add(k.id);
-        }
-        JSONArray cloudKhata = root.optJSONArray("khata");
-        if (cloudKhata != null) {
-            for (int i = 0; i < cloudKhata.length(); i++) {
-                try {
-                    KhataEntry ck = KhataEntry.fromJson(cloudKhata.getJSONObject(i));
-                    if (!Trash.isDeleted(context, ck.id) && !localKhataIds.contains(ck.id)) {
-                        localKhata.add(ck);
-                        localKhataIds.add(ck.id);
-                    }
-                } catch (JSONException ignored) {}
-            }
-            saveKhata(context, localKhata);
-        }
-
-        // 6. Merge Expiries
-        ArrayList<Expiry> localExpiries = loadExpiries(context);
-        HashSet<String> localExpIds = new HashSet<>();
-        for (Expiry x : localExpiries) {
-            localExpIds.add(x.id);
-        }
-        JSONArray cloudExp = root.optJSONArray("expiries");
-        if (cloudExp != null) {
-            for (int i = 0; i < cloudExp.length(); i++) {
-                try {
-                    Expiry cx = Expiry.fromJson(cloudExp.getJSONObject(i));
-                    if (!Trash.isDeleted(context, cx.id) && !localExpIds.contains(cx.id)) {
-                        localExpiries.add(cx);
-                        localExpIds.add(cx.id);
-                    }
-                } catch (JSONException ignored) {}
-            }
-            saveExpiries(context, localExpiries);
-        }
-
-        // 7. Merge Profile
-        MyProfile localProfile = loadMyProfile(context);
-        JSONObject cloudProfJson = root.optJSONObject("myProfile");
-        if (cloudProfJson != null) {
-            MyProfile cloudProfile = MyProfile.fromJson(cloudProfJson);
-            if (TextUtils.isEmpty(localProfile.name)) localProfile.name = cloudProfile.name;
-            if (TextUtils.isEmpty(localProfile.dob)) localProfile.dob = cloudProfile.dob;
-            if (TextUtils.isEmpty(localProfile.bloodGroup)) localProfile.bloodGroup = cloudProfile.bloodGroup;
-            if (TextUtils.isEmpty(localProfile.phone)) localProfile.phone = cloudProfile.phone;
-            if (TextUtils.isEmpty(localProfile.email)) localProfile.email = cloudProfile.email;
-            if (TextUtils.isEmpty(localProfile.address)) localProfile.address = cloudProfile.address;
-            if (TextUtils.isEmpty(localProfile.profession)) localProfile.profession = cloudProfile.profession;
-            if (TextUtils.isEmpty(localProfile.education)) localProfile.education = cloudProfile.education;
-            if (TextUtils.isEmpty(localProfile.allergies)) localProfile.allergies = cloudProfile.allergies;
-            if (TextUtils.isEmpty(localProfile.medicines)) localProfile.medicines = cloudProfile.medicines;
-            if (TextUtils.isEmpty(localProfile.doctorName)) localProfile.doctorName = cloudProfile.doctorName;
-            if (TextUtils.isEmpty(localProfile.doctorPhone)) localProfile.doctorPhone = cloudProfile.doctorPhone;
-            if (TextUtils.isEmpty(localProfile.emergencyName)) localProfile.emergencyName = cloudProfile.emergencyName;
-            if (TextUtils.isEmpty(localProfile.emergencyPhone)) localProfile.emergencyPhone = cloudProfile.emergencyPhone;
-            saveMyProfile(context, localProfile);
-        }
-
-        // 8. Merge document favourites, the medical card switch, the avatar and reminders.
-        // These were exported but never merged, so a Drive restore silently dropped them.
-        JSONArray cloudFavourites = root.optJSONArray("docFavourites");
-        if (cloudFavourites != null) {
-            LinkedHashSet<String> favourites = new LinkedHashSet<>(loadDocFavourites(context));
-            for (int i = 0; i < cloudFavourites.length(); i++) {
-                String path = cloudFavourites.optString(i, "");
-                if (!path.isEmpty()) {
-                    favourites.add(path);
-                }
-            }
-            prefs(context).edit()
-                    .putString(KEY_DOC_FAVS, new JSONArray(favourites).toString())
-                    .apply();
-        }
-        if (root.has("medicalCard")) {
-            // The card is on if either side had it on; a restore must not switch it off.
-            prefs(context).edit()
-                    .putBoolean(KEY_MEDICAL,
-                            root.optBoolean("medicalCard", false) || isMedicalCardOn(context))
-                    .apply();
-        }
-        String cloudAvatar = root.optString("profileAvatarPath", "");
-        if (TextUtils.isEmpty(getProfileAvatarPath(context)) && !TextUtils.isEmpty(cloudAvatar)) {
-            prefs(context).edit().putString(KEY_AVATAR_PATH, cloudAvatar).apply();
-        }
-
-        JSONArray cloudCalls = root.optJSONArray("scheduledCalls");
-        if (cloudCalls != null) {
-            ArrayList<ScheduledCalls.Item> localCalls = ScheduledCalls.load(context);
-            HashSet<String> callIds = new HashSet<>();
-            for (ScheduledCalls.Item call : localCalls) {
-                callIds.add(call.id);
-            }
-            boolean added = false;
-            for (int i = 0; i < cloudCalls.length(); i++) {
-                try {
-                    ScheduledCalls.Item call = ScheduledCalls.Item.fromJson(cloudCalls.getJSONObject(i));
-                    if (call != null && !callIds.contains(call.id)) {
-                        localCalls.add(call);
-                        callIds.add(call.id);
-                        added = true;
-                    }
-                } catch (JSONException ignored) {
-                }
-            }
-            if (added) {
-                ScheduledCalls.save(context, localCalls);
-            }
-        }
-
-        // 9. Merge expenses and keep the larger monthly limit.
-        JSONArray cloudExpenses = root.optJSONArray("expenses");
-        if (cloudExpenses != null) {
-            ArrayList<Expense> localExpenses = Expenses.load(context);
-            HashSet<String> expenseIds = new HashSet<>();
-            for (Expense expense : localExpenses) {
-                expenseIds.add(expense.id);
-            }
-            boolean added = false;
-            for (int i = 0; i < cloudExpenses.length(); i++) {
-                Expense expense = Expense.fromJson(cloudExpenses.optJSONObject(i));
-                if (expense != null && !Trash.isDeleted(context, expense.id)
-                        && !expenseIds.contains(expense.id)) {
-                    localExpenses.add(expense);
-                    expenseIds.add(expense.id);
-                    added = true;
-                }
-            }
-            if (added) {
-                Expenses.save(context, localExpenses);
-            }
-        }
-        if (root.has("expenseBudget")) {
-            long cloudBudget = root.optLong("expenseBudget", 0L);
-            if (cloudBudget > Expenses.budget(context)) {
-                Expenses.setBudget(context, cloudBudget);
-            }
-        }
-
-        Widgets.refresh(context);
-        return true;
-    }
-
-    static Task parseTaskJson(JSONObject item) {
-        Task task = new Task(
-                item.optString("id", newId()),
-                item.optString("text", ""),
-                item.optString("category", Categories.HOME),
-                item.optString("date", ""),
-                item.optBoolean("done", false),
-                item.optString("time", ""),
-                item.optString("priority", ""),
-                item.optString("repeat", ""));
-        task.reminderMinutes = item.optInt("reminderMinutes", -1);
-        return task;
-    }
-
-    static Note parseNoteJson(JSONObject item) {
-        return new Note(
-                item.optString("id", newId()),
-                item.optString("text", ""),
-                item.optLong("created", 0),
-                item.optLong("updated", 0),
-                item.optBoolean("pinned", false));
-    }
-
-    static Event parseEventJson(JSONObject item) {
-        Event event = new Event(
-                item.optString("id", newId()),
-                item.optString("title", ""),
-                item.optString("date", ""),
-                item.optString("time", ""),
-                item.optString("voicePath", ""),
-                item.optString("imagePath", ""),
-                item.optLong("reminderAt", 0L));
-        event.notes = item.optString("notes", "");
-        event.repeat = Event.safeRepeat(item.optString("repeat", ""));
-        if (item.has("attachments")) {
-            event.attachments.clear();
-            JSONArray attachments = item.optJSONArray("attachments");
-            if (attachments != null) {
-                for (int j = 0; j < attachments.length(); j++) {
-                    JSONObject a = attachments.optJSONObject(j);
-                    if (a != null) {
-                        Attachment att = Attachment.fromJson(a);
-                        if (att != null) event.attachments.add(att);
-                    }
-                }
-            }
-        }
-        return event;
-    }
-
-    private static boolean isSensitive(String storeKey) {
-        return isVaultKey(storeKey) || storeKey.startsWith("goals_")
-                || KEY_KHATA.equals(storeKey)
-                || KEY_ACCOUNT.equals(storeKey)
-                || KEY_NOTES.equals(storeKey)
-                || KEY_MY_PROFILE.equals(storeKey)
-                || KEY_RESCUE.equals(storeKey)
-                || KEY_LETTERS.equals(storeKey)
-                || KEY_BLACK_DAYS.equals(storeKey)
-                || Expenses.storeKey().equals(storeKey);
-    }
-
     public static String getProfileAvatarPath(Context context) {
-        return prefs(context).getString(KEY_AVATAR_PATH, "");
+        return prefs(context).getString(Store.KEY_AVATAR_PATH, "");
     }
 
     public static void setProfileAvatarPath(Context context, String path) {
-        prefs(context).edit().putString(KEY_AVATAR_PATH, path == null ? "" : path).apply();
+        prefs(context).edit().putString(Store.KEY_AVATAR_PATH, path == null ? "" : path).apply();
     }
 
     public static class VoiceNote {
@@ -2122,7 +1605,7 @@ final class Store {
         public static VoiceNote fromJson(JSONObject obj) {
             if (obj == null) return null;
             return new VoiceNote(
-                    obj.optString("id", newId()),
+                    obj.optString("id", Store.newId()),
                     obj.optString("title", "Voice Note"),
                     obj.optString("path", ""),
                     obj.optInt("durationSec", 0),
@@ -2134,7 +1617,7 @@ final class Store {
     public static ArrayList<VoiceNote> loadVoiceNotes(Context context) {
         ArrayList<VoiceNote> list = new ArrayList<>();
         try {
-            String raw = prefs(context).getString(KEY_VOICE_NOTES, "[]");
+            String raw = Store.prefs(context).getString(Store.KEY_VOICE_NOTES, "[]");
             String decrypted = VaultCrypto.decrypt(context, raw);
             JSONArray arr = new JSONArray(decrypted);
             for (int i = 0; i < arr.length(); i++) {
@@ -2158,7 +1641,7 @@ final class Store {
                     if (vn != null) arr.put(vn.toJson());
                 }
             }
-            prefs(context).edit().putString(KEY_VOICE_NOTES, VaultCrypto.encrypt(context, arr.toString())).apply();
+            prefs(context).edit().putString(Store.KEY_VOICE_NOTES, VaultCrypto.encrypt(context, arr.toString())).apply();
         } catch (Exception e) {
             Warn.log("Store.saveVoiceNotes", e);
         }
@@ -2176,23 +1659,17 @@ final class Store {
         return "https://cbl.app/download";
     }
 
-    private static void putArray(Context context, SharedPreferences.Editor editor, JSONObject root,
-                                 String field, String storeKey) {
-        JSONArray value = root.optJSONArray(field);
-        String str = value == null ? "[]" : value.toString();
-        if (isSensitive(storeKey)) {
-            str = VaultCrypto.encrypt(context, str);
-        }
-        editor.putString(storeKey, str);
-    }
+    static String exportJson(Context context) { return BackupStore.exportJson(context); }
 
-    private static void putObject(Context context, SharedPreferences.Editor editor, JSONObject root,
-                                  String field, String storeKey) {
-        JSONObject value = root.optJSONObject(field);
-        String str = value == null ? "{}" : value.toString();
-        if (isSensitive(storeKey)) {
-            str = VaultCrypto.encrypt(context, str);
-        }
-        editor.putString(storeKey, str);
-    }
+    static boolean isBackupJson(String json) { return BackupStore.isBackupJson(json); }
+
+    static boolean importJson(Context context, String json) { return BackupStore.importJson(context, json); }
+
+    static boolean mergeBackupJson(Context context, String json) { return BackupStore.mergeBackupJson(context, json); }
+
+    static Task parseTaskJson(org.json.JSONObject item) { return BackupStore.parseTaskJson(item); }
+
+    static Note parseNoteJson(org.json.JSONObject item) { return BackupStore.parseNoteJson(item); }
+
+    static Event parseEventJson(org.json.JSONObject item) { return BackupStore.parseEventJson(item); }
 }

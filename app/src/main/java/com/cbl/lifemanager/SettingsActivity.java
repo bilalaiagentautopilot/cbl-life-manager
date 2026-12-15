@@ -485,19 +485,22 @@ public class SettingsActivity extends Activity {
             if (driveStatusCard != null) {
                 driveStatusCard.setBackgroundResource(R.drawable.status_success_bg);
             }
-            if (driveSyncStatusBadge != null) {
-                driveSyncStatusBadge.setText("✔ Backed Up to Google Drive");
-                driveSyncStatusBadge.setTextColor(getColor(R.color.accent_dot));
-            }
-            String timeStr = Dates.time(last);
             String dateStr = Dates.shortDate(Dates.key(new java.util.Date(last)));
+            String timeStr = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                    .format(new java.util.Date(last));
+            boolean stale = System.currentTimeMillis() - last > 7L * 24L * 60L * 60L * 1000L;
+            if (driveSyncStatusBadge != null) {
+                driveSyncStatusBadge.setText(stale ? "\u26a0 Backup is old" : "\u2714 Synced");
+                driveSyncStatusBadge.setTextColor(getColor(stale ? R.color.danger : R.color.accent_dot));
+            }
             if (driveSyncStatusDetail != null) {
-                driveSyncStatusDetail.setText("Last upload: " + dateStr + " at " + timeStr
-                        + " • private Drive app folder");
-                driveSyncStatusDetail.setTextColor(getColor(R.color.text_secondary));
+                driveSyncStatusDetail.setText(stale
+                        ? getString(R.string.drive_backup_old, dateStr + " " + timeStr)
+                        : getString(R.string.drive_sync_status_idle, dateStr + " \u00b7 " + timeStr));
+                driveSyncStatusDetail.setTextColor(getColor(stale ? R.color.danger : R.color.text_secondary));
             }
             if (driveSyncStatus != null) {
-                driveSyncStatus.setText(getString(R.string.drive_sync_status_idle, dateStr + " · " + timeStr));
+                driveSyncStatus.setText(getString(R.string.drive_sync_status_idle, dateStr + " \u00b7 " + timeStr));
             }
         } else {
             if (driveStatusCard != null) {
