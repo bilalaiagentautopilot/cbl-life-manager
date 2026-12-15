@@ -23,11 +23,17 @@ const keyPass = process.env.CBL_KEY_PASSWORD || local.keyPassword || keystorePas
 
 const versionFile = path.join(root, 'version.properties');
 const version = props('version.properties');
-if (process.argv.includes('--bump')) {
-  version.versionCode = String(Number(version.versionCode) + 1);
+
+// Release builds bump the version code by one and verify the signed APK afterwards.
+const isRelease = process.argv.includes('--release');
+if (isRelease) {
+  const nextCode = parseInt(version.versionCode, 10) + 1;
+  version.versionCode = String(nextCode);
   fs.writeFileSync(versionFile,
-      'versionCode=' + version.versionCode + '\nversionName=' + version.versionName + '\n');
+    'versionCode=' + version.versionCode + '\nversionName=' + version.versionName + '\n');
+  console.log('Release bump: versionCode is now ' + version.versionCode);
 }
+
 const sdk = 'C:\\Users\\Bilal (ShahNoor)\\AppData\\Local\\Android\\Sdk';
 const jdkCandidates = ['D:\\cbl-tools\\jdk17', 'C:\\Users\\Bilal (ShahNoor)\\AppData\\Local\\cbl-tools\\jdk17'];
 const jdk = jdkCandidates.find((p) => fs.existsSync(path.join(p, 'bin', 'javac.exe')));
@@ -120,7 +126,13 @@ run(java, ['-jar', apksignerJar, 'sign', '--ks', keystore,
   '--v1-signing-enabled', 'true', '--v2-signing-enabled', 'true',
   '--out', apk, path.join(work, 'app-aligned.apk')]);
 
-run(java, ['-jar', apksignerJar, 'verify', '--print-certs', apk]);
+
+
+if (isRelease) {
+  run(zipalign, ['-c', '4', apk]);
+  run(java, ['-jar', apksignerJar, 'verify', '--verbose', apk]);
+  console.log('Release checks passed');
+}
 
 console.log('APK ready: ' + apk);
 console.log('Size: ' + (fs.statSync(apk).size / 1024).toFixed(0) + ' KB');
