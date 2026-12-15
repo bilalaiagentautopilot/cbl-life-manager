@@ -131,116 +131,482 @@
                         android:orientation="horizontal" />
                 </LinearLayout>
 
+                <!-- PERIOD FILTER STRIP: [ Daily ] vs [ Weekly ] vs [ Monthly ] -->
                 <LinearLayout
-                    android:id="@+id/quickActions"
+                    android:id="@+id/homeFilterStrip"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/segment_track"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <TextView
+                        android:id="@+id/filterDaily"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/segment_on"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="Daily"
+                        android:textColor="@color/on_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/filterWeekly"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="Weekly"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/filterMonthly"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="Monthly"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 8 CATEGORY CARDS (Grid of 2 Rows x 4 Columns) -->
+                <LinearLayout
+                    android:id="@+id/homeCategoriesGrid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical">
+
+                    <!-- Row 1: Task, Habit, Routine, Event -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <!-- Card 1: Task -->
+                        <LinearLayout
+                            android:id="@+id/catCardTask"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_tasks"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Task"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountTask"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0/0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 2: Habit -->
+                        <LinearLayout
+                            android:id="@+id/catCardHabit"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_tracker"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Habit"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountHabit"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0/0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 3: Routine -->
+                        <LinearLayout
+                            android:id="@+id/catCardRoutine"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_repeat"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Routine"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountRoutine"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0/0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 4: Event -->
+                        <LinearLayout
+                            android:id="@+id/catCardEvent"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_events"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Event"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountEvent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Row 2: Expiry, Khata, Note, Health -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <!-- Card 5: Expiry / Last Date -->
+                        <LinearLayout
+                            android:id="@+id/catCardExpiry"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_notification"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Expiry"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountExpiry"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 6: Khata -->
+                        <LinearLayout
+                            android:id="@+id/catCardKhata"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_currency"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Khata"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountKhata"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Rs 0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 7: Note -->
+                        <LinearLayout
+                            android:id="@+id/catCardNote"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_notes"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Note"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountNote"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 8: Scheduled reminders -->
+                        <LinearLayout
+                            android:id="@+id/catCardCallMe"
+                            android:layout_width="0dp"
+                            android:layout_height="72dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg_v2"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="6dp">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:background="@drawable/icon_chip"
+                                android:padding="5dp"
+                                android:src="@drawable/ic_call"
+                                android:tint="@color/primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Reminders"
+                                android:textColor="@color/text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtCatCountCallMe"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Active"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- DYNAMIC IN-TAB CATEGORY CONTENT PANEL (Does not navigate away!) -->
+                <LinearLayout
+                    android:id="@+id/categoryContentPanel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
+                    android:background="@drawable/card_bg_v2"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:outlineProvider="background"
+                    android:padding="14dp">
 
                     <LinearLayout
-                        android:id="@+id/qaTask"
-                        style="@style/QuickTile"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/icon_chip"
-                            android:contentDescription="@null"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_tasks"
-                            android:tint="@color/primary" />
+                            android:layout_width="3dp"
+                            android:layout_height="15dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/accent_bar"
+                            android:contentDescription="@null" />
 
                         <TextView
+                            android:id="@+id/categoryPanelTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Tasks"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/categoryPanelAction"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:text="@string/type_task"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
+                            android:background="@drawable/btn_soft"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="+ Add"
+                            android:textColor="@color/primary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/qaEvent"
-                        style="@style/QuickTile"
-                        android:layout_width="0dp"
+                        android:id="@+id/categoryItemsList"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp">
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
 
-                        <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/icon_chip"
-                            android:contentDescription="@null"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_events"
-                            android:tint="@color/primary" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:text="@string/type_event"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/qaRoutine"
-                        style="@style/QuickTile"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/categoryEmptyView"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp">
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:text="No items found."
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </LinearLayout>
 
-                        <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/icon_chip"
-                            android:contentDescription="@null"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_tracker"
-                            android:tint="@color/primary" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:text="@string/home_work"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/qaNote"
-                        style="@style/QuickTile"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp">
-
-                        <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/icon_chip"
-                            android:contentDescription="@null"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_notes"
-                            android:tint="@color/primary" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:text="@string/type_note"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <!-- Hidden compatibility references -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone">
+                    <View android:id="@+id/qaTask" android:layout_width="0dp" android:layout_height="0dp" />
+                    <View android:id="@+id/qaEvent" android:layout_width="0dp" android:layout_height="0dp" />
+                    <View android:id="@+id/qaRoutine" android:layout_width="0dp" android:layout_height="0dp" />
+                    <View android:id="@+id/qaNote" android:layout_width="0dp" android:layout_height="0dp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -276,7 +642,7 @@
                             android:id="@+id/openMonth"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="44dp"
+                            android:minHeight="48dp"
                     android:background="@drawable/btn_soft"
                             android:clickable="true"
                             android:drawablePadding="4dp"
@@ -338,7 +704,7 @@
                             android:id="@+id/viewCalendar"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="44dp"
+                            android:minHeight="48dp"
                             android:gravity="center"
                             android:padding="6dp"
                             android:text="@string/home_view_calendar"
@@ -352,6 +718,63 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:orientation="vertical" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/expiryBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/banner_bg"
+                    android:clickable="true"
+                    android:elevation="2dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:outlineProvider="background"
+                    android:paddingStart="14dp"
+                    android:paddingTop="11dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="11dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:contentDescription="@null"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_notification"
+                        android:tint="@color/primary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/expiry_home_line"
+                            android:textColor="@color/text"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/expiryBannerText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/text_micro" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/primary"
+                        android:textSize="20sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -487,8 +910,8 @@
 
                         <ImageButton
                             android:id="@+id/routineSettingsButton"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:layout_marginEnd="6dp"
                             android:background="@drawable/profile_bg"
                             android:contentDescription="@string/routine_settings"
@@ -500,7 +923,7 @@
                             android:id="@+id/addWorkButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="44dp"
+                            android:minHeight="48dp"
                             android:gravity="center"
                             android:background="@drawable/btn_soft"
                             android:clickable="true"
@@ -529,7 +952,7 @@
                             <TextView
                                 android:id="@+id/workModeDaily"
                                 android:layout_width="wrap_content"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:gravity="center"
                                 android:paddingStart="13dp"
                                 android:paddingEnd="13dp"
@@ -539,7 +962,7 @@
                             <TextView
                                 android:id="@+id/workModeWeekly"
                                 android:layout_width="wrap_content"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:layout_marginStart="6dp"
                                 android:gravity="center"
                                 android:paddingStart="13dp"
@@ -550,7 +973,7 @@
                             <TextView
                                 android:id="@+id/workModeMonthly"
                                 android:layout_width="wrap_content"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:layout_marginStart="6dp"
                                 android:gravity="center"
                                 android:paddingStart="13dp"
@@ -583,7 +1006,7 @@
                         android:id="@+id/seeAllWork"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="44dp"
+                        android:minHeight="48dp"
                 android:layout_marginTop="8dp"
                         android:gravity="center"
                         android:paddingTop="5dp"

@@ -44,6 +44,15 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_body" />
 
+                    <TextView
+                        android:id="@+id/hubStatusLine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_caption"
+                        android:textStyle="bold" />
+
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -58,7 +67,7 @@
                             <TextView
                                 android:id="@+id/hubNotificationSettings"
                                 android:layout_width="wrap_content"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:background="@drawable/btn_soft"
                                 android:clickable="true"
                                 android:focusable="true"
@@ -73,7 +82,7 @@
                             <TextView
                                 android:id="@+id/hubExactAlarm"
                                 android:layout_width="wrap_content"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:layout_marginStart="6dp"
                                 android:background="@drawable/btn_soft"
                                 android:clickable="true"
@@ -89,7 +98,7 @@
                             <TextView
                                 android:id="@+id/hubBatterySettings"
                                 android:layout_width="wrap_content"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:layout_marginStart="6dp"
                                 android:background="@drawable/btn_soft"
                                 android:clickable="true"

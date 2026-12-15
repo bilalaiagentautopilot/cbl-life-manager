@@ -69,7 +69,7 @@
                             android:id="@+id/addLifetimeButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="44dp"
+                            android:minHeight="48dp"
                             android:gravity="center"
                             android:background="@drawable/btn_soft"
                             android:clickable="true"

@@ -82,7 +82,7 @@
         <TextView
             android:id="@+id/monthToday"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:background="@drawable/btn_soft"
             android:clickable="true"
             android:focusable="true"

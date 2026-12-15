@@ -6,7 +6,6 @@
     <string name="nav_tracker">Tracker</string>
     <string name="nav_events">Events</string>
     <string name="nav_tasks">Tasks</string>
-    <string name="nav_notes">Notes</string>
 
     <string name="settings">Settings</string>
     <string name="cancel">Cancel</string>
@@ -26,9 +25,7 @@
     <string name="home_stat_count">%1$d/%2$d</string>
     <string name="home_events_tasks">Events &amp; tasks</string>
     <string name="home_view_calendar">Calendar</string>
-    <string name="home_see_all">See all</string>
     <string name="home_no_selected">No events or tasks for this date.</string>
-    <string name="home_no_category_tasks">No pending tasks</string>
 
     <string name="tracker_title">Daily Tracker</string>
     <string name="tracker_subtitle">Habits and routines, day by day</string>
@@ -126,11 +123,12 @@
 
     <string name="events_title">Events</string>
     <string name="events_subtitle">Your calendar at a glance</string>
-    <string name="events_legend">Rounded date = day has an event</string>
+    <string name="events_legend">Dot = that date has an event</string>
     <string name="events_empty">No events on this date.</string>
     <string name="events_add_big">+  Add event</string>
+    <string name="events_alerts_button">Alerts &amp; notifications</string>
     <string name="events_all">All events</string>
-    <string name="events_all_hide">Hide all events</string>
+    <string name="events_all_hide">This date only</string>
     <string name="events_search_hint">Search current or upcoming events</string>
     <string name="events_all_empty">No current or upcoming events.</string>
     <string name="events_count_zero">Nothing planned</string>
@@ -144,10 +142,13 @@
     <string name="tasks_add">+ Add task</string>
     <string name="tasks_empty">No tasks in this list yet.\nTap + Add task to create one.</string>
     <string name="tasks_hint_v3">Numbers are automatic — delete a task and the list renumbers.</string>
+    <plurals name="task_waiting">
+        <item quantity="one">Waiting %1$d day</item>
+        <item quantity="other">Waiting %1$d days</item>
+    </plurals>
 
     <string name="mode_tasks">Tasks</string>
     <string name="mode_routine">Routine</string>
-    <string name="mode_daily">Daily</string>
 
     <string name="search">Search</string>
     <string name="today">Today</string>
@@ -195,10 +196,16 @@
     <string name="routine_column">ROUTINE</string>
     <string name="routine_grid_title">%1$s · %2$s</string>
     <string name="routine_grid_progress">%1$d of %2$d boxes ticked</string>
+    <string name="routine_mark_done">✓ Done this month</string>
+    <string name="routine_mark_missed">✕ Missed this month</string>
+    <string name="routine_mark_none">Mark this month</string>
+    <string name="state_done">done</string>
+    <string name="state_missed">missed</string>
+    <string name="state_not_marked">not marked</string>
+    <string name="state_not_scheduled">not scheduled</string>
     <string name="event_open_details">Open details</string>
 
     <string name="notes_title">Notes</string>
-    <string name="notes_subtitle">Keep your thoughts safe</string>
     <string name="notes_add">+ Add note</string>
     <string name="notes_empty">No notes yet.\nTap + Add note to write something.</string>
     <string name="note_added">Added %1$s</string>
@@ -251,6 +258,28 @@
     <string name="currency_default">Rs</string>
     <string name="settings_currency_sub">Shown on khata and report amounts</string>
     <string name="currency_pick_title">Choose the currency</string>
+    <string name="settings_currency_format">Currency Format</string>
+    <string name="settings_currency_format_sub">Format placement: 15,000 Rs or Rs 15,000</string>
+    <string name="currency_format_pick_title">Choose Currency Placement</string>
+    <string name="currency_format_suffix">Amount then Currency (15,000 %1$s)</string>
+    <string name="currency_format_prefix">Currency then Amount (%1$s 15,000)</string>
+
+    <string name="drive_sync_header">Google Drive Backup</string>
+    <string name="drive_sync_auto_title">Auto-sync with Google Drive</string>
+    <string name="drive_sync_auto_sub">Keeps a locked backup in Google Drive appDataFolder. You need your Drive password to restore it.</string>
+    <string name="drive_sync_now">Sync to Drive now</string>
+    <string name="drive_restore_now">Restore from Google Drive</string>
+    <string name="drive_sync_status_idle">Drive backup: %1$s</string>
+    <string name="drive_sync_status_never">Not synced to Drive yet</string>
+    <string name="drive_sync_status_syncing">Syncing to Google Drive…</string>
+    <string name="drive_sync_status_restoring">Restoring from Google Drive…</string>
+    <string name="drive_restore_confirm_title">Restore from Google Drive?</string>
+    <string name="drive_restore_confirm_message">This will replace tasks, events, routines and Khata with the latest cloud backup. A local snapshot will be saved first.</string>
+    <string name="drive_password_title">Drive backup password</string>
+    <string name="drive_password_note">Your Drive backup will be locked with this password. You need the same password to restore it on a new phone.</string>
+    <string name="drive_password_hint">Drive backup password</string>
+    <string name="drive_password_too_short">Use at least 4 characters for the Drive password.</string>
+    <string name="drive_password_skip">Skip</string>
     <string name="settings_data">Data</string>
     <string name="settings_clear">Clear all data</string>
     <string name="settings_clear_sub">Deletes tasks, notes, events, goals and habits from this phone.</string>
@@ -308,6 +337,15 @@
     <string name="need_habit">Enter a habit name</string>
     <string name="need_category">Enter a category name</string>
     <string name="category_exists">That category already exists</string>
+    <string name="category_move_up">Move up</string>
+    <string name="category_move_down">Move down</string>
+    <string name="category_rename">Rename</string>
+    <string name="category_colour">Colour</string>
+    <string name="category_icon">Icon</string>
+    <string name="category_new">New category</string>
+    <string name="category_edit">Edit category</string>
+    <string name="category_add">+ Add category</string>
+    <string name="category_delete_confirm">Delete category?</string>
     <string name="dialog_reminder">Reminder</string>
     <string name="task_reminder_none">No reminder</string>
     <string name="task_reminder_passed">That reminder time has already passed, so it was not set</string>
@@ -316,9 +354,6 @@
     <string name="dialog_note_hint">Write your note…</string>
     <string name="dialog_goal_hint">What do you want to achieve?</string>
     <string name="dialog_habit_hint">Habit name, e.g. Water, Walk, Quran</string>
-    <string name="dialog_add_event">Add event</string>
-    <string name="dialog_event_hint">Event title</string>
-    <string name="dialog_event_time">Time (optional, e.g. 10:30 AM)</string>
     <string name="dialog_task_time">Time (optional, e.g. 10:30 AM)</string>
     <string name="dialog_priority">Priority</string>
     <string name="dialog_choose_category">Choose category</string>
@@ -354,6 +389,7 @@
     <string name="myself_summary_empty">Nothing saved yet</string>
     <string name="myself_field_name">Full Name</string>
     <string name="myself_field_dob">Date of Birth</string>
+    <string name="myself_notes_caption">Notes · %1$s</string>
     <string name="myself_field_blood">Blood Group</string>
     <string name="myself_field_phone">Mobile Number</string>
     <string name="myself_field_email">Email</string>
@@ -368,8 +404,8 @@
     <string name="myself_field_emergency_phone">Emergency Phone</string>
     <string name="myself_not_set">Not set</string>
     <string name="myself_choose_blood">Choose blood group</string>
-    <string name="myself_seg_overview">Overview</string>
-    <string name="myself_seg_details">Details</string>
+    <string name="myself_seg_overview">Profile</string>
+    <string name="myself_seg_details">Notes</string>
     <string name="myself_seg_khata">Khata</string>
     <string name="myself_focus">Focus</string>
     <string name="myself_focus_link">Fill the rest ›</string>
@@ -398,6 +434,135 @@
     <string name="myself_section_personal">PERSONAL</string>
     <string name="myself_section_health">HEALTH</string>
     <string name="myself_section_emergency">EMERGENCY</string>
+
+    <string name="myself_seg_expiry">Expiry</string>
+    <string name="expiry_kind_document">Document</string>
+    <string name="expiry_kind_medicine">Medicine</string>
+    <string name="expiry_kind_card">Card</string>
+    <string name="expiry_kind_subscription">Subscription</string>
+    <string name="expiry_today">Expires today</string>
+    <string name="expiry_tomorrow">Expires tomorrow</string>
+    <string name="expiry_yesterday">Expired yesterday</string>
+    <string name="expiry_expired_ago">Expired %1$d days ago</string>
+    <string name="expiry_in_days">Expires in %1$d days</string>
+    <string name="expiry_summary_gone">%1$d expired · %2$d due soon</string>
+    <string name="expiry_summary_soon">%1$d things are expiring</string>
+    <string name="expiry_summary_one">1 thing is expiring</string>
+    <string name="expiry_summary_none">Nothing is expiring</string>
+    <string name="expiry_intro">Papers, medicine, cards and subscriptions that run out. Each one says something 30 days, 7 days and 1 day before its date, and quietly at 15.</string>
+    <string name="expiry_add">+ Add expiry</string>
+    <string name="expiry_empty">Nothing tracked yet.\nAdd a licence, CNIC, passport, medicine or subscription and this screen counts the days.</string>
+    <string name="expiry_group_gone">Already expired</string>
+    <string name="expiry_group_soon">Next 30 days</string>
+    <string name="expiry_group_later">Later</string>
+    <string name="expiry_field_name">What expires</string>
+    <string name="expiry_hint_name">Driving licence, Blood pressure tablets, Netflix…</string>
+    <string name="expiry_field_kind">Type</string>
+    <string name="expiry_field_date">Expiry date</string>
+    <string name="expiry_field_note">Note (optional)</string>
+    <string name="expiry_hint_note">Renewal place, cost, reference…</string>
+    <string name="expiry_need_name">Enter what expires</string>
+    <string name="expiry_need_date">Choose the expiry date</string>
+    <string name="expiry_edit_title">Edit expiry</string>
+    <string name="expiry_new_title">Add expiry</string>
+    <string name="expiry_saved">Expiry saved</string>
+    <string name="expiry_deleted">Expiry removed</string>
+    <string name="expiry_delete">Remove</string>
+    <string name="self_delete_confirm">Remove “%1$s”?</string>
+    <string name="self_delete_body">It leaves this phone and cannot be brought back.</string>
+    <string name="expiry_menu_title">Renew · type · date</string>
+    <string name="expiry_notifying">Alerts on</string>
+    <string name="expiry_alerts_off">Alerts off — notifications are blocked</string>
+    <string name="expiry_home_line">Expiry brain</string>
+
+    <string name="myself_seg_family">Family</string>
+    <string name="family_intro">What the people around you would need if something happened to you. Only what is on this phone, nothing online.</string>
+    <string name="family_add">+ Add info</string>
+    <string name="family_new_title">Family rescue info</string>
+    <string name="family_edit_title">Edit</string>
+    <string name="family_empty">Nothing here yet.\nAdd an emergency contact, an account, where the papers are kept and the one or two things you want done after you.</string>
+    <string name="family_group_contacts">Emergency contacts</string>
+    <string name="family_group_accounts">Accounts</string>
+    <string name="family_group_papers">Where the papers are</string>
+    <string name="family_group_wishes">Do this after me</string>
+    <string name="family_kind_contact">Emergency contact</string>
+    <string name="family_kind_account">Bank / JazzCash / Easypaisa</string>
+    <string name="family_kind_papers">Document location</string>
+    <string name="family_kind_wish">Note for after me</string>
+    <string name="family_field_kind">What kind</string>
+    <string name="family_field_name">Name</string>
+    <string name="family_hint_contact">Who to call, e.g. Abbu / Nani</string>
+    <string name="family_hint_account">Meezan Bank · last 4 · branch</string>
+    <string name="family_hint_papers">CNIC file · blue almirah top drawer</string>
+    <string name="family_hint_wish">Close the Netflix account</string>
+    <string name="family_field_detail">Detail</string>
+    <string name="family_hint_detail">Relation, branch, place — whatever tells the story</string>
+    <string name="family_field_phone">Phone</string>
+    <string name="family_hint_phone">03xx xxxxxxx</string>
+    <string name="family_field_link">Folder link (optional)</string>
+    <string name="family_hint_link">https://drive.google.com/…</string>
+    <string name="family_need_name">Enter a name</string>
+    <string name="family_saved">Saved</string>
+    <string name="family_deleted">Removed</string>
+    <string name="family_delete">Remove</string>
+    <string name="family_call">Call ›</string>
+    <string name="family_link_open">Open link ›</string>
+    <string name="family_link_copied">Link copied</string>
+    <string name="family_no_dialer">No dialer on this phone</string>
+    <string name="family_no_browser">No browser on this phone</string>
+
+    <string name="myself_seg_letter">Letter</string>
+    <string name="letter_intro">Write to yourself now, read it months later. The app keeps the date and tells you the day it opens.</string>
+    <string name="letter_add">+ Write a letter</string>
+    <string name="letter_empty">No letters yet.\nWrite one and pick when future-you gets to open it.</string>
+    <string name="letter_field_body">Letter to your future self</string>
+    <string name="letter_hint_body">What do you want past-you to remember?</string>
+    <string name="letter_need_body">Write something first</string>
+    <string name="letter_field_open">Opens in</string>
+    <string name="letter_open_3">3 months</string>
+    <string name="letter_open_6">6 months</string>
+    <string name="letter_open_12">1 year</string>
+    <string name="letter_open_custom">Choose a date</string>
+    <string name="letter_saved">Letter sealed</string>
+    <string name="letter_group_sealed">Still sealed</string>
+    <string name="letter_group_ready">Ready to read</string>
+    <string name="letter_in_days">Opens in %1$d days</string>
+    <string name="letter_in_tomorrow">Opens tomorrow</string>
+    <string name="letter_ready">Ready to read</string>
+    <string name="letter_written_on">You wrote this on %1$s</string>
+    <string name="letter_ago_days">%1$d days ago you wrote this…</string>
+    <string name="letter_ago_months">%1$d months ago you wrote this…</string>
+    <string name="letter_locked_title">Sealed</string>
+    <string name="letter_locked_body">This letter opens on %1$s. Until then it stays shut — that is the whole point.</string>
+    <string name="letter_delete">Remove</string>
+    <string name="letter_delete_confirm">Remove this letter?</string>
+    <string name="letter_delete_body">Once it is gone there is no way to read it again.</string>
+    <string name="letter_deleted">Letter removed</string>
+    <string name="letter_open_now">Read ›</string>
+    <string name="letter_home_line">A letter is waiting</string>
+    <string name="letter_notification_title">A letter from past-you is open</string>
+    <string name="letter_notification_body">Open My Self → Letter and read what you wrote.</string>
+
+    <string name="medical_title">Lock screen medical card</string>
+    <string name="medical_intro">Stays in the notification shade, visible with the phone still locked, so whoever helps you can read it before unlocking anything.</string>
+    <string name="medical_row">Show on lock screen</string>
+    <string name="medical_row_sub">Blood group, allergies, current medicine, emergency contact</string>
+    <string name="medical_notify_title">Emergency medical info</string>
+    <string name="medical_line_blood">Blood group: %1$s</string>
+    <string name="medical_line_allergies">Allergies: %1$s</string>
+    <string name="medical_line_medicine">Taking: %1$s</string>
+    <string name="medical_line_contact">Emergency: %1$s</string>
+    <string name="medical_copy">Copy</string>
+    <string name="medical_copied">Copied — now paste it into Settings</string>
+    <string name="medical_open">Phone\'s own medical ID</string>
+    <string name="medical_open_hint">Android keeps its own copy under Settings → Safety &amp; emergency → Medical info. Anyone can read that one even when they have never touched this app.</string>
+    <string name="medical_open_settings">Settings opened — look for Safety &amp; emergency in it</string>
+    <string name="medical_nothing">Fill in at least one line above first.</string>
+    <string name="medical_alerts_off">Turn notifications on to show this.</string>
+
+    <string name="routine_nudge_title">Routine slipped</string>
+    <string name="routine_nudge_body">%1$s — nothing is lost, today still counts.</string>
+
     <string name="documents_title">Documents</string>
     <string name="documents_subtitle">Papers, scans and photos on this phone</string>
     <string name="documents_open">Documents</string>
@@ -422,6 +587,27 @@
     <string name="documents_move">Move to…</string>
     <string name="documents_move_none">No folder</string>
     <string name="documents_unfiled">Unfiled</string>
+    <string name="documents_search_hint">Search files and folders…</string>
+    <string name="documents_filter_all">All files</string>
+    <string name="documents_filter_title">Show</string>
+    <string name="documents_filter_fav">Favourites</string>
+    <string name="documents_filter_pdf">PDFs</string>
+    <string name="documents_filter_images">Images</string>
+    <string name="documents_fav_add">Add to favourites</string>
+    <string name="documents_fav_remove">Remove from favourites</string>
+    <string name="documents_fav_on">Favourite</string>
+    <string name="documents_fav_off">Not a favourite</string>
+    <string name="documents_filter_none">Nothing matches here.</string>
+    <string name="documents_search_none">No file or folder matches “%1$s”.</string>
+    <string name="documents_in">in %1$s</string>
+
+    <string-array name="documents_default_folders">
+        <item>Identity Documents</item>
+        <item>Education</item>
+        <item>Medical</item>
+        <item>Financial</item>
+        <item>Personal</item>
+    </string-array>
 
     <string name="khata_receive">You will get</string>
     <string name="khata_give">You will give</string>
@@ -522,11 +708,21 @@
     <string name="search_group_lifetime">LIFETIME GOALS</string>
     <string name="search_group_categories">CATEGORIES</string>
     <string name="search_group_myself">MY SELF</string>
+    <string name="search_group_expiries">EXPIRIES</string>
+    <string name="search_group_expenses">EXPENSES</string>
+    <string name="settings_clear_word_hint">Type DELETE to confirm</string>
+    <string name="settings_clear_word_wrong">That word is not DELETE. Nothing was deleted.</string>
+    <string name="expenses_date">Date: %1$s</string>
 
     <string name="event_alerts">Alerts</string>
-    <string name="event_alert_hub_title">Notification Hub</string>
+    <string name="event_alert_hub_title">Alerts &amp; Notifications</string>
     <string name="event_alert_hub_subtitle">Each event has its own alert rule</string>
     <string name="event_alert_hub_intro">Set popups, alarms or a sticky alert per event. Turn a rule off whenever you want — the event stays.</string>
+    <string name="event_alert_hub_count">%1$d events · %2$d active rules</string>
+    <string name="event_alert_status">Notifications %1$s · exact alarms %2$s</string>
+    <string name="event_alert_status_simple">Notifications %1$s</string>
+    <string name="event_alert_exact_allowed">allowed</string>
+    <string name="event_alert_exact_blocked">blocked</string>
     <string name="event_alert_hub_empty">No events yet.\nAdd an event first, then set its alert rule.</string>
     <string name="event_alert_no_rule">No alert rule</string>
     <string name="event_alert_off">Alert rule off</string>
@@ -539,6 +735,10 @@
     <string name="event_alert_battery_settings">Battery settings</string>
     <string name="event_alert_no_screen">This settings screen is not available on this device</string>
     <string name="event_alert_hub_note">Doze, exact-alarm permission and aggressive battery saving can delay alerts. Sticky alerts stay visible until dismissed.</string>
+    <string name="reminder_dismiss">Dismiss</string>
+    <string name="reminder_snooze_action">Snooze %1$d min</string>
+    <string name="reminder_event_title">Event reminder</string>
+    <string name="reminder_event_body">You have an event reminder</string>
     <string name="event_preview_alert">Alert settings</string>
     <string name="event_preview_missing">File missing</string>
     <string name="event_preview_play_fail">The voice note could not be played</string>
@@ -649,6 +849,7 @@
     <string name="vault_disabled">Vault is off</string>
     <string name="vault_pin_changed">PIN changed</string>
     <string name="vault_wrong_current">That is not your current PIN</string>
+    <string name="vault_broken">The vault data on this phone could not be checked. Nothing was changed — try again, and if it keeps happening restore a backup or turn the vault off and set it up again.</string>
     <string name="vault_question_custom">Write my own question</string>
     <string name="vault_question_custom_hint">Your own question</string>
 
@@ -696,7 +897,6 @@
     <string name="common_no_habits">No habits yet</string>
     <string name="tracker_month_not_started">This month has not started yet</string>
     <string name="lifetime_nothing">Nothing yet</string>
-    <string name="notes_none">No notes</string>
     <string name="tasks_manage">Manage</string>
     <string name="tasks_page_empty">Nothing here yet</string>
     <string name="tasks_page_counts">%1$d pending · %2$d done</string>
@@ -742,4 +942,114 @@
         <item quantity="one">Move %1$d task to…</item>
         <item quantity="other">Move %1$d tasks to…</item>
     </plurals>
+    <plurals name="category_task_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <string name="black_day_mark">🖤 Mark Black Day</string>
+    <string name="black_day_unmark">🖤 Unmark Black Day</string>
+    <string name="black_day_multi_mode">🖤 Multi-Select</string>
+    <string name="today_schedule_title">Today\'s Schedule</string>
+    <string name="today_no_events">No events scheduled for today — You\'re free! ✨</string>
+    <string name="year_matrix_title">Year Activity Matrix</string>
+    <string name="profile_quick_note">+ Quick Note</string>
+    <string name="profile_dashboard">📊 Dashboard</string>
+    <string name="profile_personal_details">Personal details</string>
+    <string name="profile_edit_details">Edit Details</string>
+    <!-- 6.4 -->
+    <string name="signin_welcome">Welcome</string>
+    <string name="signin_welcome_sub">Your tasks, notes and files live on this phone. No account is needed.</string>
+    <string name="signin_offline_action">Continue without an account</string>
+    <string name="signin_or">Or</string>
+    <string name="signin_google_action">Sign in with Google (for Drive sync)</string>
+    <string name="signin_privacy_note">What leaves this phone: when Drive sync is on, a backup goes to your private Google app folder. The text scanner sends the photo to api.ocr.space. Nothing else leaves the phone.</string>
+    <string name="signin_restoring">Restoring and merging data from Google Drive…</string>
+
+    <string name="reminder_default_title">Scheduled reminder</string>
+    <string name="reminder_default_text">Tap to open CBL Life Manager</string>
+    <string name="reminder_channel_name">Scheduled reminders</string>
+    <string name="reminder_channel_desc">Reminders you set inside the app</string>
+
+    <string name="backup_export_title">Export encrypted backup</string>
+    <string name="backup_password_hint">Backup password</string>
+    <string name="backup_password_note">Choose a password. The backup is locked with it, so keep it safe: without the password the backup cannot be opened.</string>
+    <string name="backup_password_too_short">Use at least 4 characters</string>
+    <string name="backup_encrypt_action">Encrypt and share</string>
+    <string name="backup_share_title">Save or share the backup</string>
+    <string name="backup_share_subject">CBL Life Manager backup %1$s</string>
+    <string name="backup_export_done">Backup locked and copied. Keep the password and the text together.</string>
+    <string name="backup_export_failed">Could not create the backup</string>
+    <string name="backup_import_title">Restore from backup</string>
+    <string name="backup_import_hint">Paste the backup text here</string>
+    <string name="backup_import_action">Restore</string>
+    <string name="backup_import_done">Backup restored and merged</string>
+    <string name="backup_import_invalid">That text is not a CBL backup</string>
+    <string name="backup_import_wrong_password">Wrong password, or the backup text is damaged</string>
+
+    <string name="drive_sync_explainer">Your backup goes to your private Google Drive app folder, locked with your Drive password. Only this app can read it.</string>
+    <string name="drive_sync_uploading">Uploading your backup to your private Drive…</string>
+
+    <string name="ocr_notice_title">Text scan uses the internet</string>
+    <string name="ocr_notice_body">The photo you scan is uploaded to api.ocr.space to read the text. Do not scan a document that must stay private. The app keeps the result on this phone.</string>
+    <string name="ocr_notice_ok">I understand</string>
+    <string name="settings_trash">Recycle bin</string>
+    <string name="settings_trash_sub">Restore or delete items removed in the last 30 days</string>
+
+    <string name="trash_title">Recycle Bin</string>
+    <string name="trash_subtitle">Deleted items stay here for 30 days</string>
+    <string name="trash_empty">Nothing here.\nDeleted tasks, notes, khata entries and expiries wait in this bin for 30 days.</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete_forever">Delete for good</string>
+    <string name="trash_restored">Restored</string>
+    <string name="trash_deleted_forever">Deleted for good</string>
+    <string name="trash_confirm_delete_title">Delete for good?</string>
+    <string name="trash_confirm_delete_body">%1$s will be gone. This cannot be undone.</string>
+    <string name="trash_days_left">%1$d days left</string>
+    <string name="trash_last_day">Last day to restore</string>
+    <string name="trash_type_task">Task</string>
+    <string name="trash_type_note">Note</string>
+    <string name="trash_type_khata">Khata</string>
+    <string name="trash_type_expiry">Expiry</string>
+    <string name="trash_type_expense">Expense</string>
+
+    <string name="settings_expenses">Expenses</string>
+    <string name="settings_expenses_sub">Daily spending, a monthly limit and a PDF report</string>
+
+    <string name="expenses_title">Expenses</string>
+    <string name="expenses_subtitle">Daily spending and a monthly limit</string>
+    <string name="expenses_spent">SPENT THIS MONTH</string>
+    <string name="expenses_add">Add expense</string>
+    <string name="expenses_save">Save</string>
+    <string name="expenses_set_budget">Set limit</string>
+    <string name="expenses_budget_none">No monthly limit set. Tap Set limit to add one.</string>
+    <string name="expenses_budget_left">%1$s left of the monthly limit</string>
+    <string name="expenses_budget_over">Over the monthly limit by %1$s</string>
+    <string name="expenses_budget_alert">Over the monthly limit by %1$s</string>
+    <string name="expenses_budget_title">Monthly limit</string>
+    <string name="expenses_budget_sub">A warning shows when this month passes the limit. Leave it empty to remove the limit.</string>
+    <string name="expenses_budget_hint">Amount</string>
+    <string name="expenses_budget_saved">Limit saved</string>
+    <string name="expenses_amount_hint">Amount</string>
+    <string name="expenses_amount_needed">Enter an amount</string>
+    <string name="expenses_note_hint">Note (optional)</string>
+    <string name="expenses_empty">No expense this month.\nTap Add expense to note the first one.</string>
+    <string name="expenses_split">BY CATEGORY</string>
+    <string name="expenses_pdf">Share PDF</string>
+    <string name="expenses_pdf_total">Total spent: %1$s</string>
+    <string name="expenses_pdf_budget">Monthly limit: %1$s</string>
+    <string name="expenses_pdf_ready">PDF ready to share</string>
+    <string name="expenses_pdf_failed">No app could take the PDF</string>
+    <string name="expenses_delete_title">Delete this expense?</string>
+    <string name="expenses_delete_body">%1$s goes to the recycle bin for 30 days.</string>
+
+    <plurals name="expenses_count">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+
+    <string name="vault_biometric">Unlock with fingerprint</string>
+    <string name="khata_share_pdf">Share PDF</string>
+    <string name="khata_pdf_total">Total out: %1$s    Total in: %2$s</string>
+    <string name="khata_pdf_ready">PDF ready to share</string>
+    <string name="khata_pdf_failed">No app could take the PDF</string>
 </resources>

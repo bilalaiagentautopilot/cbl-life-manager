@@ -83,7 +83,7 @@
                         <TextView
                             android:id="@+id/copyDayButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="44dp"
+                            android:layout_height="48dp"
                             android:background="@drawable/btn_soft"
                             android:clickable="true"
                             android:focusable="true"
@@ -119,7 +119,7 @@
                     <TextView
                         android:id="@+id/addDayRoutineButton"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/btn_primary"
                         android:clickable="true"

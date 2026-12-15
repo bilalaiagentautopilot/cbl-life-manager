@@ -39,7 +39,7 @@
                     <TextView
                         android:id="@+id/modeTasks"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="@string/mode_tasks"
@@ -48,7 +48,7 @@
                     <TextView
                         android:id="@+id/modeRoutine"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:gravity="center"
@@ -128,7 +128,7 @@
                                 android:id="@+id/addTaskButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:minHeight="44dp"
+                                android:minHeight="48dp"
                                 android:gravity="center"
                                 android:background="@drawable/btn_soft"
                                 android:clickable="true"
@@ -154,7 +154,7 @@
                             android:id="@+id/completedHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:minHeight="44dp"
+                            android:minHeight="48dp"
                             android:gravity="center"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/input_bg_v2"
@@ -218,8 +218,8 @@
 
                         <ImageButton
                             android:id="@+id/prevWorkMonth"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:background="@drawable/profile_bg"
                             android:contentDescription="@string/back"
                             android:padding="13dp"
@@ -238,8 +238,8 @@
 
                         <ImageButton
                             android:id="@+id/nextWorkMonth"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:background="@drawable/profile_bg"
                             android:contentDescription="@string/add"
                             android:padding="13dp"
@@ -273,8 +273,8 @@
 
                             <ImageButton
                                 android:id="@+id/routineSettingsButton"
-                                android:layout_width="44dp"
-                                android:layout_height="44dp"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
                                 android:background="@drawable/profile_bg"
                                 android:contentDescription="@string/routine_settings"
                                 android:padding="14dp"
@@ -284,7 +284,7 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="44dp"
+                            android:layout_height="48dp"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/segment_track"
                             android:orientation="horizontal"
@@ -370,7 +370,7 @@
                                 <TextView
                                     android:id="@+id/addRoutineButton"
                                     android:layout_width="wrap_content"
-                                    android:layout_height="44dp"
+                                    android:layout_height="48dp"
                                     android:background="@drawable/btn_soft"
                                     android:clickable="true"
                                     android:focusable="true"

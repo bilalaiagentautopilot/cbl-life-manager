@@ -391,7 +391,7 @@
 
                             <TextView
                                 android:id="@+id/dayMon"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:gravity="center"
                                 android:text="@string/event_rule_day_mon"
@@ -399,7 +399,7 @@
 
                             <TextView
                                 android:id="@+id/dayTue"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
@@ -408,7 +408,7 @@
 
                             <TextView
                                 android:id="@+id/dayWed"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
@@ -417,7 +417,7 @@
 
                             <TextView
                                 android:id="@+id/dayThu"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
@@ -426,7 +426,7 @@
 
                             <TextView
                                 android:id="@+id/dayFri"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
@@ -435,7 +435,7 @@
 
                             <TextView
                                 android:id="@+id/daySat"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
@@ -444,7 +444,7 @@
 
                             <TextView
                                 android:id="@+id/daySun"
-                                android:layout_width="42dp"
+                                android:layout_width="48dp"
                                 android:layout_height="34dp"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center"
@@ -566,7 +566,7 @@
                         <LinearLayout
                             android:id="@+id/quietStartRow"
                             android:layout_width="match_parent"
-                            android:layout_height="44dp"
+                            android:layout_height="48dp"
                             android:background="@drawable/input_bg_v2"
                             android:clickable="true"
                             android:focusable="true"
@@ -595,7 +595,7 @@
                         <LinearLayout
                             android:id="@+id/quietEndRow"
                             android:layout_width="match_parent"
-                            android:layout_height="44dp"
+                            android:layout_height="48dp"
                             android:layout_marginTop="6dp"
                             android:background="@drawable/input_bg_v2"
                             android:clickable="true"
@@ -665,7 +665,7 @@
                     <TextView
                         android:id="@+id/testNotificationButton"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
@@ -696,7 +696,7 @@
                     <TextView
                         android:id="@+id/notificationSettingsButton"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="10dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"
@@ -710,7 +710,7 @@
                     <TextView
                         android:id="@+id/exactAlarmButton"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="6dp"
                         android:background="@drawable/btn_soft"
                         android:clickable="true"

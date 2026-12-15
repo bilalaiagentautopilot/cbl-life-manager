@@ -7,12 +7,16 @@
     <color name="on_primary">#FFFFFF</color>
     <color name="accent">#CBFF54</color>
     <color name="accent_soft">#F4FFD6</color>
+    <color name="accent_dot">#0D7A75</color>
     <color name="on_accent">#063231</color>
 
     <!-- Keys that are not part of the brand ramp but are still drawn directly. -->
     <color name="text">#333333</color>
     <color name="success">#1E9160</color>
     <color name="danger">#D14343</color>
+    <!-- Amber: close, but not lost yet. A date within the week, or a task that has been
+         waiting, is neither a success nor a failure. -->
+    <color name="waiting">#B26A00</color>
     <color name="icon_bg">#063231</color>
 
     <!-- Light UI palette: warm off-white surfaces under a mint top wash -->
@@ -53,4 +57,15 @@
     <color name="badge_low_bg">#F1F8DC</color>
     <color name="habit_done_bg">#F1F8DC</color>
     <color name="sunday_col">#F1F0EA</color>
+
+    <!-- Google Stitch Porcelain / Emerald theme colors -->
+    <color name="porcelain_bg">#ECFDF9</color>
+    <color name="surface_container_low">#E6F7F3</color>
+    <color name="surface_container_lowest">#FFFFFF</color>
+    <color name="tertiary_fixed">#C7F337</color>
+    <color name="tertiary_fixed_dim">#ACD60E</color>
+    <color name="primary_container">#0F3832</color>
+    <color name="on_primary_container">#7AA29A</color>
+    <color name="error_container">#FFDAD6</color>
+    <color name="on_error_container">#93000A</color>
 </resources>

@@ -7,8 +7,10 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.CAMERA" />
 
-    <!-- Only for Sign in with Google. Everything else in the app stays on the phone. -->
+    <!-- Needed for Google sign-in, Drive sync and the online text scanner (OCR). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -82,11 +84,6 @@
             android:screenOrientation="portrait" />
 
         <activity
-            android:name=".NotesActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-
-        <activity
             android:name=".MySelfActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -125,6 +122,17 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ExpensesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".TrashActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".SignInActivity"
             android:exported="true"
             android:launchMode="singleTask"
@@ -137,6 +145,18 @@
                 <data
                     android:host="oauth2redirect"
                     android:scheme="cblmanager" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.googleusercontent.apps.739953016846-lqdbo7nqnvuf5k396tn5c3n5kdl7ludr" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.cbl.lifemanager" />
             </intent-filter>
         </activity>
 
@@ -157,9 +177,6 @@
             android:name=".ReminderReceiver"
             android:exported="false" />
 
-        <receiver
-            android:name=".KhataDueReceiver"
-            android:exported="false" />
 
         <receiver
             android:name=".Widgets"
@@ -179,6 +196,9 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
     </application>
