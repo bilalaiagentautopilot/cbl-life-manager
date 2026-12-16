@@ -7,7 +7,9 @@ import { visibleDocCount } from '../lib/folderLock'
 import { clearDatabase, requestPersistence, storageInfo } from '../lib/db'
 import { downloadBackup, importBackupText } from '../lib/backup'
 import {
+  completeGoogleRedirect,
   firebaseConfigured,
+  signInMessage,
   signInWithGoogle,
   signOutCloud,
   syncNow,
@@ -21,7 +23,7 @@ import {
   requestNotificationPermission,
 } from '../lib/notifications'
 import { formatBytes, newId } from '../lib/util'
-import { initialState } from '../types'
+import { initialState, type AppState } from '../types'
 import { announceVaultChange, useVaultConfig } from '../components/VaultGate'
 import {
   TIMEOUT_LABELS,
@@ -84,11 +86,42 @@ export default function Settings() {
   const [vaultTimeout, setVaultTimeoutValue] = useState<VaultTimeout>('immediately')
   const [oldPin, setOldPin] = useState('')
   const [newPin, setNewPin] = useState('')
+  const stateRef = useRef(state)
+  stateRef.current = state
+
+  /** Saves a Drive backup when the last one is a day old or older. */
+  async function backupIfDue(accessToken: string, current: AppState): Promise<boolean> {
+    const last = current.settings.lastDriveBackupAt ?? 0
+    if (last && Date.now() - last < 24 * 60 * 60 * 1000) return false
+    try {
+      await saveToDrive(accessToken, current)
+      update((draft) => {
+        draft.settings = { ...draft.settings, lastDriveBackupAt: Date.now() }
+      })
+      return true
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Drive backup failed')
+      return false
+    }
+  }
 
   useEffect(() => {
     let unsubscribe: () => void = () => {}
     void watchCloudUser(setUser).then((fn) => {
       unsubscribe = fn
+    })
+    // Coming back from a redirect sign-in (browsers and apps that block popups).
+    void completeGoogleRedirect().then(async (result) => {
+      if (!result) return
+      setUser(result.user)
+      setToken(result.accessToken)
+      if (!result.accessToken) return
+      const saved = await backupIfDue(result.accessToken, stateRef.current)
+      toast(
+        saved
+          ? `Signed in as ${result.user.email || result.user.name} · backed up to Drive`
+          : `Signed in as ${result.user.email || result.user.name}`,
+      )
     })
     void storageInfo().then(setStorage)
     const onInstall = (event: Event) => {
@@ -113,11 +146,17 @@ export default function Settings() {
     setBusy('signin')
     try {
       const result = await signInWithGoogle()
+      if (result.status === 'redirecting') return
       setUser(result.user)
       setToken(result.accessToken)
-      toast(`Signed in as ${result.user.email || result.user.name}`)
+      const saved = result.accessToken ? await backupIfDue(result.accessToken, state) : false
+      toast(
+        saved
+          ? `Signed in as ${result.user.email || result.user.name} · backed up to Drive`
+          : `Signed in as ${result.user.email || result.user.name}`,
+      )
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Sign-in failed')
+      toast(signInMessage(error))
     } finally {
       setBusy('')
     }
@@ -138,21 +177,27 @@ export default function Settings() {
   }
 
   const backupToDrive = async () => {
+    if (!firebaseConfigured) {
+      toast('Cloud backup is not set up yet')
+      return
+    }
     let accessToken = token
     if (!accessToken) {
       try {
         const result = await signInWithGoogle()
+        if (result.status === 'redirecting') return
         accessToken = result.accessToken
         setUser(result.user)
         setToken(accessToken)
-      } catch {
-        toast('Connect Google first')
+      } catch (error) {
+        toast(signInMessage(error))
         return
       }
     }
     setBusy('drive')
     try {
       await saveToDrive(accessToken, state)
+      setSettings({ lastDriveBackupAt: Date.now() })
       toast('Backup saved to your Google Drive')
     } catch (error) {
       setToken('')
@@ -163,15 +208,20 @@ export default function Settings() {
   }
 
   const restoreDrive = async () => {
+    if (!firebaseConfigured) {
+      toast('Cloud backup is not set up yet')
+      return
+    }
     let accessToken = token
     if (!accessToken) {
       try {
         const result = await signInWithGoogle()
+        if (result.status === 'redirecting') return
         accessToken = result.accessToken
         setUser(result.user)
         setToken(accessToken)
-      } catch {
-        toast('Connect Google first')
+      } catch (error) {
+        toast(signInMessage(error))
         return
       }
     }
@@ -335,7 +385,7 @@ export default function Settings() {
   ].reduce((sum, value) => sum + value, 0)
 
   return (
-    <div className="screen">
+    <div className="screen settings">
       <div className="card" style={{ display: 'grid', gap: 12 }}>
         <p className="section-title">You</p>
         <div className="field">
@@ -437,7 +487,7 @@ export default function Settings() {
         ) : (
           <div className="switch-row" style={{ paddingBottom: 0 }}>
             <span className="tiny">
-              Reminders with the app closed need push (Firebase) — see the setup notes.
+              Reminders work while the app is open or in a background tab.
             </span>
             <Icon name="check" size={18} />
           </div>
@@ -602,6 +652,12 @@ export default function Settings() {
                 timeStyle: 'short',
               })}`
             : 'No file backup yet. A cleared browser loses everything on this phone.'}
+          {state.settings.lastDriveBackupAt
+            ? ` · Last Drive backup: ${new Date(state.settings.lastDriveBackupAt).toLocaleString([], {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}`
+            : ''}
           {snapshots[0] ? ` · Latest snapshot on this phone: ${snapshotLabel(snapshots[0])}` : ''}
         </p>
         <div className="form-grid two">
@@ -639,10 +695,8 @@ export default function Settings() {
 
         {!firebaseConfigured ? (
           <p className="tiny">
-            To sync between phones and sign in with Gmail, create a Firebase project and add its web
-            config to <code>.env</code> as VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN,
-            VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID
-            and VITE_FIREBASE_APP_ID. Without it the app stays fully local.
+            Sign-in and cloud sync are not available on this copy yet. The app still works on this
+            device, and you can export a backup file below.
           </p>
         ) : user ? (
           <>
@@ -678,23 +732,30 @@ export default function Settings() {
           </button>
         )}
 
-        <div className="divider" />
+                {firebaseConfigured ? (
+          <>
+            <div className="divider" />
 
-        <p className="section-title">Google Drive</p>
-        <p className="tiny">
-          Save a full backup into your own Google Drive (private app folder) and restore it on any
-          device signed in with the same Gmail.
-        </p>
-        <div className="form-grid two">
-          <button className="btn btn-soft btn-sm" onClick={backupToDrive} disabled={busy === 'drive'}>
-            <Icon name="cloud" size={16} /> Save to Drive
-          </button>
-          <button className="btn btn-soft btn-sm" onClick={restoreDrive} disabled={busy === 'drive'}>
-            <Icon name="download" size={16} /> Restore
-          </button>
-        </div>
-        {!token && firebaseConfigured ? (
-          <p className="tiny">Drive asks for permission the first time; reconnect when the token expires.</p>
+            <p className="section-title">Google Drive</p>
+            <p className="tiny">
+              Save a full backup into your own Google Drive (private app folder) and restore it on
+              any device signed in with the same Gmail. A backup is also saved once a day when you
+              sign in.
+            </p>
+            <div className="form-grid two">
+              <button className="btn btn-soft btn-sm" onClick={backupToDrive} disabled={busy === 'drive'}>
+                <Icon name="cloud" size={16} /> Save to Drive
+              </button>
+              <button className="btn btn-soft btn-sm" onClick={restoreDrive} disabled={busy === 'drive'}>
+                <Icon name="download" size={16} /> Restore
+              </button>
+            </div>
+            {!token ? (
+              <p className="tiny">
+                Drive asks for permission the first time; reconnect when the token expires.
+              </p>
+            ) : null}
+          </>
         ) : null}
       </div>
 

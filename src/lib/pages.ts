@@ -24,7 +24,7 @@ export const PAGES: PageInfo[] = [
   { path: '/self', title: 'My Self', subtitle: 'Your details and your khata', group: 'You' },
   { path: '/search', title: 'Search', subtitle: 'Find anything, anywhere', group: 'You' },
   { path: '/trash', title: 'Recycle bin', subtitle: 'Deleted items, kept for 30 days', group: 'You' },
-  { path: '/settings', title: 'Profile & Settings', subtitle: 'CBL Life Manager', group: 'You' },
+  { path: '/settings', title: 'Profile & Settings', subtitle: 'Account, backup and app tools', group: 'You' },
   { path: '/share', title: 'Shared to you', subtitle: 'Save a shared item as a note, task or event', group: 'You' },
 ]
 

@@ -17,6 +17,7 @@ import {
 } from '../lib/dates'
 import { newId, remove, upsert } from '../lib/util'
 import { pushTrash } from '../lib/trash'
+import { usePageAction } from '../lib/pageAction'
 import type { Repeat, Task } from '../types'
 
 type Filter = 'all' | 'today' | 'upcoming' | 'done'
@@ -80,6 +81,9 @@ export default function Tasks() {
   const [shown, setShown] = useState(20)
 
   const today = todayKey()
+
+  // The routine view has its own add button inside Routines.
+  usePageAction(mode === 'routine' ? null : { label: 'New task', icon: 'plus', onClick: () => setEditing(blank()) })
 
   const filtered = useMemo(() => {
     const list = state.tasks.filter((task) => {

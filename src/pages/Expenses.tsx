@@ -7,6 +7,7 @@ import { formatMoney, newId, remove, upsert } from '../lib/util'
 import { pushTrash } from '../lib/trash'
 import { getFile, putFile } from '../lib/db'
 import { ocrImage, ocrReady } from '../lib/files'
+import { usePageAction } from '../lib/pageAction'
 import type { Expense, ExpenseKind } from '../types'
 
 const CATEGORIES = ['Food', 'Travel', 'Bills', 'Shopping', 'Health', 'Home', 'Other']
@@ -122,6 +123,8 @@ export default function Expenses() {
   }
 
   const [y, m] = month.split('-').map(Number)
+
+  usePageAction({ label: 'New expense', icon: 'plus', onClick: () => setEditing(blank()) })
 
   return (
     <div className="screen">

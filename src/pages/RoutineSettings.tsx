@@ -5,6 +5,7 @@ import { askConfirm } from '../components/Confirm'
 import { useStore } from '../lib/store'
 import { parseDay, todayKey } from '../lib/dates'
 import { newId } from '../lib/util'
+import { usePageAction } from '../lib/pageAction'
 import type { WorkItem } from '../types'
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -77,6 +78,8 @@ export default function RoutineSettings() {
     setTargets([])
     toast(`${dayItems.length} routines copied to ${targets.map((index) => DAY_NAMES[index]).join(', ')}`)
   }
+
+  usePageAction({ label: 'New routine', icon: 'plus', onClick: () => setEditing(blank(day)) })
 
   return (
     <div className="screen">

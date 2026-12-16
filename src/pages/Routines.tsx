@@ -6,6 +6,7 @@ import { useStore } from '../lib/store'
 import { addDays, parseDay, todayKey } from '../lib/dates'
 import { newId, remove, upsert } from '../lib/util'
 import { cycleMark, markOf, setMark as applyMark, type Mark } from '../lib/marks'
+import { usePageAction } from '../lib/pageAction'
 import type { RoutineType, WorkItem } from '../types'
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -147,6 +148,8 @@ export default function Routines({ embedded = false }: { embedded?: boolean }) {
     type === 'daily'
       ? items.filter((item) => weekDays.some((key) => item.missed[key])).length
       : items.filter((item) => item.missed[period]).length
+
+  usePageAction({ label: 'New routine', icon: 'plus', onClick: () => setEditing(blank(type)) })
 
   return (
     <div className={embedded ? 'embed-body' : 'screen'}>

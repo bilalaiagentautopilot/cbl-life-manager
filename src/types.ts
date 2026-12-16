@@ -245,6 +245,8 @@ export interface Settings {
   monthlyBudget: number
   /** When the user last saved a backup file out of the app. 0 means never. */
   lastExportAt?: number
+  /** When the app last saved a backup into the Google Drive app folder. */
+  lastDriveBackupAt?: number
 }
 
 export type CollectionKey =
@@ -345,6 +347,7 @@ export function initialState(): AppState {
       theme: 'system',
       monthlyBudget: 0,
       lastExportAt: 0,
+      lastDriveBackupAt: 0,
     },
     updatedAt: Date.now(),
     syncMeta: {},

@@ -25,6 +25,7 @@ import { cycleMark, markOf, setMark, toggleDone, type Mark } from '../lib/marks'
 import { formatMoney } from '../lib/util'
 import { listSnapshots, snapshotLabel } from '../lib/snapshots'
 import { addCall, callLabel, listCalls, removeCall, type ScheduledCall } from '../lib/calls'
+import { usePageAction } from '../lib/pageAction'
 import type { Habit, KhataEntry, Note, Task, WorkItem } from '../types'
 
 interface TodayRow {
@@ -173,7 +174,9 @@ export default function Home() {
     .reduce((sum, item) => sum + item.amount, 0)
   const budgetLeft = budget - monthSpent
   const lastExport = state.settings.lastExportAt ?? 0
-  const backupOld = !lastExport || Date.now() - lastExport > 14 * 86400000
+  const lastDrive = state.settings.lastDriveBackupAt ?? 0
+  const lastBackup = Math.max(lastExport, lastDrive)
+  const backupOld = !lastBackup || Date.now() - lastBackup > 14 * 86400000
 
   const cards: { key: PanelKey; label: string; value: string; icon: IconName }[] = [
     { key: 'task', label: 'Task', value: `${doneToday}/${dueToday.length}`, icon: 'tasks' },
@@ -418,6 +421,8 @@ export default function Home() {
     call: calls.length,
   }
 
+  usePageAction({ label: 'Quick add', icon: 'plus', onClick: () => setAdding(true) })
+
   return (
     <div className="screen home">
       <section className="hero">
@@ -433,21 +438,15 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-top" style={{ marginTop: 2 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="hero-top hero-main">
+          <div className="hero-greet">
             <p className="hero-date">{fullDate(today).replace(/^\w+, /, '')}</p>
             <p className="hero-name">{display}</p>
-            {hijri ? (
-              <p className="hero-eyebrow" style={{ marginTop: 6, letterSpacing: 0 }}>
-                {hijri}
-              </p>
-            ) : null}
+            {hijri ? <p className="hero-eyebrow hero-hijri">{hijri}</p> : null}
           </div>
-          <div style={{ display: 'grid', justifyItems: 'center', gap: 2 }}>
+          <div className="hero-ring">
             <Ring value={progress} size={82} />
-            <span className="hero-eyebrow" style={{ letterSpacing: 0 }}>
-              {ringLabel}
-            </span>
+            <span className="hero-eyebrow hero-ring-label">{ringLabel}</span>
           </div>
         </div>
 
@@ -470,16 +469,8 @@ export default function Home() {
           </div>
         </div>
 
-        <div style={{ marginTop: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 8,
-              fontSize: 11.5,
-              color: 'rgba(255,255,255,0.78)',
-            }}
-          >
+        <div className="hero-day">
+          <div className="hero-day-row">
             <span>
               Day {dayOfMonth} of {daysInMonth}
             </span>
@@ -488,82 +479,44 @@ export default function Home() {
             </span>
           </div>
           <div
-            className="progress"
-            style={{ marginTop: 6, background: 'rgba(255,255,255,0.2)' }}
+            className="progress hero-progress"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={daysInMonth}
             aria-valuenow={dayOfMonth}
             aria-label={`Day ${dayOfMonth} of ${daysInMonth}`}
           >
-            <span
-              style={{
-                width: `${Math.round((dayOfMonth / daysInMonth) * 100)}%`,
-                background: 'var(--accent)',
-              }}
-            />
+            <span style={{ width: `${Math.round((dayOfMonth / daysInMonth) * 100)}%` }} />
           </div>
         </div>
       </section>
 
-      <section className="card" style={{ display: 'grid', gap: 10 }}>
-        <div className="section-head" style={{ marginTop: 0 }}>
-          <h2 className="accenthead">Today at a glance</h2>
-          <span className="tiny">
-            {nextEvent ? `Next: ${nextEvent.time ? timeLabel(nextEvent.time) : 'all day'}` : 'No event left'}
-          </span>
-        </div>
-        <div className="stats">
-          <button className="stat" onClick={() => navigate('/events')} type="button">
-            <b>{eventsToday.length}</b>
-            <span>events today</span>
-          </button>
-          <button className="stat" onClick={() => navigate('/tasks')} type="button">
-            <b>{openDue}</b>
-            <span>tasks due</span>
-          </button>
-          <button className="stat" onClick={() => navigate('/expenses')} type="button">
-            <b style={{ color: budget > 0 && budgetLeft < 0 ? 'var(--danger)' : undefined }}>
-              {budget > 0 ? formatMoney(budgetLeft, state.settings.currency, state.settings.currencyPosition) : '—'}
-            </b>
-            <span>{budget > 0 ? 'budget left' : 'no budget'}</span>
-          </button>
-        </div>
-        <p className="tiny">
-          {nextEvent ? `${nextEvent.title}${nextEvent.location ? ` · ${nextEvent.location}` : ''}` : 'Nothing else on the calendar today.'}
-          {budget > 0
-            ? budgetLeft < 0
-              ? ` You are ${formatMoney(-budgetLeft, state.settings.currency, state.settings.currencyPosition)} over the monthly budget.`
-              : ` You spent ${formatMoney(monthSpent, state.settings.currency, state.settings.currencyPosition)} of ${formatMoney(budget, state.settings.currency, state.settings.currencyPosition)} this month.`
-            : ''}
-        </p>
-      </section>
-
+      <div className="home-col-main">
       {backupOld ? (
-        <section className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <section className="card notice-card">
           <span className="tile amber">
             <Icon name="download" size={18} />
           </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p className="row-title">Keep a backup file</p>
+          <div className="notice-body">
+            <p className="row-title">Back up your data</p>
             <p className="row-sub">
-              {lastExport
-                ? `Last file backup was ${relativeTime(lastExport)}. A cleared browser loses everything.`
-                : 'No file backup yet. A cleared browser loses everything on this phone.'}
+              {lastBackup
+                ? `Last backup was ${relativeTime(lastBackup)}. A cleared browser loses everything.`
+                : 'No backup yet. A cleared browser loses everything on this phone.'}
             </p>
           </div>
           <button className="btn btn-accent btn-sm" onClick={() => navigate('/settings')} type="button">
-            Save
+            Back up
           </button>
         </section>
       ) : null}
 
       {perm === 'default' ? (
-        <section className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <section className="card notice-card">
           <span className="tile amber">
             <Icon name="notification" size={18} />
           </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="notice-body">
             <p className="row-title">Reminders need permission</p>
             <p className="row-sub">Allow notifications so tasks and events can alert you.</p>
           </div>
@@ -582,8 +535,8 @@ export default function Home() {
       ) : null}
 
       {firstRun ? (
-        <section className="card" style={{ display: 'grid', gap: 10 }}>
-          <div className="section-head" style={{ marginTop: 0 }}>
+        <section className="card start-card home-more">
+          <div className="section-head">
             <h2 className="accenthead">Start here</h2>
             <button
               className="section-link"
@@ -613,7 +566,7 @@ export default function Home() {
               type="button"
             >
               <span className="tile lime">{step.n}</span>
-              <span style={{ display: 'grid', gap: 2, flex: 1, textAlign: 'left' }}>
+              <span className="start-step">
                 <b style={{ fontSize: 13.5 }}>{step.label}</b>
                 <span className="tiny" style={{ fontWeight: 400 }}>
                   {step.hint}
@@ -625,12 +578,12 @@ export default function Home() {
         </section>
       ) : null}
 
-      <section className="card" style={{ display: 'grid', gap: 8 }}>
-        <div className="section-head" style={{ marginTop: 0 }}>
+      <section className="card quick-capture">
+        <div className="section-head">
           <h2 className="accenthead">Quick capture</h2>
           <span className="tiny"># task · ! note · $ khata</span>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="quick-capture-row">
           <input
             className="input"
             placeholder="# Call Ali, ! idea, $ Ali 500"
@@ -647,14 +600,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="card">
-        <div className="section-head" style={{ marginTop: 0 }}>
+      <section className="card today-card">
+        <div className="section-head">
           <h2 className="accenthead">Today</h2>
           <span className="tiny">
             {timeline.length} {timeline.length === 1 ? 'item' : 'items'}
           </span>
         </div>
-        <div className="list" style={{ marginTop: 8 }}>
+        <div className={`list today-list${timeline.length === 0 ? ' is-empty' : ''}`}>
           {timeline.map((row) =>
             row.onToggle ? (
               <div className="row" key={row.key}>
@@ -686,7 +639,6 @@ export default function Home() {
               <p className="tiny">Nothing for today yet.</p>
               <button
                 className="btn btn-accent btn-sm"
-                style={{ justifySelf: 'start' }}
                 onClick={() => navigate('/tasks')}
                 type="button"
               >
@@ -697,7 +649,131 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="segmented" style={{ marginTop: 0 }}>
+      <section className="card home-more">
+        <div className="section-head">
+          <h2 className="accenthead">Events &amp; tasks</h2>
+          <Link className="section-link" to="/calendar">
+            Calendar
+          </Link>
+        </div>
+        <div className="list" style={{ marginTop: 8 }}>
+          {dayEvents.map((event) => (
+            <button className="row" key={event.id} onClick={() => navigate('/events')} type="button">
+              <span className="tile">
+                <Icon name="events" size={17} />
+              </span>
+              <div className="row-main">
+                <p className="row-title">{event.title}</p>
+                <p className="row-sub">{event.time ? timeLabel(event.time) : 'All day'}</p>
+              </div>
+            </button>
+          ))}
+          {dayTasks.map((task) => (
+            <div className="row" key={task.id}>
+              <Check on={task.done} onClick={() => toggleTask(task)} label={`Complete ${task.text}`} />
+              <div className="row-main">
+                <p className={`row-title ${task.done ? 'done' : ''}`}>{task.text}</p>
+                <p className="row-sub">{task.time ? timeLabel(task.time) : 'Task'}</p>
+              </div>
+            </div>
+          ))}
+          {dayEvents.length === 0 && dayTasks.length === 0 ? (
+            <p className="tiny" style={{ padding: '6px 0' }}>
+              No events or tasks for this date.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <button className="bannerrow home-more" onClick={() => navigate('/self')} type="button">
+        <Icon name="notification" size={20} />
+        <span style={{ flex: 1 }}>
+          <b>Expiry brain</b>
+          <span>
+            {expiring.length
+              ? `${expiring.length} thing${expiring.length === 1 ? '' : 's'} expiring${
+                  expiring[0] ? ` · next ${relDay(expiring[0].date)}` : ''
+                }`
+              : 'Nothing expiring in the next 30 days · add a date'}
+          </span>
+        </span>
+        <span className="chev">›</span>
+      </button>
+
+      </div>
+
+      <div className="home-col-side">
+      <section className="card glance-card">
+        <div className="section-head">
+          <h2 className="accenthead">Today at a glance</h2>
+          <span className="tiny">
+            {nextEvent ? `Next: ${nextEvent.time ? timeLabel(nextEvent.time) : 'all day'}` : 'No event left'}
+          </span>
+        </div>
+        <div className="stats">
+          <button className="stat" onClick={() => navigate('/events')} type="button">
+            <b>{eventsToday.length}</b>
+            <span>events today</span>
+          </button>
+          <button className="stat" onClick={() => navigate('/tasks')} type="button">
+            <b>{openDue}</b>
+            <span>tasks due</span>
+          </button>
+          <button className="stat" onClick={() => navigate('/expenses')} type="button">
+            <b style={{ color: budget > 0 && budgetLeft < 0 ? 'var(--danger)' : undefined }}>
+              {budget > 0 ? formatMoney(budgetLeft, state.settings.currency, state.settings.currencyPosition) : '—'}
+            </b>
+            <span>{budget > 0 ? 'budget left' : 'no budget'}</span>
+          </button>
+        </div>
+        <p className="tiny">
+          {nextEvent ? `${nextEvent.title}${nextEvent.location ? ` · ${nextEvent.location}` : ''}` : 'Nothing else on the calendar today.'}
+          {budget > 0
+            ? budgetLeft < 0
+              ? ` You are ${formatMoney(-budgetLeft, state.settings.currency, state.settings.currencyPosition)} over the monthly budget.`
+              : ` You spent ${formatMoney(monthSpent, state.settings.currency, state.settings.currencyPosition)} of ${formatMoney(budget, state.settings.currency, state.settings.currencyPosition)} this month.`
+            : ''}
+        </p>
+      </section>
+
+      <section className="card home-habits">
+        <div className="section-head">
+          <h2 className="accenthead">Habits</h2>
+          <Link className="section-link" to="/tracker/insights">
+            Insights ›
+          </Link>
+        </div>
+        <p className="tiny" style={{ marginTop: 2 }}>
+          {habits.length
+            ? `${habitDone} of ${habits.length} done today`
+            : 'No habits yet. Tap to add your first one.'}
+        </p>
+        {habits.length ? (
+          <div className="habitpills">
+            {habits.map((habit) => {
+              const done = Boolean(habit.checks[today])
+              const missed = Boolean(habit.missed[today])
+              return (
+                <button
+                  key={habit.id}
+                  className={`habitpill ${done ? 'on' : missed ? 'missed' : ''}`}
+                  onClick={() => cycleHabit(habit)}
+                  type="button"
+                >
+                  <Icon name={done ? 'check' : missed ? 'close' : 'tracker'} size={13} />
+                  {habit.name}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <button className="btn btn-soft btn-sm habit-add-btn" onClick={() => navigate('/tracker')}>
+            Add your first habit
+          </button>
+        )}
+      </section>
+
+      <div className="segmented home-more" style={{ marginTop: 0 }}>
         {(['daily', 'weekly', 'monthly'] as const).map((mode) => (
           <button
             key={mode}
@@ -912,7 +988,7 @@ export default function Home() {
       ) : null}
 
       <section className="card">
-        <div className="section-head" style={{ marginTop: 0 }}>
+        <div className="section-head">
           <h2 className="section-title">{month}</h2>
           <button className="panel-action" onClick={() => navigate('/calendar')} type="button">
             Month
@@ -938,96 +1014,8 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="card">
-        <div className="section-head" style={{ marginTop: 0 }}>
-          <h2 className="accenthead">Events &amp; tasks</h2>
-          <Link className="section-link" to="/calendar">
-            Calendar
-          </Link>
-        </div>
-        <div className="list" style={{ marginTop: 8 }}>
-          {dayEvents.map((event) => (
-            <button className="row" key={event.id} onClick={() => navigate('/events')} type="button">
-              <span className="tile">
-                <Icon name="events" size={17} />
-              </span>
-              <div className="row-main">
-                <p className="row-title">{event.title}</p>
-                <p className="row-sub">{event.time ? timeLabel(event.time) : 'All day'}</p>
-              </div>
-            </button>
-          ))}
-          {dayTasks.map((task) => (
-            <div className="row" key={task.id}>
-              <Check on={task.done} onClick={() => toggleTask(task)} label={`Complete ${task.text}`} />
-              <div className="row-main">
-                <p className={`row-title ${task.done ? 'done' : ''}`}>{task.text}</p>
-                <p className="row-sub">{task.time ? timeLabel(task.time) : 'Task'}</p>
-              </div>
-            </div>
-          ))}
-          {dayEvents.length === 0 && dayTasks.length === 0 ? (
-            <p className="tiny" style={{ padding: '6px 0' }}>
-              No events or tasks for this date.
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <button className="bannerrow" onClick={() => navigate('/self')} type="button">
-        <Icon name="notification" size={20} />
-        <span style={{ flex: 1 }}>
-          <b>Expiry brain</b>
-          <span>
-            {expiring.length
-              ? `${expiring.length} thing${expiring.length === 1 ? '' : 's'} expiring${
-                  expiring[0] ? ` · next ${relDay(expiring[0].date)}` : ''
-                }`
-              : 'Nothing expiring in the next 30 days · add a date'}
-          </span>
-        </span>
-        <span className="chev">›</span>
-      </button>
-
-      <section className="card">
-        <div className="section-head" style={{ marginTop: 0 }}>
-          <h2 className="accenthead">Habits</h2>
-          <Link className="section-link" to="/tracker/insights">
-            Insights ›
-          </Link>
-        </div>
-        <p className="tiny" style={{ marginTop: 2 }}>
-          {habits.length
-            ? `${habitDone} of ${habits.length} done today`
-            : 'No habits yet. Tap to add your first one.'}
-        </p>
-        {habits.length ? (
-          <div className="habitpills">
-            {habits.map((habit) => {
-              const done = Boolean(habit.checks[today])
-              const missed = Boolean(habit.missed[today])
-              return (
-                <button
-                  key={habit.id}
-                  className={`habitpill ${done ? 'on' : missed ? 'missed' : ''}`}
-                  onClick={() => cycleHabit(habit)}
-                  type="button"
-                >
-                  <Icon name={done ? 'check' : missed ? 'close' : 'tracker'} size={13} />
-                  {habit.name}
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <button className="btn btn-soft btn-sm" style={{ marginTop: 8 }} onClick={() => navigate('/tracker')}>
-            Add your first habit
-          </button>
-        )}
-      </section>
-
-      <section className="card">
-        <div className="section-head" style={{ marginTop: 0 }}>
+      <section className="card home-more">
+        <div className="section-head">
           <h2 className="accenthead">Streaks</h2>
           <Link className="section-link" to="/tracker/insights">
             Insights ›
@@ -1054,8 +1042,8 @@ export default function Home() {
         </p>
       </section>
 
-      <section className="card">
-        <div className="section-head" style={{ marginTop: 0 }}>
+      <section className="card home-more">
+        <div className="section-head">
           <h2 className="accenthead">Routine</h2>
           <button className="panel-action" onClick={() => navigate('/routines/settings')} type="button">
             Routine settings
@@ -1098,7 +1086,7 @@ export default function Home() {
         </Link>
       </section>
 
-      <button className="bannerrow" onClick={() => navigate('/self')} type="button">
+      <button className="bannerrow home-more" onClick={() => navigate('/self')} type="button">
         <Icon name="goal" size={20} />
         <span style={{ flex: 1 }}>
           <b>Lifetime Goals</b>
@@ -1118,7 +1106,7 @@ export default function Home() {
         </button>
       ) : null}
 
-      <button className="bannerrow" onClick={() => navigate('/report')} type="button">
+      <button className="bannerrow home-more" onClick={() => navigate('/report')} type="button">
         <Icon name="goal" size={20} />
         <span style={{ flex: 1 }}>
           <b>Monthly report</b>
@@ -1127,7 +1115,7 @@ export default function Home() {
         <span className="chev">›</span>
       </button>
 
-      <button className="backuprow" onClick={() => navigate('/settings')} type="button">
+      <button className="backuprow home-more" onClick={() => navigate('/settings')} type="button">
         <Icon name="sync" size={16} />
         <span style={{ flex: 1, display: 'grid', gap: 2, textAlign: 'left' }}>
           <b style={{ fontSize: 12.5 }}>Snapshots on this phone</b>
@@ -1150,6 +1138,8 @@ export default function Home() {
           <span className="chev">›</span>
         </button>
       ) : null}
+
+      </div>
 
       <button className="fab" onClick={() => setAdding(true)} aria-label="Quick add">
         <Icon name="plus" size={24} />

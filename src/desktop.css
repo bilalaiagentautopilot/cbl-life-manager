@@ -1,76 +1,240 @@
 /* ---------------------------------------------------------------------------
    Two shells, one app.
-   Phones keep the APK shell: header on top, fixed bottom bar, full-height pages.
-   Wide screens (900px and up) get a website shell: left side menu, page title
-   area, wider content, centred dialogs, no bottom bar.
+   Phones keep the APK shell: header on top, fixed bottom bar, full-width pages.
+   Wide screens (900px and up) get a website shell: a full-height side panel,
+   page title with section tabs and the main action, wide content, centred
+   dialogs, no bottom bar and no floating button.
 --------------------------------------------------------------------------- */
 
-.sidebar {
+.sidebar,
+.topbar-home,
+.topbar-action,
+.sectabs {
   display: none;
 }
 
-/* Home has its own hero card on a phone, so it needs no header there. */
-.topbar-home {
+/* Title row inside the top bar. */
+.topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Home helpers: same look on phones, reused by the desktop dashboard. */
+.quick-capture {
+  display: grid;
+  gap: 8px;
+}
+
+.quick-capture-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.today-list {
+  margin-top: 8px;
+}
+
+.start-card {
+  display: grid;
+  gap: 10px;
+}
+
+.start-step {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  text-align: left;
+}
+
+.glance-card {
+  display: grid;
+  gap: 10px;
+}
+
+.notice-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.notice-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Hero pieces that used to carry inline styles on every render. */
+.hero-main {
+  margin-top: 2px;
+}
+
+.hero-greet {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-hijri {
+  margin-top: 6px;
+  letter-spacing: 0;
+}
+
+.hero-ring {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.hero-ring-label {
+  letter-spacing: 0;
+}
+
+.hero-day {
+  margin-top: 12px;
+}
+
+.hero-day-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Hero day progress uses the lime accent on top of the dark hero. */
+.hero-progress {
+  margin-top: 6px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hero-progress > span {
+  background: var(--accent);
+}
+
+.habit-add-btn {
+  margin-top: 8px;
+}
+
+.card > .section-head {
+  margin-top: 0;
+}
+
+/* On phones the two Home columns are only wrappers, so the page keeps
+   its single column and the same gaps as before. */
+.home-col-main,
+.home-col-side {
+  display: contents;
+}
+
+/* Glance sits right under the hero on phones. */
+.screen.home > .hero {
+  order: -2;
+}
+
+.screen.home .glance-card {
+  order: -1;
+}
+
+/* Desktop tables are hidden on phones; the card rows show instead. */
+.desktop-table-card,
+.report-habits-table,
+.report-routines-table {
   display: none;
 }
+
+.report-mobile-habits {
+  display: grid;
+  gap: 4px;
+}
+
+.report-mobile-routines {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ===========================================================================
+   Website shell (900px and up)
+=========================================================================== */
 
 @media (min-width: 900px) {
-  body {
-    background: var(--bg-shell);
+  :root {
+    --desk-bg: #f2f4f2;
   }
 
-  /* ---------- page ---------- */
+  [data-theme='dark'] {
+    --desk-bg: #021110;
+  }
+
+  body {
+    background: var(--desk-bg);
+  }
+
+  /* ---------- frame ---------- */
 
   .app {
-    max-width: 1220px;
-    padding: 0 28px 56px 300px;
+    max-width: 1600px;
+    padding: 0 36px 64px 316px;
     background: transparent;
     box-shadow: none;
   }
 
-  /* ---------- side menu ---------- */
+  /* ---------- side panel ---------- */
 
   .sidebar {
     position: fixed;
-    top: 0;
-    left: max(0px, calc(50% - 610px));
+    top: 20px;
+    left: max(20px, calc(50% - 780px));
     z-index: 50;
     display: flex;
     flex-direction: column;
-    width: 272px;
-    height: 100dvh;
-    padding: 20px 14px 14px;
+    width: 248px;
+    height: calc(100dvh - 40px);
+    padding: 16px 14px 14px;
     overflow: hidden;
-    border-right: 1px solid var(--line);
-    background: color-mix(in srgb, var(--surface) 84%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface) 94%, var(--teal) 6%),
+      var(--surface) 46%
+    );
+    box-shadow: 0 22px 46px -28px rgba(6, 50, 49, 0.5), 0 2px 6px rgba(6, 50, 49, 0.04);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  [data-theme='dark'] .sidebar {
+    box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.65);
   }
 
   .brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 8px 16px;
+    padding: 2px 6px 14px;
   }
 
   .brand-mark {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 12px;
-    background: var(--primary);
-    color: var(--on-primary);
+    background: linear-gradient(140deg, #0b423c, #063231);
+    color: var(--accent);
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.5px;
+    box-shadow: 0 8px 16px -8px rgba(6, 50, 49, 0.6);
     flex: 0 0 auto;
   }
 
   .brand-text b {
     display: block;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     letter-spacing: -0.2px;
   }
@@ -85,32 +249,44 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    flex: 0 0 auto;
     width: 100%;
-    height: 40px;
+    height: 38px;
     padding: 0 12px;
     margin-bottom: 6px;
-    border: 0;
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: var(--chip);
+    background: var(--surface);
     color: var(--ink-2);
     font-size: 13px;
     font-weight: 600;
     text-align: left;
     cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
   }
 
   .side-search:hover {
-    background: var(--primary-soft);
+    border-color: var(--line-strong);
     color: var(--ink);
   }
 
-  /* The menu scrolls, the brand and the footer stay put. */
+  .side-kbd {
+    margin-left: auto;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--chip);
+    color: var(--ink-3);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  /* The section list scrolls; the footer stays at the bottom of the panel. */
   .side-scroll {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
+    margin: 0;
+    padding: 0;
     overflow-y: auto;
-    margin: 0 -6px;
-    padding: 0 6px;
     scrollbar-width: thin;
   }
 
@@ -123,12 +299,8 @@
     background: var(--line-strong);
   }
 
-  .side-group {
-    margin-top: 6px;
-  }
-
   .side-label {
-    padding: 12px 12px 6px;
+    padding: 8px 10px 4px;
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.9px;
@@ -140,21 +312,28 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 40px;
-    padding: 0 12px;
+    height: 42px;
     margin-bottom: 2px;
+    padding: 0 12px;
     border-radius: 12px;
     color: var(--ink-2);
     font-size: 13.5px;
     font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease;
   }
 
   .sideitem:hover {
-    background: var(--primary-soft);
+    background: var(--chip);
     color: var(--ink);
   }
 
   .sideitem.on {
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: 0 10px 20px -12px rgba(6, 50, 49, 0.7);
+  }
+
+  .sideitem.on:hover {
     background: var(--primary);
     color: var(--on-primary);
   }
@@ -165,59 +344,228 @@
     box-shadow: none;
   }
 
+  .sideitem.on .nav-dot {
+    background: var(--accent);
+  }
+
   .side-foot {
-    margin-top: 10px;
-    padding: 12px 12px 4px;
+    display: grid;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-top: 0;
+    padding: 10px 2px 0;
     border-top: 1px solid var(--line);
     font-size: 11px;
     line-height: 1.5;
     color: var(--ink-3);
   }
 
-  /* ---------- title bar and content ---------- */
+  .side-settings {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .side-settings.on,
+  .side-settings.on:hover {
+    background: var(--chip);
+    color: var(--ink);
+    box-shadow: none;
+  }
+
+  .side-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .side-account:hover {
+    border-color: var(--line-strong);
+  }
+
+  .side-avatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--teal-soft);
+    color: var(--teal);
+    font-size: 12px;
+    font-weight: 700;
+    flex: 0 0 auto;
+  }
+
+  .side-account-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .side-account-text b {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .side-account-text span {
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  .side-ver {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+
+  /* Brighter small text on the dark panel, for a safer contrast ratio. */
+  [data-theme='dark'] .sidebar .side-label,
+  [data-theme='dark'] .sidebar .side-ver,
+  [data-theme='dark'] .sidebar .side-account-text span {
+    color: var(--ink-2);
+  }
+
+  /* ---------- title bar and section tabs ---------- */
+
+  .topbar {
+    position: sticky;
+    top: -1px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    min-height: 0;
+    padding: 20px 0 10px;
+    background: var(--desk-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 
   .topbar-home {
     display: flex;
   }
 
-  /* Solid title-bar background: no 1 px gap shows while the page scrolls. */
-  .topbar {
-    top: -1px;
-    min-height: 0;
-    padding: 18px 0 8px;
-    background: var(--bg-shell);
-    align-items: center;
+  .topbar-row {
+    gap: 12px;
   }
 
   .topbar-title {
-    font-size: 25px;
+    flex: 1;
+    padding: 0;
+    font-size: 28px;
     font-weight: 600;
     line-height: 1.2;
-    padding: 0;
+    letter-spacing: -0.5px;
   }
 
   .topbar-sub {
-    font-size: 12px;
-    margin-top: 2px;
+    margin-top: 3px;
+    font-size: 13px;
   }
 
-  .topbar .icon-btn {
-    margin-left: 0;
+  /* Search and My Self already sit in the side panel. */
+  .topbar-row > .icon-btn {
+    display: none;
   }
+
+  .topbar-action {
+    display: inline-flex;
+    flex: 0 0 auto;
+  }
+
+  .sectabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface) 55%, var(--desk-bg));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sectabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sectab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 12px;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .sectab:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--surface) 65%, transparent);
+  }
+
+  .sectab.on {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  }
+
+  .sectab.on svg {
+    color: var(--teal);
+  }
+
+  [data-theme='dark'] .sectab.on {
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+
+  /* ---------- content ---------- */
 
   main {
     min-height: 55dvh;
   }
 
   .screen {
-    max-width: 880px;
-    padding: 14px 0 40px;
-    gap: 16px;
+    max-width: none;
+    padding: 16px 0 56px;
+    gap: 20px;
     animation: none;
+  }
+
+  .card {
+    border-radius: 18px;
+    box-shadow: none;
+  }
+
+  .card:hover {
+    border-color: var(--line-strong);
   }
 
   .section-title {
     font-size: 12px;
+  }
+
+  .hero {
+    padding: 24px 26px;
+    border-radius: 24px;
+  }
+
+  .hero-stats {
+    max-width: 560px;
   }
 
   /* The title bar already has search and profile, so the hero needs no repeat. */
@@ -225,7 +573,10 @@
     display: none;
   }
 
-  /* The wide screens use lists and grids instead of a phone column. */
+  .segmented {
+    max-width: 460px;
+  }
+
   .catgrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
@@ -234,10 +585,6 @@
   .quick-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-  }
-
-  .card:hover {
-    border-color: var(--line-strong);
   }
 
   /* Rows lift on hover, like the phone's tap. */
@@ -256,18 +603,12 @@
     box-shadow: var(--shadow-sm);
   }
 
-  /* ---------- floating button and bottom bar ---------- */
+  /* ---------- floating button, bottom bar and dialogs ---------- */
 
-  .bottomnav {
+  .bottomnav,
+  .fab {
     display: none;
   }
-
-  .fab {
-    right: max(28px, calc(50% - 582px));
-    bottom: 28px;
-  }
-
-  /* ---------- dialogs: centre them like a website modal ---------- */
 
   .sheet {
     top: 50%;
@@ -275,7 +616,7 @@
     transform: translate(-50%, -50%);
     max-width: 540px;
     max-height: 84dvh;
-    border-radius: 22px;
+    border-radius: 24px;
     box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
     animation: fade-in 0.16s ease;
   }
@@ -291,57 +632,26 @@
   .toasts {
     bottom: 28px;
   }
-}
 
-/* Five board columns fit side by side on a wide screen. */
-@media (min-width: 1200px) {
-  .board {
-    grid-auto-columns: minmax(0, 1fr);
+  .screen .btn-block {
+    width: auto;
+    min-width: 200px;
+    justify-self: start;
   }
 
-  /* Documents get a real grid instead of the two phone columns. */
-  .doc-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Cards in the settings grid: buttons keep their own width. */
+  .screen.settings .card > .btn {
+    justify-self: start;
+    min-width: 200px;
   }
 
-  .doc-thumb {
-    height: 72px;
+  /* Sheets keep their full-width footer buttons. */
+  .sheet .btn-block {
+    width: 100%;
   }
 
-  /* Lists can use the room on a wide screen. */
-  .screen .list {
-    gap: 6px;
-  }
+  /* ---------- desktop tables ---------- */
 
-  .screen .row {
-    padding: 10px 14px;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Desktop tables (900px and up only). Phones keep the card rows.
-   The mobile row lists hide here; the real <table> shows.
---------------------------------------------------------------------------- */
-
-.desktop-table-card,
-.report-habits-table,
-.report-routines-table {
-  display: none;
-}
-
-/* Phone-only Report rows; their desktop form is the table below. */
-.report-mobile-habits {
-  display: grid;
-  gap: 4px;
-}
-
-.report-mobile-routines {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-@media (min-width: 900px) {
   .data-table {
     width: 100%;
     border-collapse: collapse;
@@ -421,5 +731,356 @@
   .report-habits-table,
   .report-routines-table {
     display: table;
+  }
+}
+
+/* Five board columns and wider grids on large screens. */
+@media (min-width: 1200px) {
+  .board {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .doc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc-thumb {
+    height: 72px;
+  }
+
+  .screen .list {
+    gap: 6px;
+  }
+
+  .screen .row {
+    padding: 10px 14px;
+  }
+}
+
+/* ===========================================================================
+   Wide dashboards (1100px and up)
+=========================================================================== */
+
+@media (min-width: 1100px) {
+  /* ---------- Home: a dashboard that fills one screen ---------- */
+
+  /* The shell locks to the window height, so the page itself never scrolls. */
+  body.is-home .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  body.is-home .topbar {
+    position: static;
+    flex: 0 0 auto;
+  }
+
+  body.is-home main {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .screen.home {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px 20px;
+    max-width: none;
+  }
+
+  body.is-home .screen.home {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 14px 0 18px;
+    overflow: hidden;
+  }
+
+  /* Compact hero: greeting on the left, day progress on the right. */
+  .screen.home > .hero {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 14px 22px;
+  }
+
+  .screen.home > .hero > .hero-top:first-child {
+    display: none;
+  }
+
+  .screen.home > .hero > .hero-top:nth-child(2) {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .screen.home > .hero > .hero-stats {
+    grid-column: 1;
+    margin-top: 8px;
+    max-width: 420px;
+  }
+
+  .screen.home > .hero > div:last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 220px;
+    margin-top: 0;
+  }
+
+  .screen.home > .home-col-main {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .screen.home > .home-col-side {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+  }
+
+  /* Duplicate and secondary blocks stay on the phone; the desktop has tabs
+     and full pages for them. */
+  .screen.home .home-more {
+    display: none;
+  }
+
+  .screen.home .bannerrow {
+    max-width: none;
+  }
+
+  .screen.home .home-col-side > .card {
+    flex: 0 0 auto;
+    padding: 11px 14px;
+  }
+
+  .screen.home .home-col-side > .glance-card {
+    padding: 11px 14px;
+  }
+
+  .screen.home .glance-card .stat {
+    padding: 8px;
+  }
+
+  .screen.home .glance-card .stat b {
+    font-size: 18px;
+  }
+
+  /* Quick capture: one row on a wide screen. */
+  .screen.home .quick-capture {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 0 auto;
+    padding: 12px 14px;
+  }
+
+  .screen.home .quick-capture > .section-head {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  .screen.home .quick-capture > .section-head .tiny {
+    display: none;
+  }
+
+  .screen.home .quick-capture-row {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .screen.home .quick-capture .input {
+    min-height: 42px;
+  }
+
+  [data-theme='dark'] .screen.home .quick-capture .input::placeholder {
+    color: var(--ink-2);
+  }
+
+  .screen.home .home-col-main > .card:not(.today-card):not(.quick-capture) {
+    flex: 0 0 auto;
+    padding: 12px 16px;
+  }
+
+  /* The Today list takes the rest of the column and scrolls inside its card. */
+  .screen.home .today-card {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .screen.home .today-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 8px -4px 0;
+    padding: 0 4px 2px;
+    scrollbar-width: thin;
+  }
+
+  .screen.home .today-list > .btn {
+    align-self: flex-start;
+  }
+
+  /* A calm, centred empty state instead of a tall blank card. */
+  .screen.home .today-list.is-empty {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .screen.home .today-list.is-empty > .btn {
+    align-self: center;
+  }
+
+  [data-theme='dark'] .screen.home .today-list.is-empty .tiny {
+    color: var(--ink-2);
+  }
+
+  /* Category tiles sit in a card on the side column. */
+  .screen.home .home-col-side .catgrid {
+    margin-top: 0;
+    padding: 10px;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+  }
+
+  .screen.home .catcard {
+    height: 56px;
+    border-color: transparent;
+    border-radius: 18px;
+    background: var(--chip);
+  }
+
+  .screen.home .catcard:hover {
+    border-color: var(--line-strong);
+  }
+
+  .screen.home .catcard.on {
+    background: var(--surface-2);
+    border-color: var(--primary);
+  }
+
+  .screen.home .home-col-side .panel {
+    margin-top: 0;
+  }
+
+  .screen.home .home-col-side .weekstrip {
+    margin-top: 2px;
+  }
+
+  .screen.home .home-habits .habitpills {
+    margin-top: 6px;
+  }
+
+  /* ---------- Khata: list + sticky summary ---------- */
+
+  .screen.khata {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+    align-items: start;
+    gap: 16px 20px;
+    max-width: none;
+  }
+
+  .screen.khata > .khata-side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 148px;
+  }
+
+  .screen.khata > .khata-search {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .screen.khata > .khata-list-col {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  /* ---------- Settings: two columns of cards ---------- */
+
+  .screen.settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px 20px;
+    max-width: none;
+  }
+
+  .screen.settings > * {
+    min-width: 0;
+  }
+
+  .screen.settings .btn-block {
+    min-width: 220px;
+  }
+}
+
+/* Short laptop screens: trim the header, hero and side column so Home still fits. */
+@media (min-width: 1100px) and (max-height: 800px) {
+  .topbar {
+    gap: 8px;
+    padding: 12px 0 8px;
+  }
+
+  .topbar-title {
+    font-size: 25px;
+  }
+
+  body.is-home .screen.home {
+    gap: 12px 20px;
+    padding: 10px 0 12px;
+  }
+
+  .screen.home > .hero {
+    padding: 10px 20px;
+  }
+
+  .screen.home > .hero .hero-eyebrow {
+    display: none;
+  }
+
+  .screen.home > .home-col-main,
+  .screen.home > .home-col-side {
+    gap: 12px;
+  }
+
+  .screen.home .catcard {
+    height: 54px;
+  }
+
+  .screen.home .home-habits {
+    display: none;
   }
 }

@@ -6,6 +6,7 @@ import { relativeTime } from '../lib/dates'
 import { markdownToHtml, notePreview } from '../lib/markdown'
 import { newId, remove, searchMatch, upsert } from '../lib/util'
 import { pushTrash } from '../lib/trash'
+import { usePageAction } from '../lib/pageAction'
 import type { Note } from '../types'
 
 function blank(): Note {
@@ -35,6 +36,8 @@ export default function Notes() {
   const [tag, setTag] = useState('')
   const [editing, setEditing] = useState<Note | null>(null)
   const [shown, setShown] = useState(20)
+
+  usePageAction({ label: 'New note', icon: 'plus', onClick: () => setEditing(blank()) })
 
   const allTags = useMemo(() => {
     const seen = new Set<string>()

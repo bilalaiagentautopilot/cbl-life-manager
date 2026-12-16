@@ -17,6 +17,7 @@ import {
   timeLabel,
   todayKey,
 } from '../lib/dates'
+import { usePageAction } from '../lib/pageAction'
 import type { CalEvent, EventAttachment, Repeat } from '../types'
 
 const REMINDERS = [
@@ -136,6 +137,8 @@ export default function Events() {
     setEditing(null)
     toast('Event deleted')
   }
+
+  usePageAction({ label: 'New event', icon: 'plus', onClick: () => setEditing(blank(selected)) })
 
   return (
     <div className="screen">

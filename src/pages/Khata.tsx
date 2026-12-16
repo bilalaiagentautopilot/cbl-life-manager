@@ -8,6 +8,7 @@ import { daysBetween, relDay, todayKey } from '../lib/dates'
 import { formatMoney, newId, remove, upsert } from '../lib/util'
 import { pushTrash } from '../lib/trash'
 import { khataText, normalizePhone, personTotals, signed, smsUrl, whatsappUrl } from '../lib/khata'
+import { usePageAction } from '../lib/pageAction'
 import type { KhataEntry, KhataKind } from '../types'
 
 const KINDS: { value: KhataKind; label: string; hint: string }[] = [
@@ -40,6 +41,8 @@ export default function Khata() {
   const [openPerson, setOpenPerson] = useState<string | null>(null)
   const [editing, setEditing] = useState<KhataEntry | null>(null)
   const [shown, setShown] = useState(20)
+
+  usePageAction({ label: 'Add entry', icon: 'plus', onClick: () => setEditing(blank()) })
 
   const people = useMemo(() => personTotals(state.khata), [state.khata])
   const [attachment, setAttachment] = useState<File | null>(null)
@@ -142,8 +145,8 @@ export default function Khata() {
   }
 
   return (
-    <div className="screen">
-      <div className="card" style={{ display: 'grid', gap: 14 }}>
+    <div className="screen khata">
+      <div className="card khata-side" style={{ display: 'grid', gap: 14 }}>
         <div>
           <p className="section-title">Net balance</p>
           <p
@@ -201,7 +204,7 @@ export default function Khata() {
         </button>
       </div>
 
-      <div style={{ position: 'relative' }}>
+      <div className="khata-search" style={{ position: 'relative' }}>
         <span style={{ position: 'absolute', left: 14, top: 14, color: 'var(--ink-3)' }}>
           <Icon name="search" size={18} />
         </span>
@@ -216,7 +219,7 @@ export default function Khata() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="card">
+        <div className="card khata-list-col">
           <Empty
             icon="wallet"
             title={query ? 'No person found' : 'Khata is empty'}
@@ -234,7 +237,7 @@ export default function Khata() {
         </div>
       ) : (
         <>
-        <div className="list khata-people-mobile">
+        <div className="list khata-people-mobile khata-list-col">
           {visible.map((person) => {
             const overdue = person.due && person.due <= todayKey() && person.balance !== 0
             return (
@@ -265,7 +268,7 @@ export default function Khata() {
           <ShowMoreButton left={filtered.length - visible.length} onMore={() => setShown((count) => count + 20)} />
         </div>
 
-        <div className="card desktop-table-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="card desktop-table-card khata-list-col" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ overflowX: 'auto' }}>
           <table className="data-table data-table-clickable">
             <thead>

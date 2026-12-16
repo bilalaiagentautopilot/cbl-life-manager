@@ -30,8 +30,14 @@ The layout follows the screen, not the device name:
 
 - **Phone (under 900px):** the APK shell. Header on top, fixed bottom bar with the five tabs, safe-area
   padding for notches, full-width cards, sheets that slide up from the bottom, floating add button.
-- **Laptop and desktop (900px and up):** a website shell. A left side menu with all screens, a page
-  title area, wider content column, dialogs that open in the middle, no bottom bar.
+- **Laptop and desktop (900px and up):** a website shell. A full-height floating side panel in the
+  corner holds the four sections (Daily, Plan, Money, You), Settings and the account card. The pages
+  inside the open section sit in the top bar as tabs — in Money these are Khata, Expenses, Statement
+  and Monthly Report. The page title bar also holds the screen's main action; dialogs open in the
+  middle, and there is no bottom bar and no floating button. Pages use the full width beside the
+  panel. From 1100px and up, Home is a dashboard that fits one screen (the page does not scroll; the
+  Today list scrolls inside its card), Khata keeps the balance beside the people list, and Settings
+  shows its cards in two columns.
 
 Both shells share the same pages, data and colours. Only `src/desktop.css` changes the shell on wide
 screens; the phone styles stay in `src/styles.css` and `src/android.css`.
@@ -131,7 +137,7 @@ service cloud.firestore {
 }
 ```
 
-Sync is last-write-wins per collection (`users/{uid}/data/{tasks|notes|events|work|khata|folders|docs|expiry|rescue|letters|goals|profile}`).
+Sync merges one item at a time, so two devices that each add or edit a row keep both; the newer copy of the same row wins (`users/{uid}/data/{tasks|notes|events|work|khata|expenses|folders|docs|expiry|rescue|letters|goals|profile}`).
 Document metadata syncs; the file blobs themselves stay on the device and travel only through a
 Drive/JSON backup. Firestore free tier (Spark): 1 GiB stored, 50k reads, 20k writes and 20k deletes
 per day — far above what one person's daily use needs.
@@ -140,8 +146,10 @@ per day — far above what one person's daily use needs.
 
 Settings → **Save to Drive** writes a single `cbl-life-backup.json` into the private
 `appDataFolder` of the signed-in Gmail account, including document files under 8 MB each. **Restore**
-reads it back on any device with the same account. The access token is kept in memory only, so the
-browser asks again after a reload or when the token expires.
+reads it back on any device with the same account. After the first sign-in, a backup is also saved
+automatically when the last one is a day old or older. The access token is kept in memory only, so
+the browser asks again after a reload or when the token expires. If the browser blocks the sign-in
+popup, the app falls back to a full-page redirect.
 
 ## Honest limits of the web version
 

@@ -72,15 +72,63 @@ function toCloudUser(user: any): CloudUser {
   }
 }
 
-export async function signInWithGoogle(): Promise<{ user: CloudUser; accessToken: string }> {
+export type SignInResult =
+  | { status: 'done'; user: CloudUser; accessToken: string }
+  | { status: 'redirecting' }
+
+export async function signInWithGoogle(): Promise<SignInResult> {
   const { auth } = await firebase()
-  const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth')
+  const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await import('firebase/auth')
   const provider = new GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
   provider.addScope('https://www.googleapis.com/auth/drive.appdata')
-  const result = await signInWithPopup(auth, provider)
+  try {
+    const result = await signInWithPopup(auth, provider)
+    const credential = GoogleAuthProvider.credentialFromResult(result)
+    return {
+      status: 'done',
+      user: toCloudUser(result.user),
+      accessToken: credential?.accessToken ?? '',
+    }
+  } catch (error) {
+    const code = (error as { code?: string })?.code ?? ''
+    // Some browsers and installed apps block popups. A full-page redirect still works.
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      code === 'auth/web-storage-unsupported'
+    ) {
+      await signInWithRedirect(auth, provider)
+      return { status: 'redirecting' }
+    }
+    throw error
+  }
+}
+
+/** Reads the answer when Google sends the user back from a redirect sign-in. */
+export async function completeGoogleRedirect(): Promise<{
+  user: CloudUser
+  accessToken: string
+} | null> {
+  if (!firebaseConfigured) return null
+  const { auth } = await firebase()
+  const { GoogleAuthProvider, getRedirectResult } = await import('firebase/auth')
+  const result = await getRedirectResult(auth)
+  if (!result) return null
   const credential = GoogleAuthProvider.credentialFromResult(result)
   return { user: toCloudUser(result.user), accessToken: credential?.accessToken ?? '' }
+}
+
+/** One short line for the toast, instead of the long Firebase error text. */
+export function signInMessage(error: unknown): string {
+  const code = (error as { code?: string })?.code ?? ''
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Sign-in was closed'
+  }
+  if (code === 'auth/network-request-failed') return 'No internet connection'
+  if (code === 'auth/unauthorized-domain') return 'This site is not allowed for sign-in yet'
+  if (error instanceof Error && error.message.includes('not configured')) return 'Cloud is not set up yet'
+  return error instanceof Error ? error.message : 'Sign-in failed'
 }
 
 export async function signOutCloud(): Promise<void> {

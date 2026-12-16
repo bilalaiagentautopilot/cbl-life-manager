@@ -13,6 +13,7 @@ import { VoiceMemoSheet, QrSheet, OcrSheet } from '../components/self/sheets'
 import { EXPIRY_KINDS, RESCUE_KINDS, blankExpiry, blankLetter, blankRescue, dayOf } from '../components/self/helpers'
 import { FileManager } from '../components/FileManager'
 import { visibleDocCount } from '../lib/folderLock'
+import { usePageAction } from '../lib/pageAction'
 import Notes from './Notes'
 import Khata from './Khata'
 
@@ -115,6 +116,16 @@ export default function Self() {
   const [qrOpen, setQrOpen] = useState(false)
   const [ocrOpen, setOcrOpen] = useState(false)
   const formRef = useRef<HTMLDivElement | null>(null)
+
+  usePageAction(
+    tab === 'expiry'
+      ? { label: 'Add date', icon: 'plus', onClick: () => setExpiryEditing(blankExpiry()) }
+      : tab === 'family'
+        ? { label: 'Add family info', icon: 'plus', onClick: () => setRescueEditing(blankRescue('contact')) }
+        : tab === 'letters'
+          ? { label: 'Write a letter', icon: 'plus', onClick: () => setLetterEditing(blankLetter()) }
+          : null,
+  )
 
   const profile = state.profile
   const name = profile.name || state.settings.displayName || 'Guest User'

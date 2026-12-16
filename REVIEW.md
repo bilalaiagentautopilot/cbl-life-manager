@@ -604,3 +604,101 @@ Folder PIN needs a real set-and-open check with a file in the folder.
 Device unlock was not tried on a real fingerprint reader; only the code path that
 hides the button is visible in a desktop browser without one. OCR still needs
 `VITE_OCR_KEY`. The WhatsApp share of an image or PDF was not tried on a phone.
+
+## 16. Round 16 — desktop website shell v2, Drive and sign-in fixes
+
+### Desktop look
+
+- **Calmer page.** Neutral background, cards without heavy shadows, 28px page title,
+  the screen's subtitle under it, and the main action on the right of the title bar
+  ("Quick add", "New task", "Add entry", "New note" …). The two round icons are gone
+  on desktop because the side menu already has Search and My Self.
+- **Side menu fits.** Tighter rows, group labels and footer. Settings is pinned above
+  the account card, so a 768px-tall laptop screen never hides it. The account card
+  shows "Local only" or the signed-in Google name and opens Settings.
+- **No floating button on desktop.** Every screen that had one now puts its main
+  action in the title bar (`src/lib/pageAction.ts`). The phone keeps the FAB.
+- **Two-column dashboards from 1100px.** Home has the main column (Today at a glance,
+  reminders, quick capture, Today list, Events & tasks, Habits) beside the side column
+  (Daily/Weekly/Monthly, the eight cards, week strip, streaks, routine, banners).
+  Khata has the people list beside a sticky balance card. Settings shows its cards in
+  two columns. Below 1100px they stay one column.
+- **Controls sized for a mouse.** Segmented tabs and wide banner rows are capped in
+  width, and buttons inside Settings cards keep their natural width.
+- **Phone unchanged.** The two Home columns are `display: contents` under 900px, so the
+  APK shell keeps the same single column and gaps.
+
+### Sign-in, Drive and backup fixes
+
+- Settings → Cloud sync no longer shows developer setup text. Without Firebase it
+  says cloud is not available on this copy, and the Drive buttons are hidden.
+- "Save to Drive" and "Restore" give a real message when cloud is not set up or
+  sign-in fails, instead of the old "Connect Google first".
+- A Drive backup sets `settings.lastDriveBackupAt`. The Home backup card uses the newer
+  of the file backup and the Drive backup, so it clears after a Drive save.
+- **Daily Drive backup:** after Google sign-in, a backup is saved automatically when
+  the last one is 24 hours old or older. Settings shows the last Drive backup time
+  beside the file backup and snapshot times.
+- **Redirect fallback:** when a browser or installed app blocks the sign-in popup,
+  the app uses a full-page redirect and reads the result on return.
+- README sync text now describes the real per-item merge. `desktop-khata-table.png`
+  moved to `docs/`.
+
+### Checked
+
+`npm run typecheck`, `npm test` (8/8) and `npm run build` pass. Browser at 1440×900
+and 1024×768 on the built site: Home, Khata, Settings and Tasks; the title-bar action
+opened Quick add; phone at 390×844 kept the FAB and single column; dark mode checked
+on Home; Cloud sync card shows the short user text and no Drive buttons.
+
+### Still not tested
+
+Real Google sign-in, Drive backup/restore and the daily auto backup need the Firebase
+and Google Cloud setup (six `VITE_FIREBASE_*` values plus the Drive API and OAuth
+consent screen). Popup-to-redirect fallback was not tried on a real iPhone.
+
+## 17. Round 17 — one-screen Home, section tabs and corner side panel
+
+- **Home fits the window on desktop.** From 1100px the Home page is locked to the
+  window height, so the page itself never scrolls. The hero is a compact strip; the
+  Today list takes the rest of the left column and scrolls inside its own card when
+  it has many rows; the right column holds Today at a glance, the eight cards and the
+  week strip. Duplicate blocks (Events & tasks, Habits, Streaks, Routine and the
+  banner rows) stay on the phone, where the full list is expected.
+- **Side panel is a floating card.** The desktop side menu sits in the top-left
+  corner with a rounded border, soft shadow and a short list of four sections:
+  Daily, Plan, Money and You. Settings and the account card sit below them.
+- **Section pages moved to the top bar.** The pages of the open section show as tabs
+  under the page title. In Money the tabs are Khata, Expenses, Statement and Monthly
+  Report. Sub-pages such as Statement or Habit Insights light the right tab.
+- **Phone unchanged.** The side panel and tabs stay hidden under 900px; the bottom
+  bar, single column and Home block order are the same as before.
+- **Checked:** `npm run typecheck`, `npm test` (8/8) and `npm run build` pass. Browser
+  at 1440×900 and 1366×768: Home did not scroll with 18 tasks (the Today list
+  scrolled inside its card); Money showed the four tabs, and Statement lit its own
+  tab; phone at 390×844 kept the old order, bottom bar and no tabs.
+
+## 18. Round 18 — full-page desktop, dark-mode check and CSS cleanup
+
+- **Side panel fills the height.** The desktop side panel is now a full-height
+  floating card (`calc(100dvh - 40px)`) with the footer pinned at the bottom, so the
+  left side no longer stops halfway down the page.
+- **Pages use the full width.** The app frame grew from 1320px to 1600px and the
+  940px cap on `.screen` is gone. Pages other than Home now use all the room beside
+  the side panel.
+- **Home balances both columns.** The Habits card is back on the desktop, in the
+  right column under Today at a glance (hidden on screens shorter than 800px). The
+  right column ends level with the Today card, with no inner scrollbar. The empty
+  Today state is centred instead of sitting in a tall blank card.
+- **Dark-mode check.** Opened the built site in dark mode at 1440×900: Home, the
+  side panel, section tabs and the Khata page. Fixed two contrast items: the active
+  section tab now uses a brighter surface with a visible border, and small footer or
+  label text on the dark panel uses the stronger secondary ink colour. The quick
+  capture placeholder and the empty Today text also use the stronger colour in dark
+  mode.
+- **Code cleanup.** `src/desktop.css` was rewritten as one clean sheet: the old
+  duplicate sidebar and top-bar rules are gone. Home's hero, notices, glance card,
+  start steps and Today list now use classes instead of inline styles.
+- **Checked:** typecheck, tests (8/8) and build pass. Browser: dark mode 1440×900
+  (Home, Khata), light mode 1440×900 and 1366×768 (Home, no page scroll, side column
+  no overflow), phone 390×844 (same order, bottom bar, no tabs).
