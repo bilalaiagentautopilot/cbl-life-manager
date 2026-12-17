@@ -80,8 +80,7 @@ final class PdfExport {
             float[] xs = columnStarts(report);
             for (String[] row : report.rows) {
                 if (y + ROW_HEIGHT > BOTTOM) {
-                    canvas.drawText(report.footer == null ? "" : report.footer,
-                            MARGIN, PAGE_HEIGHT - MARGIN, footPaint);
+                    drawFooter(canvas, report.footer, footPaint, PAGE_HEIGHT - MARGIN);
                     document.finishPage(page);
                     pageNumber++;
                     page = document.startPage(info(pageNumber));
@@ -91,6 +90,13 @@ final class PdfExport {
                     y += 16;
                     y = drawHeader(canvas, report, headPaint, rulePaint, y);
                 }
+                if (row.length == 1) {
+                    // A one-cell row is a section heading, so it spans the whole table width.
+                    canvas.drawText(fit(row[0], headPaint, PAGE_WIDTH - 2f * MARGIN),
+                            MARGIN, y, headPaint);
+                    y += ROW_HEIGHT;
+                    continue;
+                }
                 for (int c = 0; c < row.length && c < xs.length; c++) {
                     String text = fit(row[c], cellPaint, columnWidth(report, c));
                     canvas.drawText(text, xs[c], y, cellPaint);
@@ -99,10 +105,7 @@ final class PdfExport {
                 canvas.drawLine(MARGIN, y - 14, PAGE_WIDTH - MARGIN, y - 14, rulePaint);
             }
 
-            if (report.footer != null && !report.footer.isEmpty()) {
-                canvas.drawText(report.footer, MARGIN, Math.min(y + 14, PAGE_HEIGHT - MARGIN),
-                        footPaint);
-            }
+            drawFooter(canvas, report.footer, footPaint, y + 14);
             document.finishPage(page);
             page = null;
 
@@ -128,6 +131,19 @@ final class PdfExport {
                 } catch (IOException ignored) {
                 }
             }
+        }
+    }
+
+    /** The footer may hold several lines; newlines draw on separate lines above the bottom margin. */
+    private static void drawFooter(Canvas canvas, String footer, Paint paint, int y) {
+        if (footer == null || footer.isEmpty()) {
+            return;
+        }
+        String[] lines = footer.split("\n");
+        int lineHeight = 12;
+        int top = Math.min(y, PAGE_HEIGHT - MARGIN - lineHeight * (lines.length - 1));
+        for (int i = 0; i < lines.length; i++) {
+            canvas.drawText(lines[i], MARGIN, top + i * lineHeight, paint);
         }
     }
 

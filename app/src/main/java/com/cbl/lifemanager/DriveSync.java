@@ -155,6 +155,15 @@ public final class DriveSync {
                         String downloadUrl = "https://www.googleapis.com/drive/v3/files/"
                                 + fileId + "?alt=media";
                         String downloaded = Google.get(downloadUrl, token);
+                        if (!BackupStore.fitsLimit(downloaded)) {
+                            // Do not try to open a huge file on a phone; say why instead.
+                            String message = tooLargeToOpenMessage();
+                            prefs(appContext).edit()
+                                    .putString(KEY_DRIVE_LAST_STATUS, message)
+                                    .apply();
+                            notifySync(callback, false, message);
+                            return;
+                        }
                         String downloadedJson = decryptCloud(appContext, downloaded);
                         if (downloadedJson == null) {
                             // Locked cloud file and no working password on this phone.
@@ -264,11 +273,26 @@ public final class DriveSync {
                         DrivePassword.save(appContext, typed);
                     }
 
+                    String json = Store.exportJson(appContext);
+                    if (!BackupStore.fitsLimit(json)
+                            || BackupStore.lockedSize(BackupStore.utf8Bytes(json))
+                                    > BackupStore.MAX_BACKUP_BYTES) {
+                        // Same limit as import: never upload a backup the app cannot open.
+                        // Checked before encrypting so 40+ MB is not copied in memory for nothing.
+                        Arrays.fill(drivePassword, '\0');
+                        failSync(appContext, callback, tooLargeForDriveMessage());
+                        return;
+                    }
                     String locked;
                     try {
-                        locked = EncryptedBackup.encrypt(Store.exportJson(appContext), drivePassword);
+                        locked = EncryptedBackup.encrypt(json, drivePassword);
                     } finally {
                         Arrays.fill(drivePassword, '\0');
+                    }
+                    if (!BackupStore.fitsLimit(locked)) {
+                        // Safety net in case the estimate and the locked size ever differ.
+                        failSync(appContext, callback, tooLargeForDriveMessage());
+                        return;
                     }
                     byte[] payload = locked.getBytes(StandardCharsets.UTF_8);
 
@@ -355,6 +379,10 @@ public final class DriveSync {
                     String downloadUrl = "https://www.googleapis.com/drive/v3/files/"
                             + fileId + "?alt=media";
                     String downloaded = Google.get(downloadUrl, token);
+                    if (!BackupStore.fitsLimit(downloaded)) {
+                        notifyRestore(callback, false, tooLargeToOpenMessage());
+                        return;
+                    }
                     char[] drivePassword = typedPassword != null ? typedPassword : DrivePassword.load(appContext);
                     String downloadedJson = decryptCloud(downloaded, drivePassword);
                     if (downloadedJson == null) {
@@ -415,6 +443,18 @@ public final class DriveSync {
             Warn.log("DriveSync.decryptCloud", e);
             return null;
         }
+    }
+
+    /** Clear message when the backup grew past the shared BackupStore size limit. */
+    private static String tooLargeForDriveMessage() {
+        return "Backup is too large for Drive sync. Limit is "
+                + (BackupStore.MAX_BACKUP_BYTES / (1024L * 1024L))
+                + " MB. Remove some attachments.";
+    }
+
+    private static String tooLargeToOpenMessage() {
+        return "Drive backup is too large to open. Limit is "
+                + (BackupStore.MAX_BACKUP_BYTES / (1024L * 1024L)) + " MB.";
     }
 
     private static void failSync(Context appContext, SyncCallback callback, String message) {

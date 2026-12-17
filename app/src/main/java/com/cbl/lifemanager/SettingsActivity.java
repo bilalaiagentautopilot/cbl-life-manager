@@ -40,7 +40,8 @@ public class SettingsActivity extends Activity {
     private static final int REQ_IMPORT_ICS = 303;
     private static final int REQ_IMPORT_BACKUP = 304;
     private static final long MAX_ICS_BYTES = 5L * 1024L * 1024L;
-    private static final long MAX_BACKUP_BYTES = 40L * 1024L * 1024L;
+    /** Same limit as the backup writer and Drive sync use; see BackupStore.MAX_BACKUP_BYTES. */
+    private static final long MAX_BACKUP_BYTES = BackupStore.MAX_BACKUP_BYTES;
 
     private EditText settingsName;
     private LinearLayout snapshotsList;
@@ -71,6 +72,8 @@ public class SettingsActivity extends Activity {
     private TextView currencyFormatState;
     /** Held between the password prompt and the file picker coming back. */
     private char[] exportPassword;
+    /** The checked backup JSON, held from the Export tap until the file picker returns. */
+    private String pendingBackupJson;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -362,6 +365,23 @@ public class SettingsActivity extends Activity {
      * the file still opens on a new phone. A keystore key would not survive a phone change.
      */
     private void exportEncryptedBackup() {
+        String json;
+        try {
+            json = Store.exportJson(this);
+        } catch (RuntimeException e) {
+            Warn.log("SettingsActivity.exportEncryptedBackup", e);
+            Toast.makeText(this, R.string.backup_export_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        // Check before the password prompt and the file picker: an oversized backup must
+        // not leave an empty file behind after the picker creates the document.
+        if (!BackupStore.fitsLimit(json)
+                || BackupStore.lockedSize(BackupStore.utf8Bytes(json))
+                        > BackupStore.MAX_BACKUP_BYTES) {
+            showBackupTooLarge(R.string.backup_too_large_export);
+            return;
+        }
+        pendingBackupJson = json;
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setHint(R.string.backup_password_hint);
@@ -398,7 +418,12 @@ public class SettingsActivity extends Activity {
                         startActivityForResult(intent, REQ_EXPORT);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        pendingBackupJson = null;
+                    }
+                })
                 .show();
     }
 
@@ -429,6 +454,10 @@ public class SettingsActivity extends Activity {
                     public void onClick(DialogInterface dialog, int which) {
                         String raw = input.getText().toString().trim();
                         if (raw.isEmpty()) {
+                            return;
+                        }
+                        if (!BackupStore.fitsLimit(raw)) {
+                            showBackupTooLarge(R.string.backup_too_large_import);
                             return;
                         }
                         char[] pass = password.getText().toString().toCharArray();
@@ -1125,6 +1154,7 @@ public class SettingsActivity extends Activity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             if (requestCode == REQ_EXPORT) {
                 forgetExportPassword();
+                pendingBackupJson = null;
             }
             return;
         }
@@ -1145,14 +1175,27 @@ public class SettingsActivity extends Activity {
     private void writeEncryptedBackup(Uri uri) {
         char[] password = exportPassword;
         exportPassword = null;
+        String json = pendingBackupJson;
+        pendingBackupJson = null;
+        if (json == null) {
+            json = Store.exportJson(this);
+        }
+        // The backup must stay inside the same limit that import and Drive sync use,
+        // otherwise the app would save a file it can never open again on a phone.
+        if (!BackupStore.fitsLimit(json)) {
+            if (password != null) {
+                java.util.Arrays.fill(password, '\0');
+            }
+            showBackupTooLarge(R.string.backup_too_large_export);
+            return;
+        }
         if (password == null) {
-            writeText(uri, Store.exportJson(this), R.string.settings_exported,
-                    R.string.settings_export_failed);
+            writeText(uri, json, R.string.settings_exported, R.string.settings_export_failed);
             return;
         }
         String locked = null;
         try {
-            locked = EncryptedBackup.encrypt(Store.exportJson(this), password);
+            locked = EncryptedBackup.encrypt(json, password);
         } catch (Exception e) {
             Warn.log("SettingsActivity.writeEncryptedBackup", e);
         } finally {
@@ -1162,7 +1205,19 @@ public class SettingsActivity extends Activity {
             Toast.makeText(this, R.string.backup_export_failed, Toast.LENGTH_LONG).show();
             return;
         }
+        // Locking adds Base64 overhead, so check the locked text as well, not only the JSON.
+        if (!BackupStore.fitsLimit(locked)) {
+            showBackupTooLarge(R.string.backup_too_large_export);
+            return;
+        }
         writeText(uri, locked, R.string.settings_exported, R.string.settings_export_failed);
+    }
+
+    /** One clear message for a backup larger than BackupStore.MAX_BACKUP_BYTES. */
+    private void showBackupTooLarge(int messageRes) {
+        Toast.makeText(this,
+                getString(messageRes, BackupStore.MAX_BACKUP_BYTES / (1024L * 1024L)),
+                Toast.LENGTH_LONG).show();
     }
 
     private void forgetExportPassword() {
@@ -1259,6 +1314,9 @@ public class SettingsActivity extends Activity {
         final String text;
         try {
             text = readFile(uri, MAX_BACKUP_BYTES);
+        } catch (TooLargeException e) {
+            showBackupTooLarge(R.string.backup_too_large_import);
+            return;
         } catch (Exception e) {
             Warn.log("SettingsActivity.askRestore", e);
             Toast.makeText(this, getString(R.string.settings_restore_failed) + " — " + detail(e),
@@ -1426,6 +1484,13 @@ public class SettingsActivity extends Activity {
                 : failure.getClass().getSimpleName() + ": " + message;
     }
 
+    /** The picked file is bigger than the importer is allowed to read. */
+    private static final class TooLargeException extends Exception {
+        TooLargeException() {
+            super("too large");
+        }
+    }
+
     private String readFile(Uri uri, long maxBytes) throws Exception {
         InputStream input = null;
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -1440,7 +1505,7 @@ public class SettingsActivity extends Activity {
             while ((read = input.read(chunk)) != -1) {
                 total += read;
                 if (total > maxBytes) {
-                    throw new Exception("too large");
+                    throw new TooLargeException();
                 }
                 buffer.write(chunk, 0, read);
             }

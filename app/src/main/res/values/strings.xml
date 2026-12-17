@@ -985,6 +985,8 @@
     <string name="backup_import_done">Backup restored and merged</string>
     <string name="backup_import_invalid">That text is not a CBL backup</string>
     <string name="backup_import_wrong_password">Wrong password, or the backup text is damaged</string>
+    <string name="backup_too_large_import">Too large to open (limit %1$d MB). Remove some attachments.</string>
+    <string name="backup_too_large_export">Too large to save (limit %1$d MB). Remove some attachments.</string>
 
     <string name="drive_sync_explainer">Your backup goes to your private Google Drive app folder, locked with your Drive password. Only this app can read it.</string>
     <string name="drive_sync_uploading">Uploading your backup to your private Drive…</string>

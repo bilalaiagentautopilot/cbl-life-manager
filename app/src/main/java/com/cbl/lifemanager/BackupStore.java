@@ -27,6 +27,38 @@ final class BackupStore {
     /** One file larger than this is left out of the backup, so one photo cannot break it. */
     private static final long MAX_ATTACHMENT_BYTES = 5L * 1024L * 1024L;
 
+    /**
+     * Largest backup the app will write, upload or open again, in bytes (40 MB).
+     * Photo and voice files are stored as Base64 inside the backup, so a few of them grow
+     * the file quickly. Export, Drive sync and both import paths share this one limit and
+     * refuse an oversized backup with a clear message, so the app never makes a backup
+     * that it cannot restore on a phone later.
+     */
+    static final long MAX_BACKUP_BYTES = 40L * 1024L * 1024L;
+
+    /** Size of the text written as UTF-8, the same bytes the export or Drive upload would carry. */
+    static long utf8Bytes(String text) {
+        return text == null ? 0
+                : text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    }
+
+    /** True when the text, once written as UTF-8, stays inside the backup size limit. */
+    static boolean fitsLimit(String text) {
+        return text != null && utf8Bytes(text) <= MAX_BACKUP_BYTES;
+    }
+
+    /**
+     * Expected size of the locked text for a plain backup of this many UTF-8 bytes.
+     * Locking adds the Base64 overhead and the short header, so a plain backup that fits
+     * can grow past the limit once locked. Export and Drive sync check this before
+     * encrypting, so an oversized backup is refused with a clear message and does not
+     * spend 40+ MB of memory on encryption it cannot save.
+     */
+    static long lockedSize(long jsonBytes) {
+        long cipherBytes = jsonBytes + 16L; // GCM tag
+        return 4L * ((cipherBytes + 2L) / 3L) + 128L;
+    }
+
     static String exportJson(Context context) {
         Store.ensureMigrated(context);
         JSONObject root = new JSONObject();
@@ -571,8 +603,9 @@ final class BackupStore {
     /**
      * Every file an event attachment points at, plus the profile avatar and standalone
      * voice notes. Each entry keeps only the file's last path segment, because the full
-     * path differs on every phone. Files past the size cap are skipped, not hidden:
-     * the entry carries "skipped" so the restore can drop its dangling path.
+     * path differs on every phone. A file that is missing, empty, too large or unreadable
+     * is left out of the data and marked "skipped": true. The restore then knows there is
+     * no real file behind that entry and must not invent one.
      */
     private static JSONArray collectAttachmentFiles(Context context) {
         JSONArray files = new JSONArray();
@@ -615,15 +648,21 @@ final class BackupStore {
                 }
                 JSONObject item = new JSONObject();
                 item.put("name", name);
-                if (!file.isFile() || file.length() > MAX_ATTACHMENT_BYTES) {
+                if (!file.isFile() || file.length() == 0 || file.length() > MAX_ATTACHMENT_BYTES) {
                     item.put("skipped", true);
                     files.put(item);
                     continue;
                 }
-                item.put("data", android.util.Base64.encodeToString(
-                        readAll(file), android.util.Base64.NO_WRAP));
+                byte[] bytes = readAll(file);
+                if (bytes.length == 0) {
+                    // The file vanished or could not be read after the size check.
+                    item.put("skipped", true);
+                    files.put(item);
+                    continue;
+                }
+                item.put("data", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP));
                 files.put(item);
-            } catch (JSONException | RuntimeException failure) {
+            } catch (JSONException | java.io.IOException | RuntimeException failure) {
                 Warn.log("BackupStore.collectAttachmentFiles.item", failure);
             }
         }
@@ -635,6 +674,11 @@ final class BackupStore {
      * rewrites the matching paths in the stored events, avatar and voice notes, so a
      * restored backup never keeps another phone's absolute paths. Old backups without
      * embedded files keep their local paths untouched.
+     *
+     * A skipped entry was missing, empty or too large when the backup was made and holds
+     * no file data. It is never replaced by an empty placeholder file: a 0-byte photo or
+     * voice note would look real in the event list and then fail to open. Its path is
+     * left alone, so the screen shows its normal "missing attachment" state instead.
      */
     private static void restoreAttachmentFiles(Context context, JSONObject root) {
         JSONArray files = root.optJSONArray("attachmentFiles");
@@ -653,24 +697,25 @@ final class BackupStore {
                 if (name.isEmpty()) {
                     continue;
                 }
+                if (item.optBoolean("skipped", false) || !item.has("data")) {
+                    // No real file data in the backup: do not create anything on disk.
+                    continue;
+                }
+                byte[] bytes = android.util.Base64.decode(
+                        item.optString("data", ""), android.util.Base64.NO_WRAP);
+                if (bytes.length == 0) {
+                    // An empty file is not a photo or a voice note, so do not write one.
+                    continue;
+                }
                 String safeName = name.replace('/', '_').replace('\\', '_');
                 File out = new File(dir, safeName);
-                if (!item.optBoolean("skipped", false) && item.has("data")) {
-                    byte[] bytes = android.util.Base64.decode(
-                            item.optString("data", ""), android.util.Base64.NO_WRAP);
-                    FileOutputStream fos = new FileOutputStream(out);
-                    try {
-                        fos.write(bytes);
-                    } finally {
-                        fos.close();
-                    }
-                    rewritten.put(name, out.getAbsolutePath());
-                } else if (!out.exists()) {
-                    try {
-                        out.createNewFile();
-                    } catch (java.io.IOException ignored) {
-                    }
+                FileOutputStream fos = new FileOutputStream(out);
+                try {
+                    fos.write(bytes);
+                } finally {
+                    fos.close();
                 }
+                rewritten.put(name, out.getAbsolutePath());
             } catch (RuntimeException | java.io.IOException failure) {
                 Warn.log("BackupStore.restoreAttachmentFiles.item", failure);
             }
@@ -728,23 +773,19 @@ final class BackupStore {
         }
     }
 
-    private static byte[] readAll(File file) {
+    /** Reads the whole file; throws so the caller can mark the entry skipped, not empty. */
+    private static byte[] readAll(File file) throws java.io.IOException {
+        FileInputStream in = new FileInputStream(file);
         try {
-            FileInputStream in = new FileInputStream(file);
-            try {
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    out.write(buffer, 0, read);
-                }
-                return out.toByteArray();
-            } finally {
-                in.close();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
             }
-        } catch (java.io.IOException failure) {
-            Warn.log("BackupStore.readAll", failure);
-            return new byte[0];
+            return out.toByteArray();
+        } finally {
+            in.close();
         }
     }
 }
