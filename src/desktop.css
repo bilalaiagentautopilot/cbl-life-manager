@@ -55,6 +55,17 @@
   gap: 10px;
 }
 
+/* Chosen-day details: desktop only, the phone has its own Events & tasks card. */
+.week-day-list {
+  display: none;
+}
+
+/* Calendar column wrappers do nothing on the phone, so its order stays exact. */
+.cal-left,
+.cal-side {
+  display: contents;
+}
+
 .notice-card {
   display: flex;
   align-items: center;
@@ -577,14 +588,100 @@
     max-width: 460px;
   }
 
-  .catgrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-  }
-
   .quick-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  /* Lists become card grids, so a website page does not run one thin row
+     across the whole screen. */
+  .screen > .list:not(.statement-mobile):not(.khata-people-mobile),
+  .screen.tasks-page section .list,
+  .screen.tasks-page .card > .list,
+  .screen.events-page section .list,
+  .screen.search-page section .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+
+  .screen.expenses-page section .list,
+  .screen.expenses-page .card > .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+
+  .screen.calendar-events section .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+
+  .screen.notes-page > div:first-child {
+    max-width: 520px;
+  }
+
+  /* Events: month on the left, chosen-day events on the right. */
+  .screen.events-page:not(.events-all) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 20px;
+    align-items: start;
+  }
+
+  .screen.events-page:not(.events-all) > .form-grid {
+    grid-column: 1 / -1;
+    max-width: 460px;
+  }
+
+  .screen.events-page:not(.events-all) > .card {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .screen.events-page:not(.events-all) > section {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .screen.events-page:not(.events-all) > .btn-block {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  /* Calendar: month on the left, schedule and upcoming events on the right. */
+  .screen.calendar-events {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 16px 20px;
+    align-items: start;
+  }
+
+  .screen.calendar-events > .segmented {
+    grid-column: 1 / -1;
+  }
+
+  .screen.calendar-events > .cal-left,
+  .screen.calendar-events > .cal-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .screen.calendar-events > .cal-left > .card,
+  .screen.calendar-events > .cal-side > .card {
+    margin-top: 0;
+  }
+
+  .screen.calendar-events > .cal-side > .btn-block {
+    justify-self: start;
+    width: auto;
+    align-self: flex-start;
   }
 
   /* Rows lift on hover, like the phone's tap. */
@@ -741,7 +838,7 @@
   }
 
   .doc-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
 
   .doc-thumb {
@@ -803,15 +900,16 @@
     overflow: hidden;
   }
 
-  /* Compact hero: greeting on the left, day progress on the right. */
+  /* Slim hero: greeting on the left, day progress on the right. The numbers
+     live in the glance card once, not twice. */
   .screen.home > .hero {
     grid-column: 1 / -1;
     grid-row: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 260px;
     align-items: center;
     gap: 8px 24px;
-    padding: 14px 22px;
+    padding: 12px 22px;
   }
 
   .screen.home > .hero > .hero-top:first-child {
@@ -823,17 +921,16 @@
     min-width: 0;
   }
 
-  .screen.home > .hero > .hero-stats {
-    grid-column: 1;
-    margin-top: 8px;
-    max-width: 420px;
+  .screen.home .hero-stats,
+  .screen.home .hero-ring {
+    display: none;
   }
 
   .screen.home > .hero > div:last-child {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     align-self: center;
-    width: 220px;
+    width: auto;
     margin-top: 0;
   }
 
@@ -870,13 +967,87 @@
     max-width: none;
   }
 
-  .screen.home .home-col-side > .card {
-    flex: 0 0 auto;
+  /* Cards share the free height, so the rail ends level with the Today card. */
+  .screen.home .home-col-side > .card:not(.home-more) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
     padding: 11px 14px;
   }
 
-  .screen.home .home-col-side > .glance-card {
-    padding: 11px 14px;
+  .screen.home .home-col-side > .week-card {
+    order: 1;
+  }
+
+  .screen.home .home-col-side > .home-habits {
+    order: 2;
+  }
+
+  .screen.home .home-col-side > .home-alert {
+    order: 9;
+    flex: 0 0 auto;
+  }
+
+  /* The eight phone tiles and their inline panel are phone shortcuts. On a
+     website the side panel and the section tabs do that job. */
+  .screen.home .home-col-side .catgrid,
+  .screen.home .home-col-side .panel {
+    display: none;
+  }
+
+  .screen.home .week-day-list {
+    display: grid;
+    gap: 5px;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .screen.home .week-day-title {
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .screen.home .week-day-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-align: left;
+    font-size: 12.5px;
+  }
+
+  .screen.home .week-day-tag {
+    flex: 0 0 auto;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .screen.home .week-day-tag.event {
+    background: var(--teal-soft);
+    color: var(--teal);
+  }
+
+  .screen.home .week-day-tag.task {
+    background: var(--waiting-soft);
+    color: var(--waiting);
+  }
+
+  .screen.home .week-day-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--ink);
   }
 
   .screen.home .glance-card .stat {
@@ -961,42 +1132,15 @@
     color: var(--ink-2);
   }
 
-  /* Category tiles sit in a card on the side column. */
-  .screen.home .home-col-side .catgrid {
-    margin-top: 0;
-    padding: 10px;
-    gap: 8px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    background: var(--surface);
-  }
-
-  .screen.home .catcard {
-    height: 56px;
-    border-color: transparent;
-    border-radius: 18px;
-    background: var(--chip);
-  }
-
-  .screen.home .catcard:hover {
-    border-color: var(--line-strong);
-  }
-
-  .screen.home .catcard.on {
-    background: var(--surface-2);
-    border-color: var(--primary);
-  }
-
-  .screen.home .home-col-side .panel {
-    margin-top: 0;
-  }
-
   .screen.home .home-col-side .weekstrip {
     margin-top: 2px;
   }
 
+  /* Pills wrap in the side card instead of scrolling off the rail. */
   .screen.home .home-habits .habitpills {
     margin-top: 6px;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 
   /* ---------- Khata: list + sticky summary ---------- */
@@ -1076,11 +1220,7 @@
     gap: 12px;
   }
 
-  .screen.home .catcard {
-    height: 54px;
-  }
-
-  .screen.home .home-habits {
+  .screen.home .home-col-side > .card.home-habits {
     display: none;
   }
 }

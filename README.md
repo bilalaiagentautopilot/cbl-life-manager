@@ -54,7 +54,7 @@ screens; the phone styles stay in `src/styles.css` and `src/android.css`.
 | Khata | People, gave/took/got/paid entries, promise dates, receivable/payable totals, monthly budget bar, multi-currency formatting |
 | Documents | Folders, local file storage (IndexedDB), image previews, stars, storage meter |
 | Recycle bin | Deleted tasks, notes, khata entries and documents rest here for 30 days, then leave for good |
-| Settings | Name, theme, currency, monthly budget, notifications, backup/import (including Android exports), cloud sync, Drive, storage |
+| Settings | Name, theme, currency, monthly budget, notifications, backup/import (plain or password-encrypted, including Android exports), cloud sync, Drive, storage |
 | Statement / Report | Month view plus **Save as PDF** (the print stylesheet makes a clean page) and CSV / share |
 | Search | One query across tasks, routines, events, notes, documents, khata, habits, goals, expiry items, family rescue details, letters and your own details |
 
@@ -71,6 +71,11 @@ IndexedDB only. The service worker precaches the app shell, so the whole app ope
 
 Tasks, notes, events, routines (including old habit ticks), lifetime goals, profile, khata, family
 info and letters are mapped across.
+
+**Encrypted backup:** In Settings → Export Backup, add a password to encrypt the file
+(PBKDF2-SHA256 and AES-GCM). Import asks for the same password before restoring. A backup exported
+without a password stays a readable JSON file. The app PIN (Vault) is a screen lock only; it does
+not encrypt data stored on this device.
 
 ## Pushing without `git push`
 

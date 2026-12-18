@@ -325,7 +325,7 @@ export default function Tasks() {
 
   if (mode === 'routine') {
     return (
-      <div className="screen">
+      <div className="screen tasks-page">
         <Segmented
           value={mode}
           onChange={setMode}
@@ -355,7 +355,7 @@ export default function Tasks() {
         .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')),
     }))
     return (
-      <div className="screen">
+      <div className="screen tasks-page">
         <Segmented
           value={mode}
           onChange={setMode}
@@ -455,7 +455,7 @@ export default function Tasks() {
   }
 
   return (
-    <div className="screen">
+    <div className="screen tasks-page">
       <Segmented
         value={mode}
         onChange={setMode}

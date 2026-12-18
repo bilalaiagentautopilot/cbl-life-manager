@@ -5,7 +5,7 @@ import { askConfirm } from '../components/Confirm'
 import { useStore } from '../lib/store'
 import { visibleDocCount } from '../lib/folderLock'
 import { clearDatabase, requestPersistence, storageInfo } from '../lib/db'
-import { downloadBackup, importBackupText } from '../lib/backup'
+import { downloadBackup, importBackupText, isEncryptedBackupText } from '../lib/backup'
 import {
   completeGoogleRedirect,
   firebaseConfigured,
@@ -78,6 +78,10 @@ export default function Settings() {
   const [vaultMenu, setVaultMenu] = useState(false)
   const [vaultChange, setVaultChange] = useState(false)
   const [snapshots, setSnapshots] = useState<Snapshot[]>(() => listSnapshots())
+  const [backupSheet, setBackupSheet] = useState<'export' | 'import' | null>(null)
+  const [backupPassword, setBackupPassword] = useState('')
+  const [backupError, setBackupError] = useState('')
+  const [pendingImportText, setPendingImportText] = useState('')
   const [vaultPin, setVaultPin] = useState('')
   const [vaultPin2, setVaultPin2] = useState('')
   const [vaultQuestion, setVaultQuestion] = useState(VAULT_QUESTIONS[0])
@@ -244,36 +248,67 @@ export default function Settings() {
     }
   }
 
-  const exportData = async () => {
+  const exportData = async (password: string) => {
     setBusy('export')
     try {
-      const size = await downloadBackup(state, includeFiles)
+      const size = await downloadBackup(state, includeFiles, password)
       setSettings({ lastExportAt: Date.now() })
-      toast(`Backup ready · ${formatBytes(size)}`)
+      setBackupSheet(null)
+      setBackupPassword('')
+      setBackupError('')
+      toast(
+        password
+          ? `Encrypted backup ready · ${formatBytes(size)}`
+          : `Backup ready · ${formatBytes(size)}`,
+      )
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Backup could not be saved')
+      setBackupError(error instanceof Error ? error.message : 'Backup could not be saved')
     } finally {
       setBusy('')
     }
   }
 
-  const importData = async (file: File) => {
+  const runImport = async (text: string, password = '', fromSheet = false) => {
     setBusy('import')
     try {
-      const text = await file.text()
-      const result = await importBackupText(text)
+      const result = await importBackupText(text, password)
       replace(result.state)
+      setBackupSheet(null)
+      setBackupPassword('')
+      setBackupError('')
+      setPendingImportText('')
       toast(
         result.source === 'android'
           ? 'Android backup imported'
           : `Backup restored with ${result.fileCount} files`,
       )
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Import failed')
+      const message = error instanceof Error ? error.message : 'Import failed'
+      if (fromSheet) setBackupError(message)
+      else toast(message)
     } finally {
       setBusy('')
+    }
+  }
+
+  const importData = async (file: File) => {
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      toast('That file could not be read')
+      return
+    } finally {
       if (importInput.current) importInput.current.value = ''
     }
+    if (isEncryptedBackupText(text)) {
+      setPendingImportText(text)
+      setBackupPassword('')
+      setBackupError('')
+      setBackupSheet('import')
+      return
+    }
+    await runImport(text)
   }
 
   const clearAll = async () => {
@@ -515,6 +550,10 @@ export default function Settings() {
           </div>
           <span className={`badge ${vault ? 'low' : ''}`}>{vault ? 'ON' : 'OFF'}</span>
         </button>
+        <p className="tiny">
+          The PIN locks the app screen. Data on this device is not encrypted. A backup file can be
+          encrypted with its own password.
+        </p>
       </div>
 
       <div className="card" style={{ display: 'grid', gap: 10 }}>
@@ -631,8 +670,8 @@ export default function Settings() {
       <div className="card" style={{ display: 'grid', gap: 10 }}>
         <p className="section-title">Backup</p>
         <p className="tiny">
-          Everything lives on this device. Export a JSON backup to move it to another phone or keep
-          it safe.
+          Everything lives on this device. Export a backup to move it to another phone or keep it
+          safe. Add a password to encrypt the backup file; the same password opens it on import.
         </p>
         <div className="switch-row" style={{ padding: '2px 0' }}>
           <div>
@@ -661,7 +700,15 @@ export default function Settings() {
           {snapshots[0] ? ` · Latest snapshot on this phone: ${snapshotLabel(snapshots[0])}` : ''}
         </p>
         <div className="form-grid two">
-          <button className="btn btn-soft" onClick={exportData} disabled={busy === 'export'}>
+          <button
+            className="btn btn-soft"
+            onClick={() => {
+              setBackupPassword('')
+              setBackupError('')
+              setBackupSheet('export')
+            }}
+            disabled={busy === 'export'}
+          >
             <Icon name="download" size={17} /> Export Backup
           </button>
           <button className="btn btn-soft" onClick={() => importInput.current?.click()}>
@@ -679,7 +726,8 @@ export default function Settings() {
           }}
         />
         <p className="tiny">
-          Imports the website backup and the Android app&apos;s Settings → Export backup (JSON).
+          Imports the website backup (plain or password-encrypted) and the Android app&apos;s
+          Settings → Export backup (JSON).
         </p>
       </div>
 
@@ -740,7 +788,7 @@ export default function Settings() {
             <p className="tiny">
               Save a full backup into your own Google Drive (private app folder) and restore it on
               any device signed in with the same Gmail. A backup is also saved once a day when you
-              sign in.
+              sign in. The Drive copy is protected by your Google account, not by a backup password.
             </p>
             <div className="form-grid two">
               <button className="btn btn-soft btn-sm" onClick={backupToDrive} disabled={busy === 'drive'}>
@@ -1097,6 +1145,104 @@ export default function Settings() {
             onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ''))}
           />
         </div>
+      </Sheet>
+
+      <Sheet
+        open={backupSheet === 'export'}
+        title="Export backup"
+        onClose={() => {
+          setBackupSheet(null)
+          setBackupPassword('')
+          setBackupError('')
+        }}
+      >
+        <p className="tiny">
+          Add a password to encrypt the backup file. You need the same password to import it. Leave
+          it empty to export a plain file that anyone can read.
+        </p>
+        <div className="field">
+          <label htmlFor="backup-export-pass">Backup password (optional)</label>
+          <input
+            id="backup-export-pass"
+            className="input"
+            type="password"
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            value={backupPassword}
+            onChange={(event) => {
+              setBackupPassword(event.target.value)
+              setBackupError('')
+            }}
+          />
+        </div>
+        {backupError ? (
+          <p className="tiny" style={{ color: 'var(--danger)' }}>
+            {backupError}
+          </p>
+        ) : null}
+        <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+          <button
+            className="btn btn-accent btn-block"
+            disabled={busy === 'export'}
+            onClick={() => {
+              if (backupPassword.length < 6) {
+                setBackupError('Use at least 6 characters for the password.')
+                return
+              }
+              void exportData(backupPassword)
+            }}
+          >
+            <Icon name="lock" size={17} />{' '}
+            {busy === 'export' ? 'Encrypting…' : 'Encrypt & Export'}
+          </button>
+          <button
+            className="btn btn-soft btn-block"
+            disabled={busy === 'export'}
+            onClick={() => void exportData('')}
+          >
+            Export without a password
+          </button>
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={backupSheet === 'import'}
+        title="Unlock backup"
+        onClose={() => {
+          setBackupSheet(null)
+          setBackupPassword('')
+          setBackupError('')
+          setPendingImportText('')
+        }}
+      >
+        <p className="tiny">This backup file is encrypted. Enter the password you used when you exported it.</p>
+        <div className="field">
+          <label htmlFor="backup-import-pass">Backup password</label>
+          <input
+            id="backup-import-pass"
+            className="input"
+            type="password"
+            autoComplete="off"
+            value={backupPassword}
+            onChange={(event) => {
+              setBackupPassword(event.target.value)
+              setBackupError('')
+            }}
+          />
+        </div>
+        {backupError ? (
+          <p className="tiny" style={{ color: 'var(--danger)' }}>
+            {backupError}
+          </p>
+        ) : null}
+        <button
+          className="btn btn-primary btn-block"
+          style={{ marginTop: 12 }}
+          disabled={busy === 'import' || !backupPassword}
+          onClick={() => void runImport(pendingImportText, backupPassword, true)}
+        >
+          {busy === 'import' ? 'Unlocking…' : 'Unlock & Import'}
+        </button>
       </Sheet>
 
       <Sheet open={about} title="About" onClose={() => setAbout(false)}>

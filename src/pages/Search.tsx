@@ -336,7 +336,7 @@ export default function Search() {
   const total = groups.reduce((sum, group) => sum + group.hits.length, 0)
 
   return (
-    <div className="screen">
+    <div className="screen search-page">
       <div style={{ position: 'relative' }}>
         <span style={{ position: 'absolute', left: 14, top: 14, color: 'var(--ink-3)' }}>
           <Icon name="search" size={18} />

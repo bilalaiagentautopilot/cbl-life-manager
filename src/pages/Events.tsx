@@ -141,7 +141,7 @@ export default function Events() {
   usePageAction({ label: 'New event', icon: 'plus', onClick: () => setEditing(blank(selected)) })
 
   return (
-    <div className="screen">
+    <div className={`screen events-page${allOpen ? ' events-all' : ''}`}>
       <div className="form-grid two">
         <Link className="btn btn-soft btn-sm" to="/calendar">
           <Icon name="calendar" size={16} /> Calendar

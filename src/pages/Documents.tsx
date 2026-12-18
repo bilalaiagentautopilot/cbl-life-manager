@@ -325,7 +325,7 @@ export default function Documents() {
   }
 
   return (
-    <div className="screen">
+    <div className="screen docs-page">
       <div style={{ display: 'flex', gap: 8 }}>
         <div style={{ position: 'relative', flex: 1 }}>
           <span style={{ position: 'absolute', left: 14, top: 14, color: 'var(--ink-3)' }}>

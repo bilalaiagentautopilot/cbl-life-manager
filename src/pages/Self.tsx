@@ -293,8 +293,8 @@ export default function Self() {
           </button>
         </div>
         <p className="hero-date" style={{ marginTop: 10 }}>
-          {vaultOn ? 'Local Vault • PIN protected' : 'Local Vault • On this device'} ·{' '}
-          <b>{vaultOn ? 'ENCRYPTED' : 'NO PIN'}</b>
+          {vaultOn ? 'Local Vault • PIN lock' : 'Local Vault • On this device'} ·{' '}
+          <b>{vaultOn ? 'PIN ON' : 'NO PIN'}</b>
         </p>
       </section>
 

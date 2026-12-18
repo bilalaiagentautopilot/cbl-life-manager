@@ -15,13 +15,164 @@ import { defaultCategories, emptyProfile, initialState } from '../types'
 import { getFile, putFile } from './db'
 import { newId } from './util'
 
-interface BackupShape {
+export interface BackupShape {
   app: 'CBL Life Manager'
   format: 'web'
   version: 1
   exportedAt: number
   state: AppState
   files?: Record<string, string>
+}
+
+export interface EncryptedBackup {
+  app: 'CBL Life Manager'
+  format: 'web-encrypted'
+  version: 1
+  exportedAt: number
+  cipher: 'AES-GCM'
+  kdf: 'PBKDF2-SHA256'
+  iterations: number
+  salt: string
+  iv: string
+  data: string
+}
+
+const ENCRYPT_ITERATIONS = 210000
+
+export class BackupLockedError extends Error {
+  constructor() {
+    super('This backup is locked with a password.')
+    this.name = 'BackupLockedError'
+  }
+}
+
+function bytesToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.length)
+  copy.set(bytes)
+  return copy.buffer
+}
+
+function subtleCrypto(): SubtleCrypto {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('This browser cannot encrypt a backup.')
+  }
+  return crypto.subtle
+}
+
+async function deriveBackupKey(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<CryptoKey> {
+  const subtle = subtleCrypto()
+  const material = await subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveKey'],
+  )
+  return subtle.deriveKey(
+    { name: 'PBKDF2', salt: toArrayBuffer(salt), iterations, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
+}
+
+/** Locks the whole backup (data and files) behind one password. */
+export async function encryptBackup(backup: BackupShape, password: string): Promise<EncryptedBackup> {
+  const subtle = subtleCrypto()
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const key = await deriveBackupKey(password, salt, ENCRYPT_ITERATIONS)
+  const plain = new TextEncoder().encode(JSON.stringify(backup))
+  const locked = await subtle.encrypt(
+    { name: 'AES-GCM', iv: toArrayBuffer(iv) },
+    key,
+    toArrayBuffer(plain),
+  )
+  return {
+    app: 'CBL Life Manager',
+    format: 'web-encrypted',
+    version: 1,
+    exportedAt: backup.exportedAt,
+    cipher: 'AES-GCM',
+    kdf: 'PBKDF2-SHA256',
+    iterations: ENCRYPT_ITERATIONS,
+    salt: bytesToBase64(salt.buffer as ArrayBuffer),
+    iv: bytesToBase64(iv.buffer as ArrayBuffer),
+    data: bytesToBase64(locked),
+  }
+}
+
+export async function decryptBackup(raw: Record<string, unknown>, password: string): Promise<BackupShape> {
+  if (raw.format !== 'web-encrypted' || raw.cipher !== 'AES-GCM' || raw.kdf !== 'PBKDF2-SHA256') {
+    throw new Error('This backup has an unknown format.')
+  }
+  const iterations = raw.iterations
+  if (
+    typeof raw.salt !== 'string' ||
+    typeof raw.iv !== 'string' ||
+    typeof raw.data !== 'string' ||
+    typeof iterations !== 'number' ||
+    iterations < 10000 ||
+    iterations > 2000000
+  ) {
+    throw new Error('This backup is damaged.')
+  }
+  let plain: ArrayBuffer
+  try {
+    const subtle = subtleCrypto()
+    const key = await deriveBackupKey(password, base64ToBytes(raw.salt), iterations)
+    plain = await subtle.decrypt(
+      { name: 'AES-GCM', iv: toArrayBuffer(base64ToBytes(raw.iv)) },
+      key,
+      toArrayBuffer(base64ToBytes(raw.data)),
+    )
+  } catch {
+    throw new Error('Wrong password, or the backup file is damaged.')
+  }
+  let opened: unknown
+  try {
+    opened = JSON.parse(new TextDecoder().decode(plain))
+  } catch {
+    throw new Error('This backup is damaged.')
+  }
+  if (
+    !opened ||
+    typeof opened !== 'object' ||
+    (opened as Record<string, unknown>).format !== 'web' ||
+    !(opened as Record<string, unknown>).state
+  ) {
+    throw new Error('This backup is damaged.')
+  }
+  return opened as BackupShape
+}
+
+/** Cheap check so the import screen can ask for the password first. */
+export function isEncryptedBackupText(text: string): boolean {
+  try {
+    const raw = JSON.parse(text) as Record<string, unknown>
+    return raw?.format === 'web-encrypted'
+  } catch {
+    return false
+  }
 }
 
 export async function buildBackup(state: AppState, includeFiles: boolean): Promise<BackupShape> {
@@ -45,13 +196,28 @@ export async function buildBackup(state: AppState, includeFiles: boolean): Promi
   return backup
 }
 
-export async function downloadBackup(state: AppState, includeFiles: boolean): Promise<number> {
+/** Password is optional. With it, the file is encrypted before it is saved. */
+export async function downloadBackup(
+  state: AppState,
+  includeFiles: boolean,
+  password = '',
+): Promise<number> {
   const backup = await buildBackup(state, includeFiles)
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+  const day = new Date().toISOString().slice(0, 10)
+  let payload: string
+  let name: string
+  if (password) {
+    payload = JSON.stringify(await encryptBackup(backup, password), null, 2)
+    name = `cbl-life-backup-${day}.encrypted.json`
+  } else {
+    payload = JSON.stringify(backup, null, 2)
+    name = `cbl-life-backup-${day}.json`
+  }
+  const blob = new Blob([payload], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `cbl-life-backup-${new Date().toISOString().slice(0, 10)}.json`
+  link.download = name
   document.body.appendChild(link)
   link.click()
   link.remove()
@@ -65,12 +231,17 @@ export interface ImportResult {
   fileCount: number
 }
 
-export async function importBackupText(text: string): Promise<ImportResult> {
+export async function importBackupText(text: string, password = ''): Promise<ImportResult> {
   let raw: Record<string, unknown>
   try {
     raw = JSON.parse(text) as Record<string, unknown>
   } catch {
     throw new Error('That file is not valid JSON.')
+  }
+
+  if (raw.format === 'web-encrypted') {
+    if (!password) throw new BackupLockedError()
+    raw = (await decryptBackup(raw, password)) as unknown as Record<string, unknown>
   }
 
   if (raw.format === 'web' && raw.state) {

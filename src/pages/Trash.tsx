@@ -91,7 +91,7 @@ export default function Trash() {
   }
 
   return (
-    <div className="screen">
+    <div className="screen trash-page">
       <div className="card" style={{ display: 'grid', gap: 6 }}>
         <p className="section-title">Recycle bin</p>
         <p className="tiny">

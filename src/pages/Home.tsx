@@ -987,7 +987,7 @@ export default function Home() {
         </section>
       ) : null}
 
-      <section className="card">
+      <section className="card week-card">
         <div className="section-head">
           <h2 className="section-title">{month}</h2>
           <button className="panel-action" onClick={() => navigate('/calendar')} type="button">
@@ -1011,6 +1011,33 @@ export default function Home() {
               </button>
             )
           })}
+        </div>
+        <div className="week-day-list">
+          <p className="tiny week-day-title">{selected === today ? 'Today' : relDay(selected)}</p>
+          {dayEvents.length === 0 && dayTasks.length === 0 ? (
+            <p className="tiny">Nothing on this day.</p>
+          ) : (
+            <>
+              {dayEvents.slice(0, 3).map((event) => (
+                <button
+                  className="week-day-row"
+                  key={event.id}
+                  onClick={() => navigate('/events')}
+                  type="button"
+                >
+                  <span className="week-day-tag event">Event</span>
+                  <span className="week-day-text">{event.title}</span>
+                  <span className="tiny">{event.time ? timeLabel(event.time) : 'All day'}</span>
+                </button>
+              ))}
+              {dayTasks.slice(0, 3).map((task) => (
+                <div className="week-day-row" key={task.id}>
+                  <span className="week-day-tag task">Task</span>
+                  <span className="week-day-text">{task.text}</span>
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </section>
 
@@ -1096,7 +1123,7 @@ export default function Home() {
       </button>
 
       {openLetter ? (
-        <button className="bannerrow" onClick={() => navigate('/self')} type="button">
+        <button className="bannerrow home-alert" onClick={() => navigate('/self')} type="button">
           <Icon name="note" size={20} />
           <span style={{ flex: 1 }}>
             <b>A letter from past-you is open</b>
@@ -1129,7 +1156,7 @@ export default function Home() {
       </button>
 
       {khataDue > 0 ? (
-        <button className="bannerrow" onClick={() => navigate('/khata')} type="button">
+        <button className="bannerrow home-alert" onClick={() => navigate('/khata')} type="button">
           <Icon name="currency" size={20} />
           <span style={{ flex: 1 }}>
             <b>Khata — who owes when</b>

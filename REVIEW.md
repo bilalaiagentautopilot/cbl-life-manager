@@ -702,3 +702,46 @@ consent screen). Popup-to-redirect fallback was not tried on a real iPhone.
 - **Checked:** typecheck, tests (8/8) and build pass. Browser: dark mode 1440×900
   (Home, Khata), light mode 1440×900 and 1366×768 (Home, no page scroll, side column
   no overflow), phone 390×844 (same order, bottom bar, no tabs).
+
+## Round 19 — Web-style desktop pages (home, site, phone untouched)
+- **Home rail cleaned.** The phone category tiles and their inline panel are hidden
+  on desktop (the side panel and section tabs do that job). The duplicate hero
+  numbers and ring are hidden; the glance card is the single source of those
+  numbers. Streaks stay in the phone "more" list only.
+- **Week card shows the chosen day.** On desktop, the week strip shows events and
+  tasks for the selected day under the strip (phone keeps its Events & tasks card).
+- **Rail fills the height.** Today at a glance, this week and Habits share the free
+  height, so the right rail ends level with the Today card with no inner scroll.
+  Alerts stay at the bottom of the rail.
+- **Website page layouts.** Events and Calendar use two columns on desktop (month
+  left, day details right). Lists on Notes, Expenses, Tasks, Search, Events, Trash
+  and Calendar turn into card grids instead of one thin row. Notes search is
+  capped to a readable width. Documents use an auto-filling 4-column grid.
+- **Phone unchanged.** New desktop rules live in min-width media queries. Calendar
+  column wrappers use `display: contents` on phone, so its order and spacing stay
+  the same.
+- **Checked:** typecheck, tests (8/8) and build pass. Browser at 1280×800 and
+  1440×900 (Home light/dark, Notes, Events, Calendar split columns, rail overflow 0)
+  and phone 390×844 (Home tiles and hero stats still visible, Calendar flow and
+  bottom bar unchanged).
+
+## Round 20 — Backup honesty, encrypted exports and tested desktop grids
+- **Truthful vault labels.** The Vault is a PIN screen lock, not storage encryption. The
+  "ENCRYPTED" badge on My Self is gone; it now reads "PIN ON". Settings says clearly that
+  data on the device is not encrypted.
+- **Encrypted backup files.** Settings → Export Backup asks for an optional password and
+  locks the whole backup (data and files) with PBKDF2-SHA256 + AES-GCM into a
+  `web-encrypted` JSON file. Import detects that format and asks for the password. Wrong
+  passwords show a clear error; plain web backups and Android exports still import as before.
+  Unit tests cover round trip, wrong password and the locked error.
+- **Layout fixes from test data.** Loaded sample notes, tasks, events, expenses and
+  documents in preview and checked at 1280×800 and 1440×900. Fixed Home habit pills that
+  scrolled off the rail (they wrap now) and short screens where the Habits card ignored
+  the hide rule and pushed the rail into a scrollbar.
+- **Simplified desktop CSS.** Removed unused category-tile, panel and duplicate glance
+  rules. Calendar column wrappers stay with `display: contents` on phone so the phone
+  order did not change.
+- **Checked:** typecheck, tests (10/10) and build pass. Browser with test data at 1280 and
+  1440 (Home no page scroll and no rail overflow, Notes/Expenses/Tasks/Search 2-column
+  grids, Events and Calendar split views, Documents 4-column grid, no horizontal overflow),
+  phone 390×844 order intact, and encrypted export/import UI tested end to end.

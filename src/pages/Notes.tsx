@@ -101,7 +101,7 @@ export default function Notes() {
   }
 
   return (
-    <div className="screen">
+    <div className="screen notes-page">
       <div style={{ position: 'relative' }}>
         <span style={{ position: 'absolute', left: 14, top: 14, color: 'var(--ink-3)' }}>
           <Icon name="search" size={18} />

@@ -127,7 +127,7 @@ export default function Expenses() {
   usePageAction({ label: 'New expense', icon: 'plus', onClick: () => setEditing(blank()) })
 
   return (
-    <div className="screen">
+    <div className="screen expenses-page">
       <div className="card" style={{ display: 'grid', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button className="icon-btn" onClick={() => moveMonth(-1)} aria-label="Previous month" type="button">

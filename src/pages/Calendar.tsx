@@ -216,7 +216,7 @@ export default function Calendar() {
   }, [state.events, query, today])
 
   return (
-    <div className="screen">
+    <div className={`screen calendar-page${tab === 'events' ? ' calendar-events' : ' calendar-past'}`}>
       <Segmented
         value={tab}
         onChange={setTab}
@@ -228,6 +228,7 @@ export default function Calendar() {
 
       {tab === 'events' ? (
         <>
+          <div className="cal-left">
           <div className="card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
               <button className="icon-btn" onClick={() => move(-1)} aria-label="Previous month">
@@ -286,7 +287,18 @@ export default function Calendar() {
               </button>
             </div>
           </div>
+          {!state.events.length && !state.tasks.length ? (
+            <div className="card">
+              <Empty
+                icon="calendar"
+                title="Nothing planned yet"
+                hint="Add an event or a task and it shows up here, day by day."
+              />
+            </div>
+          ) : null}
+          </div>
 
+          <div className="cal-side">
           <section>
             <div className="section-head">
               <h2 className="section-title">
@@ -439,16 +451,7 @@ export default function Calendar() {
           >
             <Icon name="bell" size={16} /> Alerts &amp; notifications
           </button>
-
-          {!state.events.length && !state.tasks.length ? (
-            <div className="card">
-              <Empty
-                icon="calendar"
-                title="Nothing planned yet"
-                hint="Add an event or a task and it shows up here, day by day."
-              />
-            </div>
-          ) : null}
+          </div>
         </>
       ) : (
         <>

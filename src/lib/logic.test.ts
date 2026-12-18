@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initialState } from '../types'
 import type { DocItem, Folder, KhataEntry } from '../types'
 import { formatMoney } from './util'
+import { decryptBackup, encryptBackup, importBackupText } from './backup'
 import { nextRepeatDate, occursOn } from './dates'
 import { visibleDocCount, visibleFolderCount } from './folderLock'
 import {
@@ -97,5 +98,45 @@ describe('locked folders', () => {
   it('hides the count of a locked folder', () => {
     expect(visibleFolderCount(state, {}, 'shut')).toBeNull()
     expect(visibleFolderCount(state, {}, 'open')).toBe(1)
+  })
+})
+
+describe('encrypted backups', () => {
+  const backup = {
+    app: 'CBL Life Manager' as const,
+    format: 'web' as const,
+    version: 1 as const,
+    exportedAt: 1,
+    state: {
+      ...initialState(),
+      notes: [
+        {
+          id: 'n1',
+          text: 'private note',
+          tags: [],
+          createdAt: 0,
+          updatedAt: 0,
+          pinned: false,
+        },
+      ],
+    },
+  }
+
+  it('hides the data until the right password opens it', async () => {
+    const locked = await encryptBackup(backup, 'secret123')
+    const file = JSON.stringify(locked)
+    expect(locked.format).toBe('web-encrypted')
+    expect(file).not.toContain('private note')
+    const opened = await decryptBackup(locked as unknown as Record<string, unknown>, 'secret123')
+    expect(opened.state.notes[0].text).toBe('private note')
+    await expect(decryptBackup(locked as unknown as Record<string, unknown>, 'wrong-pass')).rejects.toThrow()
+  })
+
+  it('imports an encrypted backup with the same password', async () => {
+    const locked = await encryptBackup(backup, 'secret123')
+    const result = await importBackupText(JSON.stringify(locked), 'secret123')
+    expect(result.state.notes[0].text).toBe('private note')
+    await expect(importBackupText(JSON.stringify(locked))).rejects.toThrow('password')
+    await expect(importBackupText(JSON.stringify(locked), 'wrong-pass')).rejects.toThrow()
   })
 })
