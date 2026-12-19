@@ -16,6 +16,7 @@ import { visibleDocCount } from '../lib/folderLock'
 import { usePageAction } from '../lib/pageAction'
 import Notes from './Notes'
 import Khata from './Khata'
+import LastMeet from './LastMeet'
 
 type Tab =
   | 'profile'
@@ -27,6 +28,7 @@ type Tab =
   | 'letters'
   | 'files'
   | 'goals'
+  | 'meets'
 
 /** The APK's visible My Self segments: Profile, My Second Life, File Manager. */
 const HUB_TABS: { value: 'profile' | 'second' | 'files'; label: string }[] = [
@@ -78,6 +80,13 @@ const MODULES: { value: Tab; label: string; sub: string; icon: IconName; count: 
     sub: 'Future notes to loved ones',
     icon: 'email',
     count: 'sealed',
+  },
+  {
+    value: 'meets',
+    label: 'Last Meet',
+    sub: 'People, last topic & meet history',
+    icon: 'heart',
+    count: 'people',
   },
 ]
 
@@ -150,6 +159,7 @@ export default function Self() {
     if (key === 'entries') return `${state.khata.length} Entries`
     if (key === 'alerts') return `${state.expiry.length} Alerts`
     if (key === 'members') return `${state.rescue.length} Members`
+    if (key === 'people') return `${state.people.length} People`
     return `${state.letters.length} Sealed`
   }
 
@@ -391,7 +401,7 @@ export default function Self() {
           <section>
             <div className="section-head">
               <h2 className="accenthead">Quick Access Hub</h2>
-              <span className="tiny">6 MODULES</span>
+              <span className="tiny">{MODULES.length} MODULES</span>
             </div>
             <div className="quick-grid">
               {MODULES.map((module) => (
@@ -598,6 +608,12 @@ export default function Self() {
       {tab === 'khata' ? (
         <div className="embed">
           <Khata />
+        </div>
+      ) : null}
+
+      {tab === 'meets' ? (
+        <div className="embed">
+          <LastMeet />
         </div>
       ) : null}
 

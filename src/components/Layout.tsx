@@ -74,6 +74,7 @@ const SECTIONS: MenuSection[] = [
     icon: 'profile',
     items: [
       { to: '/self', label: 'My Self', icon: 'profile' },
+      { to: '/last-meet', label: 'Last Meet', icon: 'heart' },
       { to: '/search', label: 'Search', icon: 'search' },
       { to: '/trash', label: 'Recycle bin', icon: 'trash' },
     ],

@@ -29,6 +29,7 @@ export const SYNC_COLLECTIONS: CollectionKey[] = [
   'rescue',
   'letters',
   'goals',
+  'people',
 ]
 
 export interface CloudUser {

@@ -34,6 +34,7 @@ const COLLECTIONS: CollectionKey[] = [
   'rescue',
   'letters',
   'goals',
+  'people',
 ]
 
 export interface ToastAction {
@@ -324,6 +325,14 @@ function cloneState(state: AppState): AppState {
     rescue: copyItems(state.rescue),
     letters: copyItems(state.letters),
     goals: copyItems(state.goals),
+    people: (state.people ?? []).map((person) => ({
+      ...person,
+      interests: [...(person.interests ?? [])],
+      meets: (person.meets ?? []).map((meet) => ({
+        ...meet,
+        images: (meet.images ?? []).map((image) => ({ ...image })),
+      })),
+    })),
     trash: copyItems(state.trash),
     // Categories are plain strings — spreading them would turn each one into
     // {0:'W',1:'o',…} and React would then refuse to render it.
@@ -397,6 +406,21 @@ function normalize(state: AppState): AppState {
     rescue: state.rescue ?? [],
     letters: state.letters ?? [],
     goals: state.goals ?? [],
+    people: (state.people ?? []).map((person) => ({
+      ...person,
+      bio: person.bio ?? '',
+      interests: Array.isArray(person.interests) ? person.interests : [],
+      followUp: person.followUp ?? '',
+      meets: (person.meets ?? []).map((meet) => ({
+        ...meet,
+        time: meet.time ?? '',
+        topic: meet.topic ?? '',
+        notes: meet.notes ?? '',
+        images: Array.isArray(meet.images) ? meet.images : [],
+      })),
+      createdAt: person.createdAt ?? Date.now(),
+      updatedAt: person.updatedAt ?? Date.now(),
+    })),
     trash: purgeTrash(state.trash ?? []),
     blackDays: state.blackDays ?? {},
   }

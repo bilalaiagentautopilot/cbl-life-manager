@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { initialState } from '../types'
-import type { DocItem, Folder, KhataEntry } from '../types'
+import type { DocItem, Folder, KhataEntry, Person } from '../types'
 import { formatMoney } from './util'
 import { decryptBackup, encryptBackup, importBackupText } from './backup'
+import { stateFileRefs } from './fileRefs'
 import { nextRepeatDate, occursOn } from './dates'
+import { lastMeet, needsReconnect, parseInterests, personFileIds, sortMeets } from './meets'
 import { visibleDocCount, visibleFolderCount } from './folderLock'
 import {
   dueReminders,
@@ -138,5 +140,99 @@ describe('encrypted backups', () => {
     expect(result.state.notes[0].text).toBe('private note')
     await expect(importBackupText(JSON.stringify(locked))).rejects.toThrow('password')
     await expect(importBackupText(JSON.stringify(locked), 'wrong-pass')).rejects.toThrow()
+  })
+
+  it('keeps Last Meet people and meet history in the backup', async () => {
+    const withPerson = {
+      ...backup,
+      state: {
+        ...backup.state,
+        people: [
+          {
+            id: 'p1',
+            name: 'Ali',
+            bio: 'Friend',
+            interests: ['cricket'],
+            followUp: '',
+            meets: [
+              {
+                id: 'm1',
+                date: '2026-12-01',
+                time: '18:30',
+                topic: 'New job',
+                notes: '',
+                images: [],
+                createdAt: 0,
+                updatedAt: 0,
+              },
+            ],
+            createdAt: 0,
+            updatedAt: 0,
+          },
+        ],
+      },
+    }
+    const locked = await encryptBackup(withPerson, 'secret123')
+    const result = await importBackupText(JSON.stringify(locked), 'secret123')
+    expect(result.state.people?.[0]?.name).toBe('Ali')
+    expect(result.state.people?.[0]?.interests).toEqual(['cricket'])
+    expect(result.state.people?.[0]?.meets[0]?.topic).toBe('New job')
+  })
+})
+
+describe('Last Meet helpers', () => {
+  const meet = (id: string, date: string, time = '') => ({
+    id,
+    date,
+    time,
+    topic: '',
+    notes: '',
+    images: [],
+    createdAt: 0,
+    updatedAt: 0,
+  })
+  const person = (over: Partial<Person> = {}): Person => ({
+    id: 'p1',
+    name: 'Ali',
+    bio: '',
+    interests: [],
+    followUp: '',
+    meets: [],
+    createdAt: 0,
+    updatedAt: 0,
+    ...over,
+  })
+
+  it('sorts meets newest first and picks the last one', () => {
+    const list = [meet('a', '2026-11-01'), meet('b', '2026-12-10'), meet('c', '2026-12-10', '18:00')]
+    expect(sortMeets(list).map((item) => item.id)).toEqual(['c', 'b', 'a'])
+    expect(lastMeet(person({ meets: list }))?.id).toBe('c')
+    expect(lastMeet(person())).toBeNull()
+  })
+
+  it('marks 30+ days only for people who were met before', () => {
+    expect(needsReconnect(person(), '2026-12-19')).toBe(false)
+    expect(needsReconnect(person({ meets: [meet('a', '2026-11-19')] }), '2026-12-19')).toBe(true)
+    expect(needsReconnect(person({ meets: [meet('a', '2026-12-01')] }), '2026-12-19')).toBe(false)
+  })
+
+  it('cleans interest text and lists every person file', () => {
+    expect(parseInterests('Cricket, food, cricket , ')).toEqual(['cricket', 'food'])
+    const withFiles = person({
+      photoId: 'photo',
+      meets: [{ ...meet('a', '2026-12-01'), images: [{ id: 'i1', name: 'a.jpg', mime: 'image/jpeg', size: 1, fileId: 'img1' }] }],
+    })
+    expect(personFileIds(withFiles)).toEqual(['photo', 'img1'])
+  })
+
+  it('knows every file the data still points to', () => {
+    const state = {
+      ...initialState(),
+      docs: [{ id: 'd1', name: 'a.pdf', mime: 'application/pdf', size: 1, folderId: '', fileId: 'doc1', starred: false, createdAt: 0, updatedAt: 0 }],
+      expenses: [{ id: 'e1', label: 'Food', category: 'Food', kind: 'out' as const, amount: 10, date: '2026-12-01', note: '', receiptId: 'r1', createdAt: 0, updatedAt: 0 }],
+      people: [person({ photoId: 'photo', meets: [{ ...meet('a', '2026-12-01'), images: [{ id: 'i1', name: 'a.jpg', mime: 'image/jpeg', size: 1, fileId: 'img1' }] }] })],
+    }
+    const ids = stateFileRefs(state).map((ref) => ref.fileId)
+    expect(ids).toEqual(expect.arrayContaining(['doc1', 'r1', 'photo', 'img1']))
   })
 })

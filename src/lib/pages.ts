@@ -22,6 +22,7 @@ export const PAGES: PageInfo[] = [
   { path: '/expenses', title: 'Expenses', subtitle: 'What you spend and receive', group: 'Money' },  { path: '/khata/statement', title: 'Statement', subtitle: 'Month by month', group: 'Money' },
   { path: '/report', title: 'Monthly Report', subtitle: 'One month of habits, routines, tasks, events and khata', group: 'Money' },
   { path: '/self', title: 'My Self', subtitle: 'Your details and your khata', group: 'You' },
+  { path: '/last-meet', title: 'Last Meet', subtitle: 'People, last topic and meet history', group: 'You' },
   { path: '/search', title: 'Search', subtitle: 'Find anything, anywhere', group: 'You' },
   { path: '/trash', title: 'Recycle bin', subtitle: 'Deleted items, kept for 30 days', group: 'You' },
   { path: '/settings', title: 'Profile & Settings', subtitle: 'Account, backup and app tools', group: 'You' },

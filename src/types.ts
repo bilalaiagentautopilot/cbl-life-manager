@@ -217,6 +217,44 @@ export interface Letter {
   openAt: number
 }
 
+export interface MeetImage {
+  id: string
+  name: string
+  mime: string
+  size: number
+  fileId: string
+}
+
+/** One meeting or talk with a person. */
+export interface MeetEntry {
+  id: string
+  /** yyyy-MM-dd */
+  date: string
+  /** HH:mm, empty when not set. */
+  time: string
+  topic: string
+  notes: string
+  images: MeetImage[]
+  createdAt: number
+  updatedAt: number
+}
+
+/** A person you meet or talk to, with every meet in a timeline. */
+export interface Person {
+  id: string
+  name: string
+  bio: string
+  /** Short tags like "cricket", "food". */
+  interests: string[]
+  photoId?: string
+  photoMime?: string
+  /** Optional next follow-up day, yyyy-MM-dd. Empty means none. */
+  followUp: string
+  meets: MeetEntry[]
+  createdAt: number
+  updatedAt: number
+}
+
 export interface Goal {
   id: string
   text: string
@@ -264,6 +302,7 @@ export type CollectionKey =
   | 'rescue'
   | 'letters'
   | 'goals'
+  | 'people'
 
 export interface AppState {
   version: 1
@@ -281,6 +320,7 @@ export interface AppState {
   rescue: RescueItem[]
   letters: Letter[]
   goals: Goal[]
+  people: Person[]
   /** Deleted items, kept for 30 days. */
   trash: TrashItem[]
   categories: string[]
@@ -337,6 +377,7 @@ export function initialState(): AppState {
     rescue: [],
     letters: [],
     goals: [],
+    people: [],
     trash: [],
     categories: [...defaultCategories],
     blackDays: {},

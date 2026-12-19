@@ -4,6 +4,7 @@ import { Sheet } from '../ui'
 import { askConfirm } from '../Confirm'
 import { useStore } from '../../lib/store'
 import { deleteFile, listFileIds } from '../../lib/db'
+import { stateFileRefs } from '../../lib/fileRefs'
 
 export interface Health {
   orphans: string[]
@@ -27,6 +28,7 @@ const EXPORT_KEYS = [
   'rescue',
   'letters',
   'goals',
+  'people',
 ] as const
 
 export function SpacesCard() {
@@ -156,10 +158,7 @@ export function ToolsCard() {
   const runHealthCheck = async () => {
     setBusy('health')
     try {
-      const used = new Set<string>()
-      for (const doc of state.docs) used.add(doc.fileId)
-      for (const event of state.events) for (const item of event.attachments) used.add(item.fileId)
-      for (const item of state.trash) if (item.fileId) used.add(item.fileId)
+      const used = new Set(stateFileRefs(state).map((ref) => ref.fileId))
       const stored = new Set(await listFileIds())
       let duplicate = 0
       for (const key of EXPORT_KEYS) {
@@ -186,7 +185,7 @@ export function ToolsCard() {
     if (!health?.orphans.length) return
     const ok = await askConfirm({
       title: 'Remove unused files?',
-      body: `${health.orphans.length} file(s) are not used by any document or event. They are copies with no owner, so removing them frees space.`,
+      body: `${health.orphans.length} file(s) are not used by any item. They are copies with no owner, so removing them frees space.`,
       confirmLabel: 'Remove files',
       danger: true,
     })
@@ -263,7 +262,7 @@ function HealthSheet({
           icon: 'folder',
           title: 'Unused files',
           bad: health.orphans.length > 0,
-          text: `${health.orphans.length} file(s) have no document or event.`,
+          text: `${health.orphans.length} file(s) are not used by any item.`,
           ok: 'Every stored file belongs to an item.',
         },
         {

@@ -25,6 +25,7 @@ import { cycleMark, markOf, setMark, toggleDone, type Mark } from '../lib/marks'
 import { formatMoney } from '../lib/util'
 import { listSnapshots, snapshotLabel } from '../lib/snapshots'
 import { addCall, callLabel, listCalls, removeCall, type ScheduledCall } from '../lib/calls'
+import { followUpDue, lastMeet, sortPeople } from '../lib/meets'
 import { usePageAction } from '../lib/pageAction'
 import type { Habit, KhataEntry, Note, Task, WorkItem } from '../types'
 
@@ -48,6 +49,7 @@ type PanelKey =
   | 'khata'
   | 'note'
   | 'call'
+  | 'meet'
 
 const CARD_ROUTES: Record<PanelKey, string> = {
   task: '/tasks',
@@ -58,6 +60,7 @@ const CARD_ROUTES: Record<PanelKey, string> = {
   khata: '/khata',
   note: '/notes',
   call: '/settings',
+  meet: '/last-meet',
 }
 
 function scheduled(item: WorkItem, key: string): boolean {
@@ -202,6 +205,7 @@ export default function Home() {
     },
     { key: 'note', label: 'Note', value: String(state.notes.length), icon: 'note' },
     { key: 'call', label: 'Call Me', value: String(calls.length), icon: 'call' },
+    { key: 'meet', label: 'Last Meet', value: String(state.people.length), icon: 'heart' },
   ]
 
   const workItems = state.work.filter((item) => item.type === workMode)
@@ -419,6 +423,7 @@ export default function Home() {
     khata: state.khata.length,
     note: state.notes.length,
     call: calls.length,
+    meet: state.people.length,
   }
 
   usePageAction({ label: 'Quick add', icon: 'plus', onClick: () => setAdding(true) })
@@ -725,13 +730,17 @@ export default function Home() {
             </b>
             <span>{budget > 0 ? 'budget left' : 'no budget'}</span>
           </button>
+          <button className="stat glance-extra" onClick={() => navigate('/tracker')} type="button">
+            <b>{habits.length ? `${habitDone}/${habits.length}` : '—'}</b>
+            <span>{habits.length ? 'habits done' : 'no habits'}</span>
+          </button>
         </div>
         <p className="tiny">
           {nextEvent ? `${nextEvent.title}${nextEvent.location ? ` · ${nextEvent.location}` : ''}` : 'Nothing else on the calendar today.'}
           {budget > 0
             ? budgetLeft < 0
-              ? ` You are ${formatMoney(-budgetLeft, state.settings.currency, state.settings.currencyPosition)} over the monthly budget.`
-              : ` You spent ${formatMoney(monthSpent, state.settings.currency, state.settings.currencyPosition)} of ${formatMoney(budget, state.settings.currency, state.settings.currencyPosition)} this month.`
+              ? ` · You are ${formatMoney(-budgetLeft, state.settings.currency, state.settings.currencyPosition)} over the monthly budget.`
+              : ` · You spent ${formatMoney(monthSpent, state.settings.currency, state.settings.currencyPosition)} of ${formatMoney(budget, state.settings.currency, state.settings.currencyPosition)} this month.`
             : ''}
         </p>
       </section>
@@ -952,6 +961,36 @@ export default function Home() {
                     </div>
                   </button>
                 ))
+              : null}
+
+            {panel === 'meet'
+              ? sortPeople(state.people, 'recent')
+                  .slice(0, 5)
+                  .map((person) => {
+                    const last = lastMeet(person)
+                    const due = followUpDue(person, today)
+                    return (
+                      <button
+                        className="row"
+                        key={person.id}
+                        onClick={() => navigate('/last-meet')}
+                        type="button"
+                      >
+                        <span className="tile">
+                          <Icon name="heart" size={17} />
+                        </span>
+                        <div className="row-main">
+                          <p className="row-title">{person.name || 'Unnamed'}</p>
+                          <p className="row-sub">
+                            {last
+                              ? `Last: ${relDay(last.date)}${last.topic ? ` · ${last.topic}` : ''}`
+                              : 'No meet yet'}
+                          </p>
+                        </div>
+                        {due ? <span className="badge medium">Follow up</span> : null}
+                      </button>
+                    )
+                  })
               : null}
 
             {panel === 'call'

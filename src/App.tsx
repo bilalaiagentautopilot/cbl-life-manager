@@ -24,6 +24,7 @@ const Share = lazy(() => import('./pages/Share'))
 const Statement = lazy(() => import('./pages/Statement'))
 const Documents = lazy(() => import('./pages/Documents'))
 const Self = lazy(() => import('./pages/Self'))
+const LastMeet = lazy(() => import('./pages/LastMeet'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Search = lazy(() => import('./pages/Search'))
 const Insights = lazy(() => import('./pages/Insights'))
@@ -132,6 +133,7 @@ export default function App() {
             <Route path="share" element={<Share />} />
             <Route path="documents" element={<Documents />} />
             <Route path="self" element={<Self />} />
+            <Route path="last-meet" element={<LastMeet />} />
             <Route path="settings" element={<Settings />} />
             <Route path="search" element={<Search />} />
             <Route path="calendar" element={<Calendar />} />

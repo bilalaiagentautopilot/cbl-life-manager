@@ -13,6 +13,7 @@ import type {
 } from '../types'
 import { defaultCategories, emptyProfile, initialState } from '../types'
 import { getFile, putFile } from './db'
+import { stateFileRefs } from './fileRefs'
 import { newId } from './util'
 
 export interface BackupShape {
@@ -183,13 +184,15 @@ export async function buildBackup(state: AppState, includeFiles: boolean): Promi
     exportedAt: Date.now(),
     state,
   }
-  if (includeFiles && state.docs.length) {
+  // Every stored file the data points to: documents, receipts, attachments,
+  // person photos and meet images.
+  const refs = stateFileRefs(state)
+  if (includeFiles && refs.length) {
     const files: Record<string, string> = {}
-    for (const doc of state.docs) {
-      const blob = await getFile(doc.fileId)
-      if (!blob) continue
-      if (blob.size > 8 * 1024 * 1024) continue
-      files[doc.fileId] = await blobToBase64(blob)
+    for (const ref of refs) {
+      const blob = await getFile(ref.fileId)
+      if (!blob || blob.size > 8 * 1024 * 1024) continue
+      files[ref.fileId] = await blobToBase64(blob)
     }
     backup.files = files
   }
@@ -248,11 +251,14 @@ export async function importBackupText(text: string, password = ''): Promise<Imp
     const state = normalizeImported(raw.state as AppState)
     const files = (raw.files ?? {}) as Record<string, string>
     let fileCount = 0
+    const known = new Map(stateFileRefs(state).map((ref) => [ref.fileId, ref]))
     for (const [fileId, base64] of Object.entries(files)) {
+      // Files the restored data does not point to would only be junk on disk.
+      const ref = known.get(fileId)
+      if (!ref) continue
       const blob = base64ToBlob(base64)
       if (!blob) continue
-      const doc = state.docs.find((item) => item.fileId === fileId)
-      await putFile(fileId, blob, doc?.name ?? 'file', doc?.mime ?? blob.type)
+      await putFile(fileId, blob, ref.name, ref.mime)
       fileCount++
     }
     return { state, source: 'web', fileCount }
@@ -279,6 +285,7 @@ const LIST_FIELDS = [
   'rescue',
   'letters',
   'goals',
+  'people',
 ] as const
 
 function normalizeImported(state: AppState): AppState {
