@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { initialState } from '../types'
 import type { DocItem, Folder, KhataEntry, Person } from '../types'
 import { formatMoney } from './util'
-import { decryptBackup, encryptBackup, importBackupText } from './backup'
+import { decryptBackup, encryptBackup, importBackupText, previewBackupText } from './backup'
 import { stateFileRefs } from './fileRefs'
 import { nextRepeatDate, occursOn } from './dates'
 import { lastMeet, needsReconnect, parseInterests, personFileIds, sortMeets } from './meets'
+import { aliveItems, mergeTombstones, tidyTombstones } from './syncMerge'
 import { visibleDocCount, visibleFolderCount } from './folderLock'
 import {
   dueReminders,
@@ -234,5 +235,105 @@ describe('Last Meet helpers', () => {
     }
     const ids = stateFileRefs(state).map((ref) => ref.fileId)
     expect(ids).toEqual(expect.arrayContaining(['doc1', 'r1', 'photo', 'img1']))
+  })
+})
+
+describe('sync tombstones', () => {
+  const item = (id: string, updatedAt: number) => ({ id, updatedAt })
+
+  it('keeps a deleted item deleted after merging with an older copy', () => {
+    // Phone A deleted Ali at t=200. Phone B still has Ali from t=100.
+    const merged = mergeTombstones({ p1: 200 }, {})
+    const fromA = aliveItems([item('p1', 100), item('p2', 150)], merged)
+    const fromB = aliveItems([item('p1', 100), item('p2', 150)], merged)
+    expect(fromA.map((x) => x.id)).toEqual(['p2'])
+    expect(fromB.map((x) => x.id)).toEqual(['p2'])
+  })
+
+  it('keeps the newest delete time from both phones', () => {
+    expect(mergeTombstones({ a: 100, b: 300 }, { b: 250, c: 200 })).toEqual({
+      a: 100,
+      b: 300,
+      c: 200,
+    })
+  })
+
+  it('treats an edit after the delete as alive and clears the record', () => {
+    const merged = mergeTombstones({ p1: 200 }, {})
+    expect(aliveItems([item('p1', 300)], merged).map((x) => x.id)).toEqual(['p1'])
+    expect(tidyTombstones(merged, ['p1'], 400)).toEqual({})
+  })
+
+  it('drops very old delete records and keeps recent ones', () => {
+    const now = 400 * 86400000
+    const kept = tidyTombstones({ old: 1, fresh: now - 1000 }, [], now)
+    expect(kept).toEqual({ fresh: now - 1000 })
+  })
+})
+
+describe('import preview', () => {
+  it('shows counts, files and the backup date before replacing data', async () => {
+    const state = {
+      ...initialState(),
+      tasks: [
+        {
+          id: 't1',
+          text: 'Call Ali',
+          done: false,
+          category: 'Personal',
+          date: '2026-12-19',
+          time: '',
+          priority: '' as const,
+          repeat: '' as const,
+          reminderMinutes: -1,
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ],
+      people: [
+        {
+          id: 'p1',
+          name: 'Ali',
+          bio: '',
+          interests: [],
+          followUp: '',
+          meets: [
+            {
+              id: 'm1',
+              date: '2026-12-01',
+              time: '',
+              topic: 'Work',
+              notes: '',
+              images: [],
+              createdAt: 0,
+              updatedAt: 0,
+            },
+          ],
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ],
+    }
+    const backup = {
+      app: 'CBL Life Manager',
+      format: 'web',
+      version: 1,
+      exportedAt: 1700000000000,
+      state,
+      files: {},
+    }
+    const preview = await previewBackupText(JSON.stringify(backup))
+    expect(preview.source).toBe('web')
+    expect(preview.exportedAt).toBe(1700000000000)
+    expect(preview.rows).toEqual(
+      expect.arrayContaining([
+        { label: 'Tasks', count: 1 },
+        { label: 'Last Meet people', count: 1 },
+        { label: 'Last Meet history', count: 1 },
+      ]),
+    )
+    // 5 default folders + 1 task + 1 person + 1 meet
+    expect(preview.total).toBe(8)
+    expect(preview.fileCount).toBe(0)
   })
 })

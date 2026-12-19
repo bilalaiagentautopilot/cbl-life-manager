@@ -27,6 +27,7 @@ export const PAGES: PageInfo[] = [
   { path: '/trash', title: 'Recycle bin', subtitle: 'Deleted items, kept for 30 days', group: 'You' },
   { path: '/settings', title: 'Profile & Settings', subtitle: 'Account, backup and app tools', group: 'You' },
   { path: '/share', title: 'Shared to you', subtitle: 'Save a shared item as a note, task or event', group: 'You' },
+  { path: '/privacy', title: 'Privacy & your data', subtitle: 'What stays on this device', group: 'You' },
 ]
 
 export const PAGE_BY_PATH: Record<string, PageInfo> = Object.fromEntries(

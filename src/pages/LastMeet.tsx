@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Empty, Sheet } from '../components/ui'
+import { askConfirm } from '../components/Confirm'
 import { useStore } from '../lib/store'
-import { getFile, putFile } from '../lib/db'
+import { putFile } from '../lib/db'
+import { compressImage, imageUrl } from '../lib/images'
 import { scheduleFileCleanup } from '../lib/fileCleanup'
-import { fullDate, relDay, timeLabel, todayKey } from '../lib/dates'
+import { addDays, fullDate, relDay, timeLabel, todayKey } from '../lib/dates'
 import { newId, remove, upsert } from '../lib/util'
 import {
   blankMeet,
@@ -54,17 +57,14 @@ function StoredImage({
 }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
-    let objectUrl = ''
     let alive = true
     setUrl('')
-    void getFile(fileId).then((blob) => {
-      if (!blob || !alive) return
-      objectUrl = URL.createObjectURL(blob)
-      setUrl(objectUrl)
+    // Shared cache: one URL per file, reused by cards, detail and thumbnails.
+    void imageUrl(fileId).then((cached) => {
+      if (cached && alive) setUrl(cached)
     })
     return () => {
       alive = false
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [fileId])
   if (!url) {
@@ -98,12 +98,28 @@ export default function LastMeet() {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<MeetSort>('recent')
   const [onlyDue, setOnlyDue] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedPerson = searchParams.get('person')
+  const [openId, setOpenId] = useState<string | null>(linkedPerson)
   const [personDraft, setPersonDraft] = useState<Person | null>(null)
   const [meetDraft, setMeetDraft] = useState<{ personId: string; meet: MeetEntry } | null>(null)
   const people = state.people
   const openPerson = openId ? (people.find((person) => person.id === openId) ?? null) : null
   const meetOwner = meetDraft ? people.find((person) => person.id === meetDraft.personId) : null
+
+  // A link from Search (or Home) opens one person straight away.
+  useEffect(() => {
+    if (linkedPerson) setOpenId(linkedPerson)
+  }, [linkedPerson])
+
+  const closeDetail = () => {
+    setOpenId(null)
+    if (linkedPerson) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('person')
+      setSearchParams(next, { replace: true })
+    }
+  }
 
   const list = useMemo(() => {
     const word = query.trim().toLowerCase()
@@ -138,12 +154,19 @@ export default function LastMeet() {
     })
   }
 
-  const deletePerson = (person: Person) => {
+  const deletePerson = async (person: Person) => {
+    const ok = await askConfirm({
+      title: `Delete ${person.name || 'this person'}?`,
+      body: 'Their photo and every meet in their history are removed from this device. You can undo for a few seconds right after.',
+      confirmLabel: 'Delete person',
+      danger: true,
+    })
+    if (!ok) return
     const cancelCleanup = scheduleFileCleanup(personFileIds(person))
     update((draft) => {
       draft.people = remove(draft.people, person.id)
     })
-    setOpenId(null)
+    closeDetail()
     toast(`${person.name || 'Person'} deleted`, {
       label: 'Undo',
       run: () => {
@@ -265,15 +288,8 @@ export default function LastMeet() {
                 }
                 hint={
                   people.length === 0
-                    ? 'Add the people you meet. Keep their photo, interests, last topic and meet photos — all on this device.'
+                    ? 'Tap Add person above. Keep their photo, interests, last topic and meet photos — all on this device.'
                     : 'Try a different word or clear the filter.'
-                }
-                action={
-                  people.length === 0 ? (
-                    <button className="btn btn-accent btn-sm" onClick={() => setPersonDraft(blankPerson())}>
-                      <Icon name="plus" size={16} /> Add person
-                    </button>
-                  ) : undefined
                 }
               />
             </div>
@@ -335,12 +351,12 @@ export default function LastMeet() {
               key={openPerson.id}
               person={openPerson}
               today={today}
-              onClose={() => setOpenId(null)}
+              onClose={closeDetail}
               onEdit={() => setPersonDraft(openPerson)}
               onAddMeet={() => setMeetDraft({ personId: openPerson.id, meet: blankMeet(today) })}
               onEditMeet={(meet) => setMeetDraft({ personId: openPerson.id, meet })}
               onDeleteMeet={(meet) => deleteMeet(openPerson.id, meet)}
-              onDelete={() => deletePerson(openPerson)}
+              onDelete={() => void deletePerson(openPerson)}
             />
           </div>
         ) : null}
@@ -477,21 +493,20 @@ function PersonDetail({
                   <span className="meet-entry-actions">
                     <button
                       className="icon-btn"
-                      style={{ width: 28, height: 28 }}
                       onClick={() => onEditMeet(meet)}
                       aria-label="Edit meet"
                       type="button"
                     >
-                      <Icon name="edit" size={13} />
+                      <Icon name="edit" size={16} />
                     </button>
                     <button
                       className="icon-btn"
-                      style={{ width: 28, height: 28, color: 'var(--danger)' }}
+                      style={{ color: 'var(--danger)' }}
                       onClick={() => onDeleteMeet(meet)}
                       aria-label="Delete meet"
                       type="button"
                     >
-                      <Icon name="trash" size={13} />
+                      <Icon name="trash" size={16} />
                     </button>
                   </span>
                 </div>
@@ -566,10 +581,9 @@ function PersonEditor({
       url = URL.createObjectURL(photoFile)
       setPhotoPreview(url)
     } else if (person.photoId && !removePhoto) {
-      void getFile(person.photoId).then((blob) => {
-        if (!blob || !alive) return
-        url = URL.createObjectURL(blob)
-        setPhotoPreview(url)
+      void imageUrl(person.photoId).then((cached) => {
+        if (!cached || !alive) return
+        setPhotoPreview(cached)
       })
     } else {
       setPhotoPreview('')
@@ -593,9 +607,10 @@ function PersonEditor({
       let photoMime = removePhoto ? undefined : person.photoMime
       if (photoFile) {
         const id = newId()
-        await putFile(id, photoFile, photoFile.name || 'photo.jpg', photoFile.type || 'image/jpeg')
+        const saved = await compressImage(photoFile)
+        await putFile(id, saved, saved.name || 'photo.jpg', saved.type || 'image/jpeg')
         photoId = id
-        photoMime = photoFile.type || 'image/jpeg'
+        photoMime = saved.type || 'image/jpeg'
       }
       onSave({
         ...person,
@@ -763,8 +778,9 @@ function MeetEditor({
     setBusy(true)
     try {
       const images: MeetImage[] = [...keptImages]
-      for (const file of newFiles) {
+      for (const original of newFiles) {
         const fileId = newId()
+        const file = await compressImage(original)
         await putFile(fileId, file, file.name || 'image.jpg', file.type || 'image/jpeg')
         images.push({
           id: newId(),
@@ -800,6 +816,21 @@ function MeetEditor({
         </>
       }
     >
+      <div className="meet-date-quick">
+        {[
+          { label: 'Today', value: todayKey() },
+          { label: 'Yesterday', value: addDays(todayKey(), -1) },
+        ].map((option) => (
+          <button
+            key={option.label}
+            className={`chip ${date === option.value ? 'on' : ''}`}
+            type="button"
+            onClick={() => setDate(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
       <div className="form-grid two">
         <div className="field">
           <label htmlFor="meet-date">Date</label>
@@ -824,7 +855,7 @@ function MeetEditor({
       </div>
 
       <div className="field">
-        <label htmlFor="meet-topic">Last topic</label>
+        <label htmlFor="meet-topic">Topic</label>
         <input
           id="meet-topic"
           className="input"

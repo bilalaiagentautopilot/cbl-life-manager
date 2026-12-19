@@ -330,6 +330,8 @@ export interface AppState {
   updatedAt: number
   /** Last local change time per syncable collection. */
   syncMeta: Record<string, number>
+  /** Delete records per collection: item id → deleted at (ms). Keeps sync from reviving deletes. */
+  tombstones: Record<string, Record<string, number>>
 }
 
 export const emptyProfile: Profile = {
@@ -392,5 +394,6 @@ export function initialState(): AppState {
     },
     updatedAt: Date.now(),
     syncMeta: {},
+    tombstones: {},
   }
 }

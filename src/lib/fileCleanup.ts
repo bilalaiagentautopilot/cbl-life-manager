@@ -1,4 +1,5 @@
 import { deleteFile } from './db'
+import { forgetImageUrl } from './images'
 
 /** Longer than an Undo toast (6 s), so Undo can still cancel the cleanup. */
 export const FILE_CLEANUP_MS = 8000
@@ -15,6 +16,7 @@ export function scheduleFileCleanup(ids: string[]): () => void {
     if (old !== undefined) window.clearTimeout(old)
     const timer = window.setTimeout(() => {
       pending.delete(id)
+      forgetImageUrl(id)
       void deleteFile(id)
     }, FILE_CLEANUP_MS)
     pending.set(id, timer)

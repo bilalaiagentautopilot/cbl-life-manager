@@ -1903,3 +1903,64 @@ mark.hit {
   min-width: 6px;
   border-radius: 2px;
 }
+
+/* ---------- Public launch polish ---------- */
+
+/* 12px is the smallest label size in the app. */
+.topbar-sub {
+  font-size: 12px;
+}
+
+.hero-eyebrow {
+  font-size: 12px;
+}
+
+/* Touch targets in the Last Meet timeline and photo picker. */
+.meet-entry-actions .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.meet-entry-actions {
+  gap: 0;
+}
+
+.meet-photo-remove {
+  width: 26px;
+  height: 26px;
+}
+
+.meet-back {
+  align-self: flex-start;
+  width: fit-content;
+}
+
+.meet-date-quick {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.meet-card-foot .tiny,
+.meet-entry-notes {
+  color: var(--ink-2);
+}
+
+/* Darker secondary text for better contrast on phones. */
+:root {
+  --ink-3: #667772;
+}
+
+/* Last Meet empty state sits in the middle of the content on wide screens. */
+@media (min-width: 900px) {
+  .meet-list-col > .card {
+    min-height: 320px;
+    display: grid;
+    place-items: center;
+  }
+
+  .meet-list-col > .card .empty {
+    max-width: 420px;
+    text-align: center;
+  }
+}

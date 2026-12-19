@@ -104,6 +104,8 @@ export function Layout() {
   const path = location.pathname
   const home = path === '/'
   const header = PAGE_BY_PATH[path]
+  // Bottom-bar tabs are roots. Every other screen gets a Back button on top.
+  const rootTab = !header || ['/', '/tracker', '/events', '/tasks', '/self'].includes(path)
   const section = sectionOf(path)
   const tabs = section?.items ?? []
   const [action, setAction] = useState<PageAction | null>(null)
@@ -238,8 +240,12 @@ export function Layout() {
 
       <header className={`topbar ${home ? 'topbar-home' : ''}`}>
         <div className="topbar-row">
-          {!header ? (
-            <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Back">
+          {!rootTab ? (
+            <button
+              className="icon-btn"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+              aria-label="Back"
+            >
               <Icon name="back" size={21} />
             </button>
           ) : null}

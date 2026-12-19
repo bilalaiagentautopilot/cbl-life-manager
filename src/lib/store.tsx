@@ -191,7 +191,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       mutator(draft)
       draft.updatedAt = Date.now()
       for (const key of COLLECTIONS) {
-        if (draft[key] !== previous[key]) draft.syncMeta[key] = draft.updatedAt
+        if (draft[key] !== previous[key]) {
+          draft.syncMeta[key] = draft.updatedAt
+          // Remember removed ids so a sync with another phone does not bring
+          // a deleted item back. Re-adding (Undo) clears the record again.
+          if (key !== 'trash') {
+            const before = previous[key] as { id: string }[]
+            const after = draft[key] as { id: string }[]
+            const kept = new Set(after.map((item) => item.id))
+            const removed = before.filter((item) => !kept.has(item.id))
+            if (removed.length) {
+              const list = { ...(draft.tombstones[key] ?? {}) }
+              for (const item of removed) list[item.id] = draft.updatedAt
+              draft.tombstones[key] = list
+            }
+            const stamps = draft.tombstones[key]
+            if (stamps) {
+              const present = after.filter((item) => item.id in stamps)
+              if (present.length) {
+                const list = { ...stamps }
+                for (const item of present) delete list[item.id]
+                draft.tombstones[key] = list
+              }
+            }
+          }
+        }
       }
       if (
         draft.profile !== previous.profile ||
@@ -340,6 +364,9 @@ function cloneState(state: AppState): AppState {
     blackDays: { ...state.blackDays },
     settings: { ...state.settings },
     syncMeta: { ...state.syncMeta },
+    tombstones: Object.fromEntries(
+      Object.entries(state.tombstones ?? {}).map(([key, list]) => [key, { ...list }]),
+    ),
   }
 }
 
@@ -366,6 +393,7 @@ function normalize(state: AppState): AppState {
             .filter(Boolean)
         : base.categories,
     syncMeta: state.syncMeta ?? {},
+    tombstones: state.tombstones ?? {},
     tasks: (state.tasks ?? []).map((task) => ({
       ...task,
       priority: task.priority ?? '',

@@ -27,6 +27,7 @@ import { listSnapshots, snapshotLabel } from '../lib/snapshots'
 import { addCall, callLabel, listCalls, removeCall, type ScheduledCall } from '../lib/calls'
 import { followUpDue, lastMeet, sortPeople } from '../lib/meets'
 import { usePageAction } from '../lib/pageAction'
+import { PAGES } from '../lib/pages'
 import type { Habit, KhataEntry, Note, Task, WorkItem } from '../types'
 
 interface TodayRow {
@@ -56,7 +57,7 @@ const CARD_ROUTES: Record<PanelKey, string> = {
   habit: '/tracker',
   routine: '/routines',
   event: '/events',
-  expiry: '/self',
+  expiry: '/self?tab=expiry',
   khata: '/khata',
   note: '/notes',
   call: '/settings',
@@ -76,6 +77,7 @@ export default function Home() {
   const [selected, setSelected] = useState(today)
   const [panel, setPanel] = useState<PanelKey | null>(null)
   const [adding, setAdding] = useState(false)
+  const [allTools, setAllTools] = useState(false)
   const [workMode, setWorkMode] = useState<'daily' | 'weekly' | 'monthly'>('daily')
   const [calls, setCalls] = useState<ScheduledCall[]>(() => listCalls())
   const [callOpen, setCallOpen] = useState(false)
@@ -180,6 +182,22 @@ export default function Home() {
   const lastDrive = state.settings.lastDriveBackupAt ?? 0
   const lastBackup = Math.max(lastExport, lastDrive)
   const backupOld = !lastBackup || Date.now() - lastBackup > 14 * 86400000
+  // First-run screens should not nag about backups before anything is saved.
+  const hasData =
+    state.tasks.length +
+      state.notes.length +
+      state.events.length +
+      state.habits.length +
+      state.work.length +
+      state.khata.length +
+      state.expenses.length +
+      state.docs.length +
+      state.people.length +
+      state.expiry.length +
+      state.letters.length > 0
+  const duePeople = sortPeople(state.people, 'followup').filter(
+    (person) => followUpDue(person, today) || person.followUp,
+  ).slice(0, 4)
 
   const cards: { key: PanelKey; label: string; value: string; icon: IconName }[] = [
     { key: 'task', label: 'Task', value: `${doneToday}/${dueToday.length}`, icon: 'tasks' },
@@ -497,7 +515,7 @@ export default function Home() {
       </section>
 
       <div className="home-col-main">
-      {backupOld ? (
+      {backupOld && hasData ? (
         <section className="card notice-card">
           <span className="tile amber">
             <Icon name="download" size={18} />
@@ -516,14 +534,16 @@ export default function Home() {
         </section>
       ) : null}
 
-      {perm === 'default' ? (
+      {perm === 'default' && !firstRun && hasData ? (
         <section className="card notice-card">
           <span className="tile amber">
             <Icon name="notification" size={18} />
           </span>
           <div className="notice-body">
             <p className="row-title">Reminders need permission</p>
-            <p className="row-sub">Allow notifications so tasks and events can alert you.</p>
+            <p className="row-sub">
+              Allow notifications for tasks and events. Reminders work while the app is open.
+            </p>
           </div>
           <button
             className="btn btn-accent btn-sm"
@@ -558,7 +578,10 @@ export default function Home() {
               Hide
             </button>
           </div>
-          <p className="tiny">Three small steps and the app starts working for you.</p>
+          <p className="tiny">
+            Your data stays on this phone. The app lock is a PIN screen, not encryption. Reminders
+            work while the app is open.
+          </p>
           {[
             { n: 1, label: 'Add one task', hint: 'Something for today', to: '/tasks' },
             { n: 2, label: 'Add one habit', hint: 'A thing you repeat', to: '/tracker' },
@@ -580,6 +603,9 @@ export default function Home() {
               <Icon name="chevron" size={16} />
             </button>
           ))}
+          <button className="section-link" onClick={() => navigate('/privacy')} type="button">
+            Privacy &amp; your data
+          </button>
         </section>
       ) : null}
 
@@ -690,7 +716,7 @@ export default function Home() {
         </div>
       </section>
 
-      <button className="bannerrow home-more" onClick={() => navigate('/self')} type="button">
+      <button className="bannerrow home-more" onClick={() => navigate('/self?tab=expiry')} type="button">
         <Icon name="notification" size={20} />
         <span style={{ flex: 1 }}>
           <b>Expiry brain</b>
@@ -744,6 +770,42 @@ export default function Home() {
             : ''}
         </p>
       </section>
+
+      {duePeople.length ? (
+        <section className="card home-more">
+          <div className="section-head">
+            <h2 className="accenthead">People to follow up</h2>
+            <Link className="section-link" to="/last-meet">
+              Last Meet
+            </Link>
+          </div>
+          <div className="list" style={{ marginTop: 8 }}>
+            {duePeople.map((person) => (
+              <button
+                className="row"
+                key={person.id}
+                onClick={() => navigate(`/last-meet?person=${person.id}`)}
+                type="button"
+              >
+                <span className="tile">
+                  <Icon name="heart" size={17} />
+                </span>
+                <div className="row-main">
+                  <p className="row-title">{person.name || 'Unnamed'}</p>
+                  <p className="row-sub">
+                    {person.followUp
+                      ? followUpDue(person, today)
+                        ? `Follow up ${relDay(person.followUp)}`
+                        : `Follow up ${relDay(person.followUp)}`
+                      : 'No follow-up date'}
+                  </p>
+                </div>
+                {followUpDue(person, today) ? <span className="badge medium">Due</span> : null}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="card home-habits">
         <div className="section-head">
@@ -810,6 +872,13 @@ export default function Home() {
             <i>{card.value}</i>
           </button>
         ))}
+        <button className="catcard" onClick={() => setAllTools(true)} type="button">
+          <span className="caticon">
+            <Icon name="folder" size={16} />
+          </span>
+          <b>All tools</b>
+          <i>Every screen</i>
+        </button>
       </div>
 
       {panel ? (
@@ -906,7 +975,7 @@ export default function Home() {
                   <button
                     className="row"
                     key={item.id}
-                    onClick={() => navigate('/self')}
+                    onClick={() => navigate('/self?tab=expiry')}
                     type="button"
                   >
                     <span className="tile amber">
@@ -973,7 +1042,7 @@ export default function Home() {
                       <button
                         className="row"
                         key={person.id}
-                        onClick={() => navigate('/last-meet')}
+                        onClick={() => navigate(`/last-meet?person=${person.id}`)}
                         type="button"
                       >
                         <span className="tile">
@@ -1152,7 +1221,7 @@ export default function Home() {
         </Link>
       </section>
 
-      <button className="bannerrow home-more" onClick={() => navigate('/self')} type="button">
+      <button className="bannerrow home-more" onClick={() => navigate('/self?tab=goals')} type="button">
         <Icon name="goal" size={20} />
         <span style={{ flex: 1 }}>
           <b>Lifetime Goals</b>
@@ -1162,7 +1231,7 @@ export default function Home() {
       </button>
 
       {openLetter ? (
-        <button className="bannerrow home-alert" onClick={() => navigate('/self')} type="button">
+        <button className="bannerrow home-alert" onClick={() => navigate('/self?tab=letters')} type="button">
           <Icon name="note" size={20} />
           <span style={{ flex: 1 }}>
             <b>A letter from past-you is open</b>
@@ -1284,6 +1353,39 @@ export default function Home() {
           While this app is open, the call screen appears at that minute. Keep the tab open for it
           to ring.
         </p>
+      </Sheet>
+
+      <Sheet open={allTools} title="All tools" onClose={() => setAllTools(false)}>
+        <div style={{ display: 'grid', gap: 14 }}>
+          {['Daily', 'Plan', 'Money', 'You'].map((group) => (
+            <div key={group}>
+              <p className="section-title" style={{ marginBottom: 6 }}>
+                {group}
+              </p>
+              <div className="list">
+                {PAGES.filter((page) => page.group === group && page.path !== '/' && !page.path.includes('/settings')).map(
+                  (page) => (
+                    <button
+                      key={page.path}
+                      className="row"
+                      onClick={() => {
+                        setAllTools(false)
+                        navigate(page.path)
+                      }}
+                      type="button"
+                    >
+                      <div className="row-main">
+                        <p className="row-title">{page.title}</p>
+                        {page.subtitle ? <p className="row-sub">{page.subtitle}</p> : null}
+                      </div>
+                      <Icon name="chevron" size={16} />
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </Sheet>
 
       <Sheet open={adding} title="Quick add" onClose={() => setAdding(false)}>

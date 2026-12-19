@@ -31,6 +31,7 @@ const Insights = lazy(() => import('./pages/Insights'))
 const Report = lazy(() => import('./pages/Report'))
 const Trash = lazy(() => import('./pages/Trash'))
 const AlertHub = lazy(() => import('./pages/AlertHub'))
+const Privacy = lazy(() => import('./pages/Privacy'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function OfflineBanner() {
@@ -131,6 +132,7 @@ export default function App() {
             <Route path="khata/statement" element={<Statement />} />
             <Route path="expenses" element={<Expenses />} />
             <Route path="share" element={<Share />} />
+            <Route path="privacy" element={<Privacy />} />
             <Route path="documents" element={<Documents />} />
             <Route path="self" element={<Self />} />
             <Route path="last-meet" element={<LastMeet />} />

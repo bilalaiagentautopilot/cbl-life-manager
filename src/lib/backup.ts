@@ -199,6 +199,26 @@ export async function buildBackup(state: AppState, includeFiles: boolean): Promi
   return backup
 }
 
+/** Rough size of the next backup file, so the user sees it before exporting. */
+export async function estimateBackupSize(
+  state: AppState,
+  includeFiles: boolean,
+): Promise<{ bytes: number; files: number }> {
+  const json = new Blob([JSON.stringify({ app: 'CBL Life Manager', format: 'web', version: 1, exportedAt: 0, state })]).size
+  let fileBytes = 0
+  let files = 0
+  if (includeFiles) {
+    for (const ref of stateFileRefs(state)) {
+      const blob = await getFile(ref.fileId)
+      if (!blob || blob.size > 8 * 1024 * 1024) continue
+      files++
+      // Base64 adds about a third on top of the raw bytes.
+      fileBytes += Math.ceil(blob.size / 3) * 4
+    }
+  }
+  return { bytes: json + fileBytes, files }
+}
+
 /** Password is optional. With it, the file is encrypted before it is saved. */
 export async function downloadBackup(
   state: AppState,
@@ -232,6 +252,99 @@ export interface ImportResult {
   state: AppState
   source: 'web' | 'android'
   fileCount: number
+}
+
+export interface BackupPreviewRow {
+  label: string
+  count: number
+}
+
+/** What an import will bring, shown before the device data is replaced. */
+export interface BackupPreview {
+  source: 'web' | 'android'
+  exportedAt: number
+  total: number
+  rows: BackupPreviewRow[]
+  fileCount: number
+  fileBytes: number
+}
+
+const LIST_LABELS: Record<(typeof LIST_FIELDS)[number], string> = {
+  tasks: 'Tasks',
+  notes: 'Notes',
+  events: 'Events',
+  work: 'Routines',
+  habits: 'Habits',
+  khata: 'Khata entries',
+  expenses: 'Expenses',
+  folders: 'Folders',
+  docs: 'Documents',
+  expiry: 'Expiry dates',
+  rescue: 'Family & rescue items',
+  letters: 'Letters',
+  goals: 'Lifetime goals',
+  people: 'Last Meet people',
+}
+
+/**
+ * Reads a backup file the same way import does, but changes nothing. The import
+ * sheet uses it to show counts, files and the backup date first.
+ */
+export async function previewBackupText(text: string, password = ''): Promise<BackupPreview> {
+  let raw: Record<string, unknown>
+  try {
+    raw = JSON.parse(text) as Record<string, unknown>
+  } catch {
+    throw new Error('That file is not valid JSON.')
+  }
+
+  let source: 'web' | 'android' = 'web'
+  if (raw.format === 'web-encrypted') {
+    if (!password) throw new BackupLockedError()
+    const opened = await decryptBackup(raw, password)
+    raw = opened as unknown as Record<string, unknown>
+  }
+
+  let state: AppState
+  let files: Record<string, string> = {}
+  let exportedAt = 0
+  if (raw.format === 'web' && raw.state) {
+    state = normalizeImported(raw.state as AppState)
+    files = (raw.files ?? {}) as Record<string, string>
+    exportedAt = typeof raw.exportedAt === 'number' ? raw.exportedAt : state.updatedAt ?? 0
+  } else if (raw.app === 'CBL Life Manager') {
+    state = fromAndroidBackup(raw)
+    source = 'android'
+    exportedAt = typeof raw.exportedAt === 'number' ? raw.exportedAt : 0
+  } else {
+    throw new Error('This backup was not written by CBL Life Manager.')
+  }
+
+  const known = new Set(stateFileRefs(state).map((ref) => ref.fileId))
+  const rows: BackupPreviewRow[] = []
+  let total = 0
+  for (const key of LIST_FIELDS) {
+    const count = (state[key] ?? []).length
+    if (count) rows.push({ label: LIST_LABELS[key], count })
+    total += count
+  }
+  const meetCount = state.people.reduce((sum, person) => sum + (person.meets ?? []).length, 0)
+  if (meetCount) {
+    rows.push({ label: 'Last Meet history', count: meetCount })
+    total += meetCount
+  }
+  const fileEntries = Object.entries(files).filter(([fileId, value]) =>
+    known.has(fileId) && typeof value === 'string',
+  )
+  const fileBytes = fileEntries.reduce((sum, [, value]) => sum + Math.floor((value.length * 3) / 4), 0)
+  return {
+    source,
+    exportedAt,
+    total,
+    rows,
+    fileCount: fileEntries.length,
+    fileBytes,
+  }
 }
 
 export async function importBackupText(text: string, password = ''): Promise<ImportResult> {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
 import { Empty, Sheet } from '../components/ui'
 import { askConfirm } from '../components/Confirm'
@@ -14,9 +14,7 @@ import { EXPIRY_KINDS, RESCUE_KINDS, blankExpiry, blankLetter, blankRescue, dayO
 import { FileManager } from '../components/FileManager'
 import { visibleDocCount } from '../lib/folderLock'
 import { usePageAction } from '../lib/pageAction'
-import Notes from './Notes'
-import Khata from './Khata'
-import LastMeet from './LastMeet'
+
 
 type Tab =
   | 'profile'
@@ -37,10 +35,21 @@ const HUB_TABS: { value: 'profile' | 'second' | 'files'; label: string }[] = [
   { value: 'files', label: 'File Manager' },
 ]
 
-/** The APK's Quick Access Hub cards (the old hidden segments). */
-const MODULES: { value: Tab; label: string; sub: string; icon: IconName; count: string }[] = [
+/**
+ * The Quick Access Hub cards. Each one opens its own full page: real routes for
+ * the big modules, and a full-page view under My Self for the smaller ones.
+ */
+const MODULES: {
+  value: Tab
+  to?: string
+  label: string
+  sub: string
+  icon: IconName
+  count: string
+}[] = [
   {
     value: 'files',
+    to: '/documents',
     label: 'Documents',
     sub: 'CNIC, Tax Returns & Passports',
     icon: 'folder',
@@ -48,6 +57,7 @@ const MODULES: { value: Tab; label: string; sub: string; icon: IconName; count: 
   },
   {
     value: 'notes',
+    to: '/notes',
     label: 'Notes',
     sub: 'Personal journal & briefs',
     icon: 'note',
@@ -55,6 +65,7 @@ const MODULES: { value: Tab; label: string; sub: string; icon: IconName; count: 
   },
   {
     value: 'khata',
+    to: '/khata',
     label: 'Khata',
     sub: 'Active balance & receivables',
     icon: 'wallet',
@@ -83,12 +94,16 @@ const MODULES: { value: Tab; label: string; sub: string; icon: IconName; count: 
   },
   {
     value: 'meets',
+    to: '/last-meet',
     label: 'Last Meet',
     sub: 'People, last topic & meet history',
     icon: 'heart',
     count: 'people',
   },
 ]
+
+/** Tabs that draw as their own full page, with a Back button and no profile card. */
+const FULL_PAGE_TABS: Tab[] = ['expiry', 'family', 'letters', 'goals']
 
 const SECOND_LIFE_CARDS = [
   {
@@ -113,7 +128,10 @@ const SECOND_LIFE_CARDS = [
 export default function Self() {
   const { state, update, toast, openedFolders } = useStore()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState<Tab>('profile')
+  const paramTab = searchParams.get('tab')
+  const fullPage = FULL_PAGE_TABS.includes(tab)
   const [profileDraft, setProfileDraft] = useState<Profile>(state.profile)
   const [expiryEditing, setExpiryEditing] = useState<ExpiryItem | null>(null)
   const [rescueEditing, setRescueEditing] = useState<RescueItem | null>(null)
@@ -167,6 +185,22 @@ export default function Self() {
     setProfileDraft(state.profile)
   }, [state.profile])
 
+  // Links like /self?tab=expiry open that module straight away.
+  useEffect(() => {
+    if (paramTab && ['expiry', 'family', 'letters', 'goals'].includes(paramTab)) {
+      setTab(paramTab as Tab)
+    }
+  }, [paramTab])
+
+  const backToProfile = () => {
+    setTab('profile')
+    if (searchParams.get('tab')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('tab')
+      setSearchParams(next, { replace: true })
+    }
+  }
+
   const saveProfile = () => {
     update((draft) => {
       draft.profile = profileDraft
@@ -219,6 +253,14 @@ export default function Self() {
 
   return (
     <div className="screen">
+      {fullPage ? (
+        <button className="btn btn-soft btn-sm meet-back" onClick={backToProfile} type="button">
+          <Icon name="back" size={16} /> Back to My Self
+        </button>
+      ) : null}
+
+      {!fullPage ? (
+      <>
       <section className="hero" style={{ padding: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div
@@ -327,10 +369,7 @@ export default function Self() {
         ))}
       </div>
 
-      {tab !== 'profile' && tab !== 'second' && tab !== 'files' ? (
-        <button className="btn btn-soft btn-sm" onClick={() => setTab('profile')} type="button">
-          ← Back to Profile
-        </button>
+      </>
       ) : null}
 
       {tab === 'profile' ? (
@@ -408,7 +447,7 @@ export default function Self() {
                 <button
                   className="quickrow"
                   key={module.label}
-                  onClick={() => setTab(module.value)}
+                  onClick={() => (module.to ? navigate(module.to) : setTab(module.value))}
                   type="button"
                   style={{ display: 'grid', gap: 2 }}
                 >
@@ -540,9 +579,6 @@ export default function Self() {
 
       {tab === 'second' ? (
         <>
-          <button className="btn btn-soft btn-sm" onClick={() => setTab('profile')} type="button">
-            ← Back to Profile
-          </button>
           <section className="card">
             <h2 style={{ fontSize: 18 }}>My Second Life</h2>
             <p className="tiny" style={{ marginTop: 4 }}>
@@ -597,24 +633,6 @@ export default function Self() {
             </section>
           ) : null}
         </>
-      ) : null}
-
-      {tab === 'notes' ? (
-        <div className="embed">
-          <Notes />
-        </div>
-      ) : null}
-
-      {tab === 'khata' ? (
-        <div className="embed">
-          <Khata />
-        </div>
-      ) : null}
-
-      {tab === 'meets' ? (
-        <div className="embed">
-          <LastMeet />
-        </div>
       ) : null}
 
       {tab === 'files' ? (

@@ -1,4 +1,5 @@
 import type { AppState, CollectionKey } from '../types'
+import { aliveItems, mergeTombstones, tidyTombstones } from './syncMerge'
 
 const env = import.meta.env as unknown as Record<string, string | undefined>
 
@@ -148,6 +149,7 @@ export async function watchCloudUser(callback: (user: CloudUser | null) => void)
 export interface RemoteCollection {
   items: unknown[]
   updatedAt: number
+  tombstones?: Record<string, number>
 }
 
 export async function pullRemote(uid: string): Promise<Record<string, RemoteCollection>> {
@@ -157,7 +159,13 @@ export async function pullRemote(uid: string): Promise<Record<string, RemoteColl
   const out: Record<string, RemoteCollection> = {}
   snapshot.forEach((doc: any) => {
     const data = doc.data() as RemoteCollection
-    if (Array.isArray(data?.items)) out[doc.id] = { items: data.items, updatedAt: data.updatedAt ?? 0 }
+    if (Array.isArray(data?.items)) {
+      out[doc.id] = {
+        items: data.items,
+        updatedAt: data.updatedAt ?? 0,
+        tombstones: data.tombstones && typeof data.tombstones === 'object' ? data.tombstones : {},
+      }
+    }
   })
   return out
 }
@@ -171,6 +179,7 @@ export async function pushRemote(uid: string, state: AppState): Promise<void> {
     batch.set(doc(db, 'users', uid, 'data', key), {
       items: state[key] ?? [],
       updatedAt,
+      tombstones: state.tombstones?.[key] ?? {},
     })
   }
   batch.set(doc(db, 'users', uid, 'data', 'profile'), {
@@ -226,7 +235,8 @@ function mergeMarked<
  */
 export async function syncNow(uid: string, state: AppState): Promise<MergeOutcome> {
   const remote = await pullRemote(uid)
-  const next: AppState = { ...state }
+  const now = Date.now()
+  const next: AppState = { ...state, tombstones: { ...(state.tombstones ?? {}) } }
   let pulled = 0
   let pushed = 0
 
@@ -239,24 +249,33 @@ export async function syncNow(uid: string, state: AppState): Promise<MergeOutcom
     }
     const localItems = (state[key] ?? []) as Item[]
     const remoteItems = inbound.items as Item[]
+    // 1. Join both tombstone maps. 2. Drop every item deleted after its last
+    // change. 3. Merge what is left, newest copy wins per item.
+    const tombstones = mergeTombstones(state.tombstones?.[key], inbound.tombstones)
+    const localAlive = aliveItems(localItems, tombstones)
+    const remoteAlive = aliveItems(remoteItems, tombstones)
     const merged =
       key === 'habits' || key === 'work'
-        ? mergeMarked(localItems as any, remoteItems as any)
-        : mergeItems(localItems, remoteItems)
+        ? mergeMarked(localAlive as any, remoteAlive as any)
+        : mergeItems(localAlive, remoteAlive)
     ;(next as any)[key] = merged
+    const aliveIds = merged.map((item) => item.id)
+    const kept = tidyTombstones(tombstones, aliveIds, now)
+    next.tombstones = { ...next.tombstones, [key]: kept }
 
-    const localById = new Map(localItems.map((item) => [item.id, item]))
-    const remoteById = new Map(remoteItems.map((item) => [item.id, item]))
-    const remoteWins = remoteItems.filter((item) => {
+    const localById = new Map(localAlive.map((item) => [item.id, item]))
+    const remoteById = new Map(remoteAlive.map((item) => [item.id, item]))
+    const remoteWins = remoteAlive.filter((item) => {
       const mine = localById.get(item.id)
       return !mine || (item.updatedAt ?? 0) > (mine.updatedAt ?? 0)
     }).length
-    const localWins = localItems.filter((item) => {
+    const localWins = localAlive.filter((item) => {
       const theirs = remoteById.get(item.id)
       return !theirs || (item.updatedAt ?? 0) > (theirs.updatedAt ?? 0)
     }).length
-    if (remoteWins) pulled++
-    if (localWins) pushed++
+    const deleted = localAlive.length + remoteAlive.length - merged.length
+    if (remoteWins || deleted) pulled++
+    if (localWins || deleted) pushed++
     next.syncMeta = {
       ...next.syncMeta,
       [key]: Math.max(localTime, inbound.updatedAt),

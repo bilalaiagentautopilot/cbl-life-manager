@@ -9,3 +9,5 @@ CBL Life Manager/
 .freebuff/
 *.png
 !public/icons/*.png
+# Internal review notes stay local, not in the public repository.
+REVIEW.md

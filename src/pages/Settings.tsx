@@ -5,7 +5,14 @@ import { askConfirm } from '../components/Confirm'
 import { useStore } from '../lib/store'
 import { visibleDocCount } from '../lib/folderLock'
 import { clearDatabase, requestPersistence, storageInfo } from '../lib/db'
-import { downloadBackup, importBackupText, isEncryptedBackupText } from '../lib/backup'
+import {
+  downloadBackup,
+  estimateBackupSize,
+  importBackupText,
+  isEncryptedBackupText,
+  previewBackupText,
+  type BackupPreview,
+} from '../lib/backup'
 import {
   completeGoogleRedirect,
   firebaseConfigured,
@@ -40,7 +47,7 @@ import {
   setupVault,
   type VaultTimeout,
 } from '../lib/vault'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   listSnapshots,
   restoreSnapshot,
@@ -78,10 +85,13 @@ export default function Settings() {
   const [vaultMenu, setVaultMenu] = useState(false)
   const [vaultChange, setVaultChange] = useState(false)
   const [snapshots, setSnapshots] = useState<Snapshot[]>(() => listSnapshots())
-  const [backupSheet, setBackupSheet] = useState<'export' | 'import' | null>(null)
+  const [backupSheet, setBackupSheet] = useState<'export' | 'import' | 'preview' | null>(null)
   const [backupPassword, setBackupPassword] = useState('')
   const [backupError, setBackupError] = useState('')
   const [pendingImportText, setPendingImportText] = useState('')
+  const [pendingImportPassword, setPendingImportPassword] = useState('')
+  const [importPreview, setImportPreview] = useState<BackupPreview | null>(null)
+  const [exportEstimate, setExportEstimate] = useState<{ bytes: number; files: number } | null>(null)
   const [vaultPin, setVaultPin] = useState('')
   const [vaultPin2, setVaultPin2] = useState('')
   const [vaultQuestion, setVaultQuestion] = useState(VAULT_QUESTIONS[0])
@@ -138,6 +148,19 @@ export default function Settings() {
       window.removeEventListener('beforeinstallprompt', onInstall)
     }
   }, [])
+
+  // Shows the backup size while the export sheet is open, before any file is made.
+  useEffect(() => {
+    if (backupSheet !== 'export') return
+    let alive = true
+    setExportEstimate(null)
+    void estimateBackupSize(stateRef.current, includeFiles).then((value) => {
+      if (alive) setExportEstimate(value)
+    })
+    return () => {
+      alive = false
+    }
+  }, [backupSheet, includeFiles])
 
   const setSettings = (patch: Partial<typeof state.settings>) => {
     update((draft) => {
@@ -277,6 +300,8 @@ export default function Settings() {
       setBackupPassword('')
       setBackupError('')
       setPendingImportText('')
+      setPendingImportPassword('')
+      setImportPreview(null)
       toast(
         result.source === 'android'
           ? 'Android backup imported'
@@ -301,14 +326,35 @@ export default function Settings() {
     } finally {
       if (importInput.current) importInput.current.value = ''
     }
+    setPendingImportText(text)
+    setPendingImportPassword('')
+    setBackupPassword('')
+    setBackupError('')
     if (isEncryptedBackupText(text)) {
-      setPendingImportText(text)
-      setBackupPassword('')
-      setBackupError('')
+      setImportPreview(null)
       setBackupSheet('import')
       return
     }
-    await runImport(text)
+    await showImportPreview(text, '')
+  }
+
+  /** Reads the backup (unlocking it first when needed) and shows the summary sheet. */
+  const showImportPreview = async (text: string, password: string) => {
+    setBusy('preview')
+    try {
+      const preview = await previewBackupText(text, password)
+      setImportPreview(preview)
+      setPendingImportPassword(password)
+      setBackupError('')
+      setBackupSheet('preview')
+      if (password) setBackupPassword('')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Import failed'
+      if (backupSheet === 'import') setBackupError(message)
+      else toast(message)
+    } finally {
+      setBusy('')
+    }
   }
 
   const clearAll = async () => {
@@ -1160,6 +1206,20 @@ export default function Settings() {
           Add a password to encrypt the backup file. You need the same password to import it. Leave
           it empty to export a plain file that anyone can read.
         </p>
+        <div className="card" style={{ padding: 12, boxShadow: 'none', background: 'var(--surface-2)' }}>
+          <p className="tiny" style={{ color: 'var(--ink)' }}>
+            {exportEstimate
+              ? `Estimated size: about ${formatBytes(exportEstimate.bytes)} · ${
+                  exportEstimate.files
+                } file${exportEstimate.files === 1 ? '' : 's'}${
+                  includeFiles ? '' : ' (files not included)'
+                }`
+              : 'Working out the backup size…'}
+          </p>
+          <p className="tiny" style={{ marginTop: 4 }}>
+            Large backups with many photos can take a few seconds to pack.
+          </p>
+        </div>
         <div className="field">
           <label htmlFor="backup-export-pass">Backup password (optional)</label>
           <input
@@ -1200,7 +1260,7 @@ export default function Settings() {
             disabled={busy === 'export'}
             onClick={() => void exportData('')}
           >
-            Export without a password
+            {busy === 'export' ? 'Exporting…' : 'Export without a password'}
           </button>
         </div>
       </Sheet>
@@ -1238,11 +1298,90 @@ export default function Settings() {
         <button
           className="btn btn-primary btn-block"
           style={{ marginTop: 12 }}
-          disabled={busy === 'import' || !backupPassword}
-          onClick={() => void runImport(pendingImportText, backupPassword, true)}
+          disabled={busy === 'preview' || !backupPassword}
+          onClick={() => void showImportPreview(pendingImportText, backupPassword)}
         >
-          {busy === 'import' ? 'Unlocking…' : 'Unlock & Import'}
+          {busy === 'preview' ? 'Unlocking…' : 'Unlock & Preview'}
         </button>
+      </Sheet>
+
+      <Sheet
+        open={backupSheet === 'preview'}
+        title="Import backup"
+        onClose={() => {
+          setBackupSheet(null)
+          setImportPreview(null)
+          setPendingImportText('')
+          setPendingImportPassword('')
+        }}
+        footer={
+          <>
+            <button
+              className="btn btn-soft btn-block"
+              type="button"
+              onClick={() => {
+                setBackupSheet(null)
+                setImportPreview(null)
+                setPendingImportText('')
+                setPendingImportPassword('')
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              className="btn btn-danger btn-block"
+              type="button"
+              disabled={busy === 'import'}
+              onClick={() => void runImport(pendingImportText, pendingImportPassword, true)}
+            >
+              {busy === 'import' ? 'Importing…' : 'Replace device data'}
+            </button>
+          </>
+        }
+      >
+        {importPreview ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <p className="tiny">
+              {importPreview.source === 'android' ? 'Android app backup' : 'Website backup'}
+              {importPreview.exportedAt
+                ? ` · ${new Date(importPreview.exportedAt).toLocaleString([], {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}`
+                : ''}
+            </p>
+            <div className="card" style={{ padding: 12, boxShadow: 'none', background: 'var(--surface-2)' }}>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>
+                {importPreview.total} item{importPreview.total === 1 ? '' : 's'} ·{' '}
+                {importPreview.fileCount} file{importPreview.fileCount === 1 ? '' : 's'}
+                {importPreview.fileCount ? ` (${formatBytes(importPreview.fileBytes)})` : ''}
+              </p>
+              {importPreview.rows.length ? (
+                <div style={{ display: 'grid', gap: 3, marginTop: 8 }}>
+                  {importPreview.rows.map((row) => (
+                    <div
+                      key={row.label}
+                      style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}
+                    >
+                      <span className="tiny" style={{ color: 'var(--ink-2)' }}>
+                        {row.label}
+                      </span>
+                      <b style={{ fontSize: 12.5 }}>{row.count}</b>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="tiny" style={{ marginTop: 6 }}>
+                  This backup has no items in it.
+                </p>
+              )}
+            </div>
+            <p className="tiny" style={{ color: 'var(--danger)' }}>
+              Importing replaces everything now on this device with this backup. Export a backup
+              first if you are not sure.
+            </p>
+          </div>
+        ) : null}
       </Sheet>
 
       <Sheet open={about} title="About" onClose={() => setAbout(false)}>
@@ -1255,6 +1394,17 @@ export default function Settings() {
         <p className="tiny">
           {counts} items on this device · {visibleDocCount(state, openedFolders)} files
         </p>
+        <Link className="btn btn-soft btn-block btn-sm" to="/privacy" onClick={() => setAbout(false)}>
+          <Icon name="shield" size={16} /> Privacy &amp; your data
+        </Link>
+        <a
+          className="btn btn-soft btn-block btn-sm"
+          href="https://github.com/bilalaiagentautopilot/cbl-life-manager/issues"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Help &amp; feedback
+        </a>
         <a
           className="btn btn-soft btn-block btn-sm"
           href="https://firebase.google.com/docs/firestore/quotas"

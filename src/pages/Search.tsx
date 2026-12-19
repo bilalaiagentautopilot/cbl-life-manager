@@ -6,6 +6,7 @@ import { useStore } from '../lib/store'
 import { visibleDocs } from '../lib/folderLock'
 import { dayKey, relDay, timeLabel } from '../lib/dates'
 import { formatMoney, searchMatch } from '../lib/util'
+import { personText } from '../lib/meets'
 import type { Profile } from '../types'
 
 const RECENT_KEY = 'cbl_recent_searches_v1'
@@ -318,6 +319,47 @@ export default function Search() {
     )
 
     push(
+      'LAST MEET — PEOPLE',
+      state.people
+        .filter((person) => searchMatch(personText(person), q) || searchMatch(person.followUp, q))
+        .map((person) => ({
+          id: `person-${person.id}`,
+          title: person.name || 'Unnamed',
+          sub:
+            [person.bio, person.interests.join(', ')].filter(Boolean).join(' · ') || 'Last Meet',
+          icon: 'heart' as IconName,
+          to: `/last-meet?person=${person.id}`,
+        })),
+    )
+
+    push(
+      'LAST MEET — MEET HISTORY',
+      state.people.flatMap((person) =>
+        person.meets
+          .filter(
+            (meet) =>
+              searchMatch(meet.topic, q) ||
+              searchMatch(meet.notes, q) ||
+              searchMatch(meet.date, q) ||
+              searchMatch(person.name, q),
+          )
+          .map((meet) => ({
+            id: `meet-${person.id}-${meet.id}`,
+            title: meet.topic || meet.notes.slice(0, 70) || 'Meet',
+            sub: [
+              person.name || 'Unnamed',
+              relDay(meet.date),
+              meet.topic && meet.notes ? meet.notes.slice(0, 50) : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            icon: 'heart' as IconName,
+            to: `/last-meet?person=${person.id}`,
+          })),
+      ),
+    )
+
+    push(
       'MY SELF',
       PROFILE_LABELS.filter(
         (field) => state.profile[field.key] && searchMatch(state.profile[field.key], q),
@@ -441,7 +483,7 @@ export default function Search() {
             <Empty
               icon="search"
               title="Find anything"
-              hint="Search tasks, routines, events, notes, documents, khata, habits, goals, expiry items, family details, letters and your own details — all from here."
+              hint="Search tasks, routines, events, notes, documents, khata, habits, goals, expiry items, family details, letters, Last Meet people and meets, and your own details — all from here."
             />
           </div>
         </>
